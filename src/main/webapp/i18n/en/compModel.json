@@ -1,0 +1,11 @@
+{
+  "clinicosApp": {
+    "CompModel": {
+      "null": "",
+      "PERCENTAGE": "PERCENTAGE",
+      "SHIFT_RENT": "SHIFT_RENT",
+      "SALARY": "SALARY",
+      "HYBRID": "HYBRID"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113652"
+  },
+  "applications": ["clinicos"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "type",
+      "fieldType": "LedgerAccountType",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "CLINIC_CASH,CLINIC_REVENUE,DOCTOR_PAYABLE,PATIENT_CREDIT,RENT_INCOME"
+    }
+  ],
+  "name": "LedgerAccount",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "clinicMember",
+      "relationshipName": "doctorMember",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "patientAccount",
+      "relationshipName": "patientAccount",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "service": "serviceClass"
+}

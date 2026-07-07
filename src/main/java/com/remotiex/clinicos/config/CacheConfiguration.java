@@ -76,6 +76,32 @@ public class CacheConfiguration {
             createCache(cm, com.remotiex.clinicos.domain.User.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.Authority.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.User.class.getName() + ".authorities", jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.UserProfile.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Clinic.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ClinicMember.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PatientAccount.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PatientProfile.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ShiftTemplate.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ShiftInstance.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Booking.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.BookingEvent.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.WaitlistEntry.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubstitutionOffer.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ServiceItem.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.BookingLine.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.CompensationAgreement.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.LedgerAccount.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.LedgerTransaction.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.LedgerEntry.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.DayClose.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Payment.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Receipt.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PaymentComplaint.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ClinicPolicy.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ClinicMessage.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ExternalLocation.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Operation.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.AuditLog.class.getName(), jcacheConfiguration);
             // jhipster-needle-redis-add-entry
         };
     }

@@ -1,0 +1,54 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113651"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Time-sliced; the agreement effective on the visit date drives posting-time allocation. paramsJson carries model params.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "model",
+      "fieldType": "CompModel",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PERCENTAGE,SHIFT_RENT,SALARY,HYBRID"
+    },
+    {
+      "fieldName": "paramsJson",
+      "fieldType": "TextBlob",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "collectionBy",
+      "fieldType": "CollectionBy",
+      "fieldValues": "CLINIC,DOCTOR"
+    },
+    {
+      "fieldName": "effectiveFrom",
+      "fieldType": "LocalDate",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "effectiveTo",
+      "fieldType": "LocalDate"
+    }
+  ],
+  "name": "CompensationAgreement",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "clinicMember",
+      "relationshipName": "doctorMember",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

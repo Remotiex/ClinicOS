@@ -1,0 +1,5 @@
+export enum QueuePolicy {
+  STRICT_NUMBER = 'STRICT_NUMBER',
+
+  ARRIVAL_ORDER = 'ARRIVAL_ORDER',
+}

@@ -1,0 +1,32 @@
+{
+  "clinicosApp": {
+    "payment": {
+      "home": {
+        "title": "Payments",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Payment جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Payment",
+        "search": "البحث عن Payment",
+        "notFound": "لم يتم العثور على Payments"
+      },
+      "created": "Payment جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Payment تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Payment تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Payment {{ id }}؟"
+      },
+      "detail": {
+        "title": "Payment"
+      },
+      "id": "ID",
+      "method": "Method",
+      "amount": "Amount",
+      "screenshotUrl": "Screenshot Url",
+      "clientId": "Client Id",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "transaction": "Transaction",
+      "verifiedBy": "Verified By"
+    }
+  }
+}

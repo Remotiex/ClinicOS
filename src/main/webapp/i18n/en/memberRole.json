@@ -1,0 +1,10 @@
+{
+  "clinicosApp": {
+    "MemberRole": {
+      "null": "",
+      "OWNER": "OWNER",
+      "DOCTOR": "DOCTOR",
+      "RECEPTIONIST": "RECEPTIONIST"
+    }
+  }
+}

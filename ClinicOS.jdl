@@ -1,0 +1,407 @@
+application {
+  config {
+    applicationType monolith
+    authenticationType jwt
+    baseName clinicos
+    blueprints []
+    buildTool maven
+    cacheProvider redis
+    clientFramework react
+    creationTimestamp 1783423465699
+    databaseType sql
+    devDatabaseType mysql
+    enableHibernateCache true
+    enableSwaggerCodegen true
+    enableTranslation true
+    jhiPrefix jhi
+    jhipsterVersion "9.1.0"
+    jwtSecretKey "NDU1NmNmY2VmNzI4MjJkNTIyMGU0ZjU4YTE4NzZiZjg1ZmY5ZTA0NjA1ODgxMWM3YjE0ZTg1NzU2MmNjYWU3ZjczMjZlZmY1ZDFlNWUzNDBkM2I5ZDM4NjUxYWYzNDczNjU1OTBlNTZhMDY1NGY3MTQ4ZmQ4ZTk4YTE0YmNlN2I="
+    languages [en, ar-ly]
+    nativeLanguage en
+    nodePackageManager npm
+    packageName com.remotiex.clinicos
+    prodDatabaseType mysql
+    searchEngine elasticsearch
+    serverPort 8889
+    serviceDiscoveryType false
+    testFrameworks []
+    websocket false
+    withAdminUi true
+  }
+  entities *
+}
+
+/* ========================= ENUMS ========================= */
+
+enum MemberRole { OWNER, DOCTOR, RECEPTIONIST }
+enum MemberStatus { ACTIVE, DEACTIVATED }
+enum BookingState {
+  PENDING_PAYMENT, PENDING_APPROVAL, CONFIRMED, CHECKED_IN, IN_ROOM,
+  SERVED, DONE, NO_SHOW, CANCELLED_PATIENT, CANCELLED_CLINIC, REJECTED, EXPIRED
+}
+enum BookingSource { RECEPTIONIST, LINK, WALK_IN, WAITLIST }
+enum ActorKind { USER, PATIENT, SYSTEM }
+enum ShiftStatus { SCHEDULED, OPEN, CLOSED, CANCELLED }
+enum BookingMode { NUMBER, SLOTS }
+enum WaitlistStatus { WAITING, OFFERED, ACCEPTED, DECLINED, EXPIRED }
+enum SubstitutionResponse { PENDING, STAY, CANCEL }
+enum ServiceKind { KASHF, ESTESHARA, PROCEDURE, FILE_FEE, OTHER }
+enum CompModel { PERCENTAGE, SHIFT_RENT, SALARY, HYBRID }
+enum CollectionBy { CLINIC, DOCTOR }
+enum LedgerAccountType { CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME }
+enum TransactionKind {
+  VISIT_PAYMENT, PREPAYMENT, PREPAYMENT_APPLIED, REFUND, NO_SHOW_FORFEIT,
+  SHIFT_RENT_ACCRUAL, SETTLEMENT_PAYOUT, OWNER_OVERRIDE, CORRECTION_REVERSAL, SALARY_ACCRUAL
+}
+enum PaymentMethod { CASH, INSTAPAY, WALLET, CARD_POS }
+enum ReceiptDelivery { SMS, WHATSAPP_API }
+enum ComplaintStatus { OPEN, RESOLVED_ADJUSTED, DISMISSED }
+enum MessageChannel { SMS, WHATSAPP_API, TAP_TO_SEND }
+enum MessageStatus { COMPOSED, QUEUED, SENT, DELIVERED, FAILED }
+enum ConfirmationMode { AUTO, APPROVAL }
+enum QueuePolicy { STRICT_NUMBER, ARRIVAL_ORDER }
+enum FirstVisitFeeScope { NONE, CLINIC, DOCTOR }
+
+/* ==================== IDENTITY & TENANCY ==================== */
+
+/** Domain profile linked to JHipster's built-in User (OTP phone login). */
+entity UserProfile {
+  phone String required unique maxlength(20)
+  fullName String required maxlength(120)
+}
+
+entity Clinic {
+  name String required maxlength(120)
+  slug String required unique maxlength(60)
+  specialty String maxlength(80)
+  address String maxlength(255)
+  phone String maxlength(20)
+  whatsappNumber String maxlength(20)
+  confirmationMode ConfirmationMode required
+  queuePolicy QueuePolicy required
+  firstVisitFeeScope FirstVisitFeeScope required
+  pendingTtlMinutes Integer min(5)
+  noShowAutoHours Integer min(0)
+}
+
+/** A user's role in one clinic. Same person can hold roles in many clinics (FR-55). */
+entity ClinicMember {
+  role MemberRole required
+  status MemberStatus required
+}
+
+/* ======================== PATIENTS ======================== */
+
+/** The phone: OTP, blocking, policy acceptance. Unique per (clinic, phone) — add composite index post-gen. */
+entity PatientAccount {
+  phone String required maxlength(20)
+  isBlocked Boolean required
+  blockReason String maxlength(255)
+}
+
+/** The person (FR-41 family profiles). History/no-shows are per profile. */
+entity PatientProfile {
+  fullName String required maxlength(120)
+  birthYear Integer min(1900) max(2030)
+  gender String maxlength(10)
+  clientId UUID unique
+}
+
+/* ================== SCHEDULING & QUEUE ================== */
+
+entity ShiftTemplate {
+  weekday Integer required min(0) max(6)
+  startTime String required maxlength(5)
+  endTime String required maxlength(5)
+  capacity Integer required min(1)
+  bookingMode BookingMode required
+  active Boolean required
+}
+
+/** Materialized per date. nextQueueNumber drives atomic number assignment (FR-48). */
+entity ShiftInstance {
+  date LocalDate required
+  startTime String required maxlength(5)
+  endTime String required maxlength(5)
+  capacity Integer required min(0)
+  status ShiftStatus required
+  nextQueueNumber Integer required min(1)
+}
+
+/** Booking = visit: one row through the whole state machine. */
+entity Booking {
+  state BookingState required
+  queueNumber Integer
+  queuePosition Integer
+  source BookingSource required
+  isOverbook Boolean required
+  isSkipped Boolean
+  cancellationReason String maxlength(255)
+  expiresAt Instant
+  clientId UUID unique
+}
+
+/** Append-only transition log — the booking audit trail. */
+entity BookingEvent {
+  fromState BookingState
+  toState BookingState required
+  actorKind ActorKind required
+  reason String maxlength(255)
+  meta TextBlob
+  at Instant required
+}
+
+entity WaitlistEntry {
+  position Integer required min(1)
+  status WaitlistStatus required
+  offerExpiresAt Instant
+}
+
+/** FR-43: booking stays CONFIRMED while the patient decides stay/cancel. */
+entity SubstitutionOffer {
+  priceDelta BigDecimal
+  response SubstitutionResponse required
+  respondedAt Instant
+}
+
+/* ================== SERVICES & PRICING ================== */
+
+/** Catalog item: كشف / استشارة / إجراء / فتح ملف. doctorMember null = clinic-level. */
+entity ServiceItem {
+  kind ServiceKind required
+  nameAr String required maxlength(120)
+  price BigDecimal required min(0)
+  followupWindowDays Integer min(0)
+  followupPrice BigDecimal min(0)
+  active Boolean required
+}
+
+/** A line on a visit (FR-44 mid-visit additions). Price frozen at add time. */
+entity BookingLine {
+  priceAtTime BigDecimal required min(0)
+  discount BigDecimal min(0)
+  discountReason String maxlength(255)
+  clientId UUID unique
+}
+
+/* ==================== COMPENSATION ==================== */
+
+/** Time-sliced; the agreement effective on the visit date drives posting-time allocation. paramsJson carries model params. */
+entity CompensationAgreement {
+  model CompModel required
+  paramsJson TextBlob required
+  collectionBy CollectionBy
+  effectiveFrom LocalDate required
+  effectiveTo LocalDate
+}
+
+/* ======================== LEDGER ======================== */
+/* Append-only double entry. Entries of a transaction MUST sum to zero —
+   enforce in the service layer inside the same DB transaction (no RLS/trigger parity in MySQL by default). */
+
+entity LedgerAccount {
+  type LedgerAccountType required
+}
+
+entity LedgerTransaction {
+  kind TransactionKind required
+  overrideReason String maxlength(255)
+  at Instant required
+  clientId UUID unique
+}
+
+entity LedgerEntry {
+  amount BigDecimal required
+  memo String maxlength(255)
+}
+
+entity DayClose {
+  date LocalDate required
+  expectedCash BigDecimal required
+  countedCash BigDecimal required
+  discrepancy BigDecimal required
+  note String maxlength(255)
+}
+
+/* ============ PAYMENTS, RECEIPTS, COMPLAINTS ============ */
+
+entity Payment {
+  method PaymentMethod required
+  amount BigDecimal required min(0)
+  screenshotUrl String maxlength(500)
+  clientId UUID unique
+}
+
+/** FR-56/59: versioned, numbered, system-sent (never tap-to-send). */
+entity Receipt {
+  receiptNo Long required
+  version Integer required min(1)
+  amount BigDecimal required min(0)
+  linesJson TextBlob
+  publicToken String required unique maxlength(64)
+  delivery ReceiptDelivery required
+  deliveredAt Instant
+}
+
+/** FR-58: visible to OWNER role only — enforce in service layer. */
+entity PaymentComplaint {
+  claimedAmount BigDecimal required min(0)
+  note String maxlength(500)
+  status ComplaintStatus required
+}
+
+/* ================== POLICY & MESSAGING ================== */
+
+/** FR-34: versioned policy card; bookings reference the accepted version. */
+entity ClinicPolicy {
+  version Integer required min(1)
+  contentJson TextBlob required
+  active Boolean required
+}
+
+/** FR-31: every outbound message is a metered row. */
+entity ClinicMessage {
+  channel MessageChannel required
+  purpose String required maxlength(40)
+  toPhone String required maxlength(20)
+  templateKey String maxlength(60)
+  paramsJson TextBlob
+  status MessageStatus required
+  cost BigDecimal required min(0)
+}
+
+/* ============ DOCTOR PERSONAL SPACE (no clinic FK) ============ */
+/* Scoped by ownerProfile only — never joined to clinic data except in the doctor's own views. */
+
+entity ExternalLocation {
+  name String required maxlength(120)
+  area String maxlength(120)
+}
+
+/** FR-60..63: hospital operations. Patient is free text; fee is personal, never in any clinic ledger. */
+entity Operation {
+  startsAt Instant required
+  durationMin Integer min(5)
+  operationType String maxlength(120)
+  patientName String maxlength(120)
+  fee BigDecimal min(0)
+  notes TextBlob
+  clientId UUID unique
+}
+
+/* ======================== AUDIT ======================== */
+
+entity AuditLog {
+  entityName String required maxlength(60)
+  entityId String required maxlength(40)
+  action String required maxlength(40)
+  beforeJson TextBlob
+  afterJson TextBlob
+  at Instant required
+}
+
+/* ==================== RELATIONSHIPS ==================== */
+
+relationship OneToOne {
+  UserProfile{internalUser(login)} to User with builtInEntity
+}
+
+relationship ManyToOne {
+  ClinicMember{clinic(name) required} to Clinic
+  ClinicMember{userProfile(fullName) required} to UserProfile
+
+  PatientAccount{clinic(name) required} to Clinic
+  PatientProfile{clinic(name) required} to Clinic
+  PatientProfile{account required} to PatientAccount
+
+  ShiftTemplate{clinic(name) required} to Clinic
+  ShiftTemplate{doctorMember required} to ClinicMember
+
+  ShiftInstance{clinic(name) required} to Clinic
+  ShiftInstance{template} to ShiftTemplate
+  ShiftInstance{doctorMember required} to ClinicMember
+  ShiftInstance{substituteMember} to ClinicMember
+
+  Booking{clinic(name) required} to Clinic
+  Booking{shiftInstance required} to ShiftInstance
+  Booking{profile(fullName) required} to PatientProfile
+  Booking{account required} to PatientAccount
+  Booking{visitTypeService} to ServiceItem
+  Booking{parentBooking} to Booking
+  Booking{policyVersion} to ClinicPolicy
+
+  BookingEvent{clinic required} to Clinic
+  BookingEvent{booking required} to Booking
+  BookingEvent{actorUser} to UserProfile
+
+  WaitlistEntry{clinic required} to Clinic
+  WaitlistEntry{shiftInstance required} to ShiftInstance
+  WaitlistEntry{profile required} to PatientProfile
+
+  SubstitutionOffer{clinic required} to Clinic
+  SubstitutionOffer{booking required} to Booking
+  SubstitutionOffer{shiftInstance required} to ShiftInstance
+  SubstitutionOffer{substituteMember required} to ClinicMember
+
+  ServiceItem{clinic(name) required} to Clinic
+  ServiceItem{doctorMember} to ClinicMember
+
+  BookingLine{clinic required} to Clinic
+  BookingLine{booking required} to Booking
+  BookingLine{serviceItem required} to ServiceItem
+  BookingLine{addedBy} to UserProfile
+
+  CompensationAgreement{clinic(name) required} to Clinic
+  CompensationAgreement{doctorMember required} to ClinicMember
+
+  LedgerAccount{clinic(name) required} to Clinic
+  LedgerAccount{doctorMember} to ClinicMember
+  LedgerAccount{patientAccount} to PatientAccount
+
+  LedgerTransaction{clinic required} to Clinic
+  LedgerTransaction{booking} to Booking
+  LedgerTransaction{shiftInstance} to ShiftInstance
+  LedgerTransaction{reversesTransaction} to LedgerTransaction
+  LedgerTransaction{createdBy} to UserProfile
+
+  LedgerEntry{clinic required} to Clinic
+  LedgerEntry{transaction required} to LedgerTransaction
+  LedgerEntry{account required} to LedgerAccount
+
+  DayClose{clinic(name) required} to Clinic
+  DayClose{closedBy} to UserProfile
+
+  Payment{clinic required} to Clinic
+  Payment{booking required} to Booking
+  Payment{transaction} to LedgerTransaction
+  Payment{verifiedBy} to UserProfile
+
+  Receipt{clinic required} to Clinic
+  Receipt{payment required} to Payment
+  Receipt{supersedesReceipt} to Receipt
+  Receipt{message} to ClinicMessage
+
+  PaymentComplaint{clinic required} to Clinic
+  PaymentComplaint{receipt required} to Receipt
+  PaymentComplaint{resolvedBy} to UserProfile
+  PaymentComplaint{resolutionTransaction} to LedgerTransaction
+
+  ClinicPolicy{clinic(name) required} to Clinic
+
+  ClinicMessage{clinic required} to Clinic
+  ClinicMessage{booking} to Booking
+
+  ExternalLocation{ownerProfile(fullName) required} to UserProfile
+  Operation{ownerProfile(fullName) required} to UserProfile
+  Operation{location(name) required} to ExternalLocation
+
+  AuditLog{clinic} to Clinic
+  AuditLog{actorUser} to UserProfile
+}
+
+/* ==================== GENERATION OPTIONS ==================== */
+
+dto * with mapstruct
+service * with serviceClass
+filter Booking, PatientProfile, PatientAccount, LedgerTransaction, LedgerEntry, Payment, Receipt, ClinicMessage, AuditLog, ShiftInstance
+paginate Booking, BookingEvent, BookingLine, LedgerTransaction, LedgerEntry, Payment, Receipt, ClinicMessage, AuditLog, PatientProfile, PatientAccount, WaitlistEntry with pagination

@@ -1,0 +1,27 @@
+{
+  "clinicosApp": {
+    "externalLocation": {
+      "home": {
+        "title": "External Locations",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new External Location",
+        "createOrEditLabel": "Create or edit a External Location",
+        "search": "Search for External Location",
+        "notFound": "No External Locations found"
+      },
+      "created": "A new External Location is created with identifier {{ param }}",
+      "updated": "A External Location is updated with identifier {{ param }}",
+      "deleted": "A External Location is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete External Location {{ id }}?"
+      },
+      "detail": {
+        "title": "External Location"
+      },
+      "id": "ID",
+      "name": "Name",
+      "area": "Area",
+      "ownerProfile": "Owner Profile"
+    }
+  }
+}

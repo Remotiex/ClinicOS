@@ -1,0 +1,108 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113645"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Booking = visit: one row through the whole state machine.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "state",
+      "fieldType": "BookingState",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PENDING_PAYMENT,PENDING_APPROVAL,CONFIRMED,CHECKED_IN,IN_ROOM,SERVED,DONE,NO_SHOW,CANCELLED_PATIENT,CANCELLED_CLINIC,REJECTED,EXPIRED"
+    },
+    {
+      "fieldName": "queueNumber",
+      "fieldType": "Integer"
+    },
+    {
+      "fieldName": "queuePosition",
+      "fieldType": "Integer"
+    },
+    {
+      "fieldName": "source",
+      "fieldType": "BookingSource",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "RECEPTIONIST,LINK,WALK_IN,WAITLIST"
+    },
+    {
+      "fieldName": "isOverbook",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "isSkipped",
+      "fieldType": "Boolean"
+    },
+    {
+      "fieldName": "cancellationReason",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "expiresAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "clientId",
+      "fieldType": "UUID",
+      "fieldValidateRules": ["unique"]
+    }
+  ],
+  "jpaMetamodelFiltering": true,
+  "name": "Booking",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "shiftInstance",
+      "relationshipName": "shiftInstance",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "fullName",
+      "otherEntityName": "patientProfile",
+      "relationshipName": "profile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "patientAccount",
+      "relationshipName": "account",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "serviceItem",
+      "relationshipName": "visitTypeService",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "booking",
+      "relationshipName": "parentBooking",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "clinicPolicy",
+      "relationshipName": "policyVersion",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "service": "serviceClass"
+}

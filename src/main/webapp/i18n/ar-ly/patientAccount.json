@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "patientAccount": {
+      "home": {
+        "title": "Patient Accounts",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Patient Account جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Patient Account",
+        "search": "البحث عن Patient Account",
+        "notFound": "لم يتم العثور على Patient Accounts"
+      },
+      "created": "Patient Account جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Patient Account تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Patient Account تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Patient Account {{ id }}؟"
+      },
+      "detail": {
+        "title": "Patient Account"
+      },
+      "id": "ID",
+      "phone": "Phone",
+      "isBlocked": "Is Blocked",
+      "blockReason": "Block Reason",
+      "clinic": "Clinic"
+    }
+  }
+}

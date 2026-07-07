@@ -1,0 +1,33 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113701"
+  },
+  "applications": ["clinicos"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "area",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    }
+  ],
+  "name": "ExternalLocation",
+  "relationships": [
+    {
+      "otherEntityField": "fullName",
+      "otherEntityName": "userProfile",
+      "relationshipName": "ownerProfile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

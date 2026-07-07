@@ -1,0 +1,32 @@
+{
+  "clinicosApp": {
+    "bookingLine": {
+      "home": {
+        "title": "Booking Lines",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Booking Line جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Booking Line",
+        "search": "البحث عن Booking Line",
+        "notFound": "لم يتم العثور على Booking Lines"
+      },
+      "created": "Booking Line جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Booking Line تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Booking Line تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Booking Line {{ id }}؟"
+      },
+      "detail": {
+        "title": "Booking Line"
+      },
+      "id": "ID",
+      "priceAtTime": "Price At Time",
+      "discount": "Discount",
+      "discountReason": "Discount Reason",
+      "clientId": "Client Id",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "serviceItem": "Service Item",
+      "addedBy": "Added By"
+    }
+  }
+}

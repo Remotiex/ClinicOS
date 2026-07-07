@@ -1,0 +1,10 @@
+{
+  "clinicosApp": {
+    "FirstVisitFeeScope": {
+      "null": "",
+      "NONE": "NONE",
+      "CLINIC": "CLINIC",
+      "DOCTOR": "DOCTOR"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "clinicosApp": {
+    "auditLog": {
+      "home": {
+        "title": "Audit Logs",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Audit Log",
+        "createOrEditLabel": "Create or edit a Audit Log",
+        "search": "Search for Audit Log",
+        "notFound": "No Audit Logs found"
+      },
+      "created": "A new Audit Log is created with identifier {{ param }}",
+      "updated": "A Audit Log is updated with identifier {{ param }}",
+      "deleted": "A Audit Log is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Audit Log {{ id }}?"
+      },
+      "detail": {
+        "title": "Audit Log"
+      },
+      "id": "ID",
+      "entityName": "Entity Name",
+      "entityId": "Entity Id",
+      "action": "Action",
+      "beforeJson": "Before Json",
+      "afterJson": "After Json",
+      "at": "At",
+      "clinic": "Clinic",
+      "actorUser": "Actor User"
+    }
+  }
+}

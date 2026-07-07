@@ -1,0 +1,11 @@
+id;date;start_time;end_time;capacity;status;next_queue_number;clinic_id;doctor_member_id
+1;2026-07-06;until;to oo;26574;CANCELLED;495;1;1
+2;2026-07-06;gray;uh-hu;10033;SCHEDULED;9868;2;2
+3;2026-07-06;pensi;excep;3366;CLOSED;21380;3;3
+4;2026-07-07;cauti;allig;23369;SCHEDULED;4725;4;4
+5;2026-07-06;devel;aha e;21591;CANCELLED;8143;5;5
+6;2026-07-07;oof m;often;11025;OPEN;18602;6;6
+7;2026-07-07;poorl;duh c;25635;CLOSED;18916;7;7
+8;2026-07-07;annua;whole;12796;CLOSED;19068;8;8
+9;2026-07-06;repub;woot ;29355;CANCELLED;5661;9;9
+10;2026-07-07;conse;embos;3851;CLOSED;29569;10;10

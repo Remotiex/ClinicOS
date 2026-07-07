@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity BookingEvent.
+    -->
+    <changeSet id="20260707113646-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="clinic_id"
+                                 baseTableName="booking_event"
+                                 constraintName="fk_booking_event__clinic_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="booking_id"
+                                 baseTableName="booking_event"
+                                 constraintName="fk_booking_event__booking_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="booking"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="actor_user_id"
+                                 baseTableName="booking_event"
+                                 constraintName="fk_booking_event__actor_user_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="user_profile"
+                                 />
+    </changeSet>
+</databaseChangeLog>

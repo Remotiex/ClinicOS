@@ -1,0 +1,11 @@
+id;from_state;to_state;actor_kind;reason;meta;at;clinic_id;booking_id
+1;REJECTED;EXPIRED;USER;apud tackle;../fake-data/blob/hipster.txt;2026-07-07T07:47:07;1;1
+2;EXPIRED;CANCELLED_CLINIC;SYSTEM;prestigious twin mediocre;../fake-data/blob/hipster.txt;2026-07-06T17:05:52;2;2
+3;REJECTED;CANCELLED_CLINIC;USER;which;../fake-data/blob/hipster.txt;2026-07-07T09:33:32;3;3
+4;DONE;SERVED;USER;successfully soon below;../fake-data/blob/hipster.txt;2026-07-06T23:27:54;4;4
+5;CHECKED_IN;SERVED;PATIENT;deduct behind notarize;../fake-data/blob/hipster.txt;2026-07-06T16:13:37;5;5
+6;CANCELLED_CLINIC;NO_SHOW;PATIENT;because far majestically;../fake-data/blob/hipster.txt;2026-07-07T07:37:05;6;6
+7;CANCELLED_PATIENT;CANCELLED_PATIENT;SYSTEM;shy absent about;../fake-data/blob/hipster.txt;2026-07-06T19:43:59;7;7
+8;CANCELLED_PATIENT;DONE;USER;while;../fake-data/blob/hipster.txt;2026-07-07T10:20:23;8;8
+9;REJECTED;EXPIRED;USER;championship ouch chunder;../fake-data/blob/hipster.txt;2026-07-06T15:11:38;9;9
+10;NO_SHOW;CONFIRMED;PATIENT;once handle;../fake-data/blob/hipster.txt;2026-07-07T02:28:13;10;10

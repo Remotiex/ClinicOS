@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "ledgerTransaction": {
+      "home": {
+        "title": "Ledger Transactions",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Ledger Transaction",
+        "createOrEditLabel": "Create or edit a Ledger Transaction",
+        "search": "Search for Ledger Transaction",
+        "notFound": "No Ledger Transactions found"
+      },
+      "created": "A new Ledger Transaction is created with identifier {{ param }}",
+      "updated": "A Ledger Transaction is updated with identifier {{ param }}",
+      "deleted": "A Ledger Transaction is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Ledger Transaction {{ id }}?"
+      },
+      "detail": {
+        "title": "Ledger Transaction"
+      },
+      "id": "ID",
+      "kind": "Kind",
+      "overrideReason": "Override Reason",
+      "at": "At",
+      "clientId": "Client Id",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "shiftInstance": "Shift Instance",
+      "reversesTransaction": "Reverses Transaction",
+      "createdBy": "Created By"
+    }
+  }
+}

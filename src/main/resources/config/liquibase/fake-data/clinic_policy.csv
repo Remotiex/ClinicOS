@@ -1,0 +1,11 @@
+id;version;content_json;active;clinic_id
+1;17800;../fake-data/blob/hipster.txt;false;1
+2;24440;../fake-data/blob/hipster.txt;true;2
+3;21652;../fake-data/blob/hipster.txt;true;3
+4;9299;../fake-data/blob/hipster.txt;true;4
+5;9840;../fake-data/blob/hipster.txt;true;5
+6;8986;../fake-data/blob/hipster.txt;true;6
+7;18542;../fake-data/blob/hipster.txt;false;7
+8;18941;../fake-data/blob/hipster.txt;true;8
+9;12168;../fake-data/blob/hipster.txt;true;9
+10;8011;../fake-data/blob/hipster.txt;true;10

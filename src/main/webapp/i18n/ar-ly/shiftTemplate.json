@@ -1,0 +1,32 @@
+{
+  "clinicosApp": {
+    "shiftTemplate": {
+      "home": {
+        "title": "Shift Templates",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Shift Template جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Shift Template",
+        "search": "البحث عن Shift Template",
+        "notFound": "لم يتم العثور على Shift Templates"
+      },
+      "created": "Shift Template جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Shift Template تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Shift Template تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Shift Template {{ id }}؟"
+      },
+      "detail": {
+        "title": "Shift Template"
+      },
+      "id": "ID",
+      "weekday": "Weekday",
+      "startTime": "Start Time",
+      "endTime": "End Time",
+      "capacity": "Capacity",
+      "bookingMode": "Booking Mode",
+      "active": "Active",
+      "clinic": "Clinic",
+      "doctorMember": "Doctor Member"
+    }
+  }
+}

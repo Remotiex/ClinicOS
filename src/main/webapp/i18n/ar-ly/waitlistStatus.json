@@ -1,0 +1,12 @@
+{
+  "clinicosApp": {
+    "WaitlistStatus": {
+      "null": "",
+      "WAITING": "WAITING",
+      "OFFERED": "OFFERED",
+      "ACCEPTED": "ACCEPTED",
+      "DECLINED": "DECLINED",
+      "EXPIRED": "EXPIRED"
+    }
+  }
+}

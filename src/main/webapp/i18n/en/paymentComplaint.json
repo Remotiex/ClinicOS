@@ -1,0 +1,31 @@
+{
+  "clinicosApp": {
+    "paymentComplaint": {
+      "home": {
+        "title": "Payment Complaints",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Payment Complaint",
+        "createOrEditLabel": "Create or edit a Payment Complaint",
+        "search": "Search for Payment Complaint",
+        "notFound": "No Payment Complaints found"
+      },
+      "created": "A new Payment Complaint is created with identifier {{ param }}",
+      "updated": "A Payment Complaint is updated with identifier {{ param }}",
+      "deleted": "A Payment Complaint is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Payment Complaint {{ id }}?"
+      },
+      "detail": {
+        "title": "Payment Complaint"
+      },
+      "id": "ID",
+      "claimedAmount": "Claimed Amount",
+      "note": "Note",
+      "status": "Status",
+      "clinic": "Clinic",
+      "receipt": "Receipt",
+      "resolvedBy": "Resolved By",
+      "resolutionTransaction": "Resolution Transaction"
+    }
+  }
+}

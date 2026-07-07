@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "bookingEvent": {
+      "home": {
+        "title": "Booking Events",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Booking Event جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Booking Event",
+        "search": "البحث عن Booking Event",
+        "notFound": "لم يتم العثور على Booking Events"
+      },
+      "created": "Booking Event جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Booking Event تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Booking Event تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Booking Event {{ id }}؟"
+      },
+      "detail": {
+        "title": "Booking Event"
+      },
+      "id": "ID",
+      "fromState": "From State",
+      "toState": "To State",
+      "actorKind": "Actor Kind",
+      "reason": "Reason",
+      "meta": "Meta",
+      "at": "At",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "actorUser": "Actor User"
+    }
+  }
+}

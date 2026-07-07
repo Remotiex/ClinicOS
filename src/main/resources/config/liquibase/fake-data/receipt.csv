@@ -1,0 +1,11 @@
+id;receipt_no;version;amount;lines_json;public_token;delivery;delivered_at;clinic_id;payment_id
+1;23734;31318;23437.72;../fake-data/blob/hipster.txt;swiftly;SMS;2026-07-06T21:19:52;1;1
+2;19001;10265;22969.58;../fake-data/blob/hipster.txt;jealously;WHATSAPP_API;2026-07-06T17:59:03;2;2
+3;17693;9357;13384.25;../fake-data/blob/hipster.txt;starch purple;SMS;2026-07-07T09:20:45;3;3
+4;18939;527;9983.7;../fake-data/blob/hipster.txt;pacemaker;SMS;2026-07-06T13:33:53;4;4
+5;150;26238;20517.9;../fake-data/blob/hipster.txt;or circulate finally;WHATSAPP_API;2026-07-06T16:27:50;5;5
+6;12806;23269;17621.44;../fake-data/blob/hipster.txt;while extent beneath;SMS;2026-07-07T02:51:52;6;6
+7;17942;20820;27095.41;../fake-data/blob/hipster.txt;unsightly drat;WHATSAPP_API;2026-07-06T21:01:32;7;7
+8;30981;8994;27023.32;../fake-data/blob/hipster.txt;yuck cavernous;SMS;2026-07-07T04:11:17;8;8
+9;26877;32568;12989.73;../fake-data/blob/hipster.txt;fatally;WHATSAPP_API;2026-07-07T00:02:41;9;9
+10;5923;26339;29078.81;../fake-data/blob/hipster.txt;fat;SMS;2026-07-06T15:28:42;10;10

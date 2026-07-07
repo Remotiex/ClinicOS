@@ -1,0 +1,32 @@
+{
+  "clinicosApp": {
+    "auditLog": {
+      "home": {
+        "title": "Audit Logs",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Audit Log جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Audit Log",
+        "search": "البحث عن Audit Log",
+        "notFound": "لم يتم العثور على Audit Logs"
+      },
+      "created": "Audit Log جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Audit Log تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Audit Log تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Audit Log {{ id }}؟"
+      },
+      "detail": {
+        "title": "Audit Log"
+      },
+      "id": "ID",
+      "entityName": "Entity Name",
+      "entityId": "Entity Id",
+      "action": "Action",
+      "beforeJson": "Before Json",
+      "afterJson": "After Json",
+      "at": "At",
+      "clinic": "Clinic",
+      "actorUser": "Actor User"
+    }
+  }
+}

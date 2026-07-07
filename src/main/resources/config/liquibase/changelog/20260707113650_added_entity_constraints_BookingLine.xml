@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity BookingLine.
+    -->
+    <changeSet id="20260707113650-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="clinic_id"
+                                 baseTableName="booking_line"
+                                 constraintName="fk_booking_line__clinic_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="booking_id"
+                                 baseTableName="booking_line"
+                                 constraintName="fk_booking_line__booking_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="booking"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="service_item_id"
+                                 baseTableName="booking_line"
+                                 constraintName="fk_booking_line__service_item_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="service_item"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="added_by_id"
+                                 baseTableName="booking_line"
+                                 constraintName="fk_booking_line__added_by_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="user_profile"
+                                 />
+    </changeSet>
+</databaseChangeLog>

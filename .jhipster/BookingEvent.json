@@ -1,0 +1,67 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113646"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Append-only transition log — the booking audit trail.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "fromState",
+      "fieldType": "BookingState",
+      "fieldValues": "PENDING_PAYMENT,PENDING_APPROVAL,CONFIRMED,CHECKED_IN,IN_ROOM,SERVED,DONE,NO_SHOW,CANCELLED_PATIENT,CANCELLED_CLINIC,REJECTED,EXPIRED"
+    },
+    {
+      "fieldName": "toState",
+      "fieldType": "BookingState",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PENDING_PAYMENT,PENDING_APPROVAL,CONFIRMED,CHECKED_IN,IN_ROOM,SERVED,DONE,NO_SHOW,CANCELLED_PATIENT,CANCELLED_CLINIC,REJECTED,EXPIRED"
+    },
+    {
+      "fieldName": "actorKind",
+      "fieldType": "ActorKind",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "USER,PATIENT,SYSTEM"
+    },
+    {
+      "fieldName": "reason",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "meta",
+      "fieldType": "TextBlob"
+    },
+    {
+      "fieldName": "at",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "name": "BookingEvent",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "booking",
+      "relationshipName": "booking",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "userProfile",
+      "relationshipName": "actorUser",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "service": "serviceClass"
+}

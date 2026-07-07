@@ -1,0 +1,35 @@
+{
+  "clinicosApp": {
+    "clinic": {
+      "home": {
+        "title": "Clinics",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Clinic جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Clinic",
+        "search": "البحث عن Clinic",
+        "notFound": "لم يتم العثور على Clinics"
+      },
+      "created": "Clinic جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Clinic تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Clinic تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Clinic {{ id }}؟"
+      },
+      "detail": {
+        "title": "Clinic"
+      },
+      "id": "ID",
+      "name": "Name",
+      "slug": "Slug",
+      "specialty": "Specialty",
+      "address": "Address",
+      "phone": "Phone",
+      "whatsappNumber": "Whatsapp Number",
+      "confirmationMode": "Confirmation Mode",
+      "queuePolicy": "Queue Policy",
+      "firstVisitFeeScope": "First Visit Fee Scope",
+      "pendingTtlMinutes": "Pending Ttl Minutes",
+      "noShowAutoHours": "No Show Auto Hours"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "clinicosApp": {
+    "dayClose": {
+      "home": {
+        "title": "Day Closes",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Day Close جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Day Close",
+        "search": "البحث عن Day Close",
+        "notFound": "لم يتم العثور على Day Closes"
+      },
+      "created": "Day Close جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Day Close تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Day Close تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Day Close {{ id }}؟"
+      },
+      "detail": {
+        "title": "Day Close"
+      },
+      "id": "ID",
+      "date": "Date",
+      "expectedCash": "Expected Cash",
+      "countedCash": "Counted Cash",
+      "discrepancy": "Discrepancy",
+      "note": "Note",
+      "clinic": "Clinic",
+      "closedBy": "Closed By"
+    }
+  }
+}

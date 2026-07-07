@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "clinicMessage": {
+      "home": {
+        "title": "Clinic Messages",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Clinic Message جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Clinic Message",
+        "search": "البحث عن Clinic Message",
+        "notFound": "لم يتم العثور على Clinic Messages"
+      },
+      "created": "Clinic Message جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Clinic Message تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Clinic Message تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Clinic Message {{ id }}؟"
+      },
+      "detail": {
+        "title": "Clinic Message"
+      },
+      "id": "ID",
+      "channel": "Channel",
+      "purpose": "Purpose",
+      "toPhone": "To Phone",
+      "templateKey": "Template Key",
+      "paramsJson": "Params Json",
+      "status": "Status",
+      "cost": "Cost",
+      "clinic": "Clinic",
+      "booking": "Booking"
+    }
+  }
+}

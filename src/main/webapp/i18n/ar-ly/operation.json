@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "operation": {
+      "home": {
+        "title": "Operations",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Operation جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Operation",
+        "search": "البحث عن Operation",
+        "notFound": "لم يتم العثور على Operations"
+      },
+      "created": "Operation جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Operation تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Operation تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Operation {{ id }}؟"
+      },
+      "detail": {
+        "title": "Operation"
+      },
+      "id": "ID",
+      "startsAt": "Starts At",
+      "durationMin": "Duration Min",
+      "operationType": "Operation Type",
+      "patientName": "Patient Name",
+      "fee": "Fee",
+      "notes": "Notes",
+      "clientId": "Client Id",
+      "ownerProfile": "Owner Profile",
+      "location": "Location"
+    }
+  }
+}

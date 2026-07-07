@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity ShiftTemplate.
+    -->
+    <changeSet id="20260707113643-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="clinic_id"
+                                 baseTableName="shift_template"
+                                 constraintName="fk_shift_template__clinic_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="doctor_member_id"
+                                 baseTableName="shift_template"
+                                 constraintName="fk_shift_template__doctor_member_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic_member"
+                                 />
+    </changeSet>
+</databaseChangeLog>

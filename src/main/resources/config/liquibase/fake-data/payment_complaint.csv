@@ -1,0 +1,11 @@
+id;claimed_amount;note;status;clinic_id;receipt_id
+1;18865.11;harmful blah;OPEN;1;1
+2;32532.64;times;DISMISSED;2;2
+3;26160.04;fast;DISMISSED;3;3
+4;32222.62;powerfully;DISMISSED;4;4
+5;27027.15;incidentally;DISMISSED;5;5
+6;10535.52;eek deliquesce supposing;OPEN;6;6
+7;24322.66;once;OPEN;7;7
+8;4234.76;runway;DISMISSED;8;8
+9;22334.21;unnecessarily wonderfully up;RESOLVED_ADJUSTED;9;9
+10;16825.5;aside lazily grounded;RESOLVED_ADJUSTED;10;10

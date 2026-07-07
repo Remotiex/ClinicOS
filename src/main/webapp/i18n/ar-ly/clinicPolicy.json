@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "clinicPolicy": {
+      "home": {
+        "title": "Clinic Policies",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Clinic Policy جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Clinic Policy",
+        "search": "البحث عن Clinic Policy",
+        "notFound": "لم يتم العثور على Clinic Policies"
+      },
+      "created": "Clinic Policy جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Clinic Policy تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Clinic Policy تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Clinic Policy {{ id }}؟"
+      },
+      "detail": {
+        "title": "Clinic Policy"
+      },
+      "id": "ID",
+      "version": "Version",
+      "contentJson": "Content Json",
+      "active": "Active",
+      "clinic": "Clinic"
+    }
+  }
+}

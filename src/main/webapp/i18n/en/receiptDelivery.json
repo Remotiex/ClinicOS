@@ -1,0 +1,9 @@
+{
+  "clinicosApp": {
+    "ReceiptDelivery": {
+      "null": "",
+      "SMS": "SMS",
+      "WHATSAPP_API": "WHATSAPP_API"
+    }
+  }
+}

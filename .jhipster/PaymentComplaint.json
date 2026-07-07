@@ -1,0 +1,58 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113658"
+  },
+  "applications": ["clinicos"],
+  "documentation": "FR-58: visible to OWNER role only — enforce in service layer.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "claimedAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "note",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "500"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "ComplaintStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "OPEN,RESOLVED_ADJUSTED,DISMISSED"
+    }
+  ],
+  "name": "PaymentComplaint",
+  "relationships": [
+    {
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "receipt",
+      "relationshipName": "receipt",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "userProfile",
+      "relationshipName": "resolvedBy",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "ledgerTransaction",
+      "relationshipName": "resolutionTransaction",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "service": "serviceClass"
+}

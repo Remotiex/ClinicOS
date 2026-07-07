@@ -1,0 +1,10 @@
+{
+  "clinicosApp": {
+    "SubstitutionResponse": {
+      "null": "",
+      "PENDING": "PENDING",
+      "STAY": "STAY",
+      "CANCEL": "CANCEL"
+    }
+  }
+}

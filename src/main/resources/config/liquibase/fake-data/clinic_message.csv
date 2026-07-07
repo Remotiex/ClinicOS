@@ -1,0 +1,11 @@
+id;channel;purpose;to_phone;template_key;params_json;status;cost;clinic_id
+1;SMS;behind well;zowie sheepishly cap;dilate;../fake-data/blob/hipster.txt;QUEUED;12034.89;1
+2;SMS;uh-huh than;apropos;towards vulgarise;../fake-data/blob/hipster.txt;QUEUED;22687.7;2
+3;SMS;kinase tuxedo farmer;circa;which frequent;../fake-data/blob/hipster.txt;COMPOSED;4258.32;3
+4;WHATSAPP_API;strictly whoever;bitterly forenenst;yet;../fake-data/blob/hipster.txt;SENT;2174.19;4
+5;WHATSAPP_API;hollow gloomy;whoa;synergy;../fake-data/blob/hipster.txt;DELIVERED;25835.62;5
+6;SMS;confute anenst overconfidently;er;glimmer generally unimpressively;../fake-data/blob/hipster.txt;FAILED;4069.7;6
+7;WHATSAPP_API;window;even boohoo;whose zowie oh;../fake-data/blob/hipster.txt;FAILED;12875.43;7
+8;WHATSAPP_API;aware;foolishly kielbasa;meh;../fake-data/blob/hipster.txt;QUEUED;22335.17;8
+9;WHATSAPP_API;anti;lumbering eek pull;physical excepting;../fake-data/blob/hipster.txt;FAILED;10064.61;9
+10;TAP_TO_SEND;after;absent;round;../fake-data/blob/hipster.txt;DELIVERED;9451.06;10

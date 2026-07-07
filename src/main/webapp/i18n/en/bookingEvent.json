@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "bookingEvent": {
+      "home": {
+        "title": "Booking Events",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Booking Event",
+        "createOrEditLabel": "Create or edit a Booking Event",
+        "search": "Search for Booking Event",
+        "notFound": "No Booking Events found"
+      },
+      "created": "A new Booking Event is created with identifier {{ param }}",
+      "updated": "A Booking Event is updated with identifier {{ param }}",
+      "deleted": "A Booking Event is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Booking Event {{ id }}?"
+      },
+      "detail": {
+        "title": "Booking Event"
+      },
+      "id": "ID",
+      "fromState": "From State",
+      "toState": "To State",
+      "actorKind": "Actor Kind",
+      "reason": "Reason",
+      "meta": "Meta",
+      "at": "At",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "actorUser": "Actor User"
+    }
+  }
+}

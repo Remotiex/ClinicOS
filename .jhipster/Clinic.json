@@ -1,0 +1,78 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113639"
+  },
+  "applications": ["clinicos"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "name",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "slug",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "60"
+    },
+    {
+      "fieldName": "specialty",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "fieldName": "address",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "phone",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "20"
+    },
+    {
+      "fieldName": "whatsappNumber",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "20"
+    },
+    {
+      "fieldName": "confirmationMode",
+      "fieldType": "ConfirmationMode",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "AUTO,APPROVAL"
+    },
+    {
+      "fieldName": "queuePolicy",
+      "fieldType": "QueuePolicy",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "STRICT_NUMBER,ARRIVAL_ORDER"
+    },
+    {
+      "fieldName": "firstVisitFeeScope",
+      "fieldType": "FirstVisitFeeScope",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "NONE,CLINIC,DOCTOR"
+    },
+    {
+      "fieldName": "pendingTtlMinutes",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "5"
+    },
+    {
+      "fieldName": "noShowAutoHours",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    }
+  ],
+  "name": "Clinic",
+  "relationships": [],
+  "service": "serviceClass"
+}

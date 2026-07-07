@@ -1,0 +1,42 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113640"
+  },
+  "applications": ["clinicos"],
+  "documentation": "A user's role in one clinic. Same person can hold roles in many clinics (FR-55).",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "role",
+      "fieldType": "MemberRole",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "OWNER,DOCTOR,RECEPTIONIST"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "MemberStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ACTIVE,DEACTIVATED"
+    }
+  ],
+  "name": "ClinicMember",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "fullName",
+      "otherEntityName": "userProfile",
+      "relationshipName": "userProfile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

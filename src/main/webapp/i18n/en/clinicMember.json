@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "clinicMember": {
+      "home": {
+        "title": "Clinic Members",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Clinic Member",
+        "createOrEditLabel": "Create or edit a Clinic Member",
+        "search": "Search for Clinic Member",
+        "notFound": "No Clinic Members found"
+      },
+      "created": "A new Clinic Member is created with identifier {{ param }}",
+      "updated": "A Clinic Member is updated with identifier {{ param }}",
+      "deleted": "A Clinic Member is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Clinic Member {{ id }}?"
+      },
+      "detail": {
+        "title": "Clinic Member"
+      },
+      "id": "ID",
+      "role": "Role",
+      "status": "Status",
+      "clinic": "Clinic",
+      "userProfile": "User Profile"
+    }
+  }
+}

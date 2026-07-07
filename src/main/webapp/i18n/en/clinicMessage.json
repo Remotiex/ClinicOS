@@ -1,0 +1,33 @@
+{
+  "clinicosApp": {
+    "clinicMessage": {
+      "home": {
+        "title": "Clinic Messages",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Clinic Message",
+        "createOrEditLabel": "Create or edit a Clinic Message",
+        "search": "Search for Clinic Message",
+        "notFound": "No Clinic Messages found"
+      },
+      "created": "A new Clinic Message is created with identifier {{ param }}",
+      "updated": "A Clinic Message is updated with identifier {{ param }}",
+      "deleted": "A Clinic Message is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Clinic Message {{ id }}?"
+      },
+      "detail": {
+        "title": "Clinic Message"
+      },
+      "id": "ID",
+      "channel": "Channel",
+      "purpose": "Purpose",
+      "toPhone": "To Phone",
+      "templateKey": "Template Key",
+      "paramsJson": "Params Json",
+      "status": "Status",
+      "cost": "Cost",
+      "clinic": "Clinic",
+      "booking": "Booking"
+    }
+  }
+}

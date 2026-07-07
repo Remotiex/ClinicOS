@@ -1,0 +1,68 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113702"
+  },
+  "applications": ["clinicos"],
+  "documentation": "FR-60..63: hospital operations. Patient is free text; fee is personal, never in any clinic ledger.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "startsAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "durationMin",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "5"
+    },
+    {
+      "fieldName": "operationType",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "patientName",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "fee",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "notes",
+      "fieldType": "TextBlob"
+    },
+    {
+      "fieldName": "clientId",
+      "fieldType": "UUID",
+      "fieldValidateRules": ["unique"]
+    }
+  ],
+  "name": "Operation",
+  "relationships": [
+    {
+      "otherEntityField": "fullName",
+      "otherEntityName": "userProfile",
+      "relationshipName": "ownerProfile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "externalLocation",
+      "relationshipName": "location",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

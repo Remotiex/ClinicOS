@@ -1,0 +1,79 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113657"
+  },
+  "applications": ["clinicos"],
+  "documentation": "FR-56/59: versioned, numbered, system-sent (never tap-to-send).",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "receiptNo",
+      "fieldType": "Long",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "version",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "linesJson",
+      "fieldType": "TextBlob"
+    },
+    {
+      "fieldName": "publicToken",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "64"
+    },
+    {
+      "fieldName": "delivery",
+      "fieldType": "ReceiptDelivery",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "SMS,WHATSAPP_API"
+    },
+    {
+      "fieldName": "deliveredAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "jpaMetamodelFiltering": true,
+  "name": "Receipt",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "payment",
+      "relationshipName": "payment",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "receipt",
+      "relationshipName": "supersedesReceipt",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "clinicMessage",
+      "relationshipName": "message",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "service": "serviceClass"
+}

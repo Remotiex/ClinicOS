@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity LedgerTransaction.
+    -->
+    <changeSet id="20260707113653-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="clinic_id"
+                                 baseTableName="ledger_transaction"
+                                 constraintName="fk_ledger_transaction__clinic_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="booking_id"
+                                 baseTableName="ledger_transaction"
+                                 constraintName="fk_ledger_transaction__booking_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="booking"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="shift_instance_id"
+                                 baseTableName="ledger_transaction"
+                                 constraintName="fk_ledger_transaction__shift_instance_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="shift_instance"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="reverses_transaction_id"
+                                 baseTableName="ledger_transaction"
+                                 constraintName="fk_ledger_transaction__reverses_transaction_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="ledger_transaction"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="created_by_id"
+                                 baseTableName="ledger_transaction"
+                                 constraintName="fk_ledger_transaction__created_by_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="user_profile"
+                                 />
+    </changeSet>
+</databaseChangeLog>

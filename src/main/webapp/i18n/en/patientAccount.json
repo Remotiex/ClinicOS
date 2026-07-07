@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "patientAccount": {
+      "home": {
+        "title": "Patient Accounts",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Patient Account",
+        "createOrEditLabel": "Create or edit a Patient Account",
+        "search": "Search for Patient Account",
+        "notFound": "No Patient Accounts found"
+      },
+      "created": "A new Patient Account is created with identifier {{ param }}",
+      "updated": "A Patient Account is updated with identifier {{ param }}",
+      "deleted": "A Patient Account is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Patient Account {{ id }}?"
+      },
+      "detail": {
+        "title": "Patient Account"
+      },
+      "id": "ID",
+      "phone": "Phone",
+      "isBlocked": "Is Blocked",
+      "blockReason": "Block Reason",
+      "clinic": "Clinic"
+    }
+  }
+}

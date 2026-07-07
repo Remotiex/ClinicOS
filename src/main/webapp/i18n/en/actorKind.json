@@ -1,0 +1,10 @@
+{
+  "clinicosApp": {
+    "ActorKind": {
+      "null": "",
+      "USER": "USER",
+      "PATIENT": "PATIENT",
+      "SYSTEM": "SYSTEM"
+    }
+  }
+}

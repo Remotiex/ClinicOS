@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "clinicMember": {
+      "home": {
+        "title": "Clinic Members",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Clinic Member جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Clinic Member",
+        "search": "البحث عن Clinic Member",
+        "notFound": "لم يتم العثور على Clinic Members"
+      },
+      "created": "Clinic Member جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Clinic Member تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Clinic Member تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Clinic Member {{ id }}؟"
+      },
+      "detail": {
+        "title": "Clinic Member"
+      },
+      "id": "ID",
+      "role": "Role",
+      "status": "Status",
+      "clinic": "Clinic",
+      "userProfile": "User Profile"
+    }
+  }
+}

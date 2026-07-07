@@ -1,0 +1,56 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113648"
+  },
+  "applications": ["clinicos"],
+  "documentation": "FR-43: booking stays CONFIRMED while the patient decides stay/cancel.",
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "priceDelta",
+      "fieldType": "BigDecimal"
+    },
+    {
+      "fieldName": "response",
+      "fieldType": "SubstitutionResponse",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PENDING,STAY,CANCEL"
+    },
+    {
+      "fieldName": "respondedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "name": "SubstitutionOffer",
+  "relationships": [
+    {
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "booking",
+      "relationshipName": "booking",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "shiftInstance",
+      "relationshipName": "shiftInstance",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "clinicMember",
+      "relationshipName": "substituteMember",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

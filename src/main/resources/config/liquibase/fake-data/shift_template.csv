@@ -1,0 +1,11 @@
+id;weekday;start_time;end_time;capacity;booking_mode;active;clinic_id;doctor_member_id
+1;6;highl;anxio;31078;SLOTS;true;1;1
+2;0;er;jungl;29726;SLOTS;true;2;2
+3;5;ack a;aboar;23892;SLOTS;true;3;3
+4;1;defia;final;20;NUMBER;true;4;4
+5;2;state;croco;21811;SLOTS;true;5;5
+6;3;while;defia;6479;SLOTS;true;6;6
+7;4;brave;bah;23413;SLOTS;true;7;7
+8;1;persp;suppo;21445;SLOTS;false;8;8
+9;5;monst;sympa;28404;SLOTS;false;9;9
+10;0;youth;yuck ;15577;NUMBER;true;10;10

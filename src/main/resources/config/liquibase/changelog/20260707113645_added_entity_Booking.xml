@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added the entity Booking.
+    -->
+    <changeSet id="20260707113645-1" author="jhipster">
+        <createTable tableName="booking" remarks="Booking = visit: one row through the whole state machine.">
+            <column name="id" type="bigint" autoIncrement="true" startWith="1500">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="state" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="queue_number" type="integer">
+                <constraints nullable="true" />
+            </column>
+            <column name="queue_position" type="integer">
+                <constraints nullable="true" />
+            </column>
+            <column name="source" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="is_overbook" type="boolean">
+                <constraints nullable="false" />
+            </column>
+            <column name="is_skipped" type="boolean">
+                <constraints nullable="true" />
+            </column>
+            <column name="cancellation_reason" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="expires_at" type="${datetimeType}">
+                <constraints nullable="true" />
+            </column>
+            <column name="client_id" type="${uuidType}">
+                <constraints nullable="true" unique="true" uniqueConstraintName="ux_booking__client_id" />
+            </column>
+            <column name="clinic_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="shift_instance_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="profile_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="account_id" type="bigint">
+                <constraints nullable="false" />
+            </column>
+            <column name="visit_type_service_id" type="bigint">
+                <constraints nullable="true" />
+            </column>
+            <column name="parent_booking_id" type="bigint">
+                <constraints nullable="true" />
+            </column>
+            <column name="policy_version_id" type="bigint">
+                <constraints nullable="true" />
+            </column>
+            <!-- jhipster-needle-liquibase-add-column - JHipster will add columns here -->
+        </createTable>
+        <dropDefaultValue tableName="booking" columnName="expires_at" columnDataType="${datetimeType}"/>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+    <!--
+        Load sample data generated with Faker.js
+        - This data can be easily edited using a CSV editor (or even MS Excel) and
+          is located in the 'src/main/resources/config/liquibase/fake-data' directory
+        - By default this data is applied when running with the JHipster 'dev' profile.
+          This can be customized by adding or removing 'faker' in the 'spring.liquibase.contexts'
+          Spring Boot configuration key.
+    -->
+    <changeSet id="20260707113645-1-data" author="jhipster" context="faker">
+        <loadData
+                  file="../fake-data/booking.csv"
+                  relativeToChangelogFile="true"
+                  separator=";"
+                  tableName="booking"
+                  usePreparedStatements="true">
+            <column name="id" type="numeric"/>
+            <column name="state" type="string"/>
+            <column name="queue_number" type="numeric"/>
+            <column name="queue_position" type="numeric"/>
+            <column name="source" type="string"/>
+            <column name="is_overbook" type="boolean"/>
+            <column name="is_skipped" type="boolean"/>
+            <column name="cancellation_reason" type="string"/>
+            <column name="expires_at" type="date"/>
+            <column name="client_id" type="string"/>
+            <column name="clinic_id" type="numeric"/>
+            <column name="shift_instance_id" type="numeric"/>
+            <column name="profile_id" type="numeric"/>
+            <column name="account_id" type="numeric"/>
+            <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
+        </loadData>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,673 @@
+package com.remotiex.clinicos.web.rest;
+
+import static com.remotiex.clinicos.domain.OperationAsserts.*;
+import static com.remotiex.clinicos.web.rest.TestUtil.createUpdateProxyForBean;
+import static com.remotiex.clinicos.web.rest.TestUtil.sameNumber;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.hasItem;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.remotiex.clinicos.IntegrationTest;
+import com.remotiex.clinicos.domain.ExternalLocation;
+import com.remotiex.clinicos.domain.Operation;
+import com.remotiex.clinicos.domain.UserProfile;
+import com.remotiex.clinicos.repository.OperationRepository;
+import com.remotiex.clinicos.repository.search.OperationSearchRepository;
+import com.remotiex.clinicos.service.OperationService;
+import com.remotiex.clinicos.service.dto.OperationDTO;
+import com.remotiex.clinicos.service.mapper.OperationMapper;
+import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import org.assertj.core.util.IterableUtil;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.util.Streamable;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Integration tests for the {@link OperationResource} REST controller.
+ */
+@IntegrationTest
+@ExtendWith(MockitoExtension.class)
+@AutoConfigureMockMvc
+@WithMockUser
+class OperationResourceIT {
+
+    private static final Instant DEFAULT_STARTS_AT = Instant.ofEpochMilli(0L);
+    private static final Instant UPDATED_STARTS_AT = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+
+    private static final Integer DEFAULT_DURATION_MIN = 5;
+    private static final Integer UPDATED_DURATION_MIN = 6;
+
+    private static final String DEFAULT_OPERATION_TYPE = "AAAAAAAAAA";
+    private static final String UPDATED_OPERATION_TYPE = "BBBBBBBBBB";
+
+    private static final String DEFAULT_PATIENT_NAME = "AAAAAAAAAA";
+    private static final String UPDATED_PATIENT_NAME = "BBBBBBBBBB";
+
+    private static final BigDecimal DEFAULT_FEE = new BigDecimal(0);
+    private static final BigDecimal UPDATED_FEE = new BigDecimal(1);
+
+    private static final String DEFAULT_NOTES = "AAAAAAAAAA";
+    private static final String UPDATED_NOTES = "BBBBBBBBBB";
+
+    private static final UUID DEFAULT_CLIENT_ID = UUID.randomUUID();
+    private static final UUID UPDATED_CLIENT_ID = UUID.randomUUID();
+
+    private static final String ENTITY_API_URL = "/api/operations";
+    private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
+    private static final String ENTITY_SEARCH_API_URL = "/api/operations/_search";
+
+    private static final Random random = new Random();
+    private static final AtomicLong longCount = new AtomicLong(random.nextInt() + (2L * Integer.MAX_VALUE));
+
+    @Autowired
+    private ObjectMapper om;
+
+    @Autowired
+    private OperationRepository operationRepository;
+
+    @Mock
+    private OperationRepository operationRepositoryMock;
+
+    @Autowired
+    private OperationMapper operationMapper;
+
+    @Mock
+    private OperationService operationServiceMock;
+
+    @Autowired
+    private OperationSearchRepository operationSearchRepository;
+
+    @Autowired
+    private EntityManager em;
+
+    @Autowired
+    private MockMvc restOperationMockMvc;
+
+    private Operation operation;
+
+    private Operation insertedOperation;
+
+    /**
+     * Create an entity for this test.
+     *
+     * This is a static method, as tests for other entities might also need it,
+     * if they test an entity which requires the current entity.
+     */
+    public static Operation createEntity(EntityManager em) {
+        Operation operation = new Operation()
+            .startsAt(DEFAULT_STARTS_AT)
+            .durationMin(DEFAULT_DURATION_MIN)
+            .operationType(DEFAULT_OPERATION_TYPE)
+            .patientName(DEFAULT_PATIENT_NAME)
+            .fee(DEFAULT_FEE)
+            .notes(DEFAULT_NOTES)
+            .clientId(DEFAULT_CLIENT_ID);
+        // Add required entity
+        UserProfile userProfile;
+        if (TestUtil.findAll(em, UserProfile.class).isEmpty()) {
+            userProfile = UserProfileResourceIT.createEntity();
+            em.persist(userProfile);
+            em.flush();
+        } else {
+            userProfile = TestUtil.findAll(em, UserProfile.class).get(0);
+        }
+        operation.setOwnerProfile(userProfile);
+        // Add required entity
+        ExternalLocation externalLocation;
+        if (TestUtil.findAll(em, ExternalLocation.class).isEmpty()) {
+            externalLocation = ExternalLocationResourceIT.createEntity(em);
+            em.persist(externalLocation);
+            em.flush();
+        } else {
+            externalLocation = TestUtil.findAll(em, ExternalLocation.class).get(0);
+        }
+        operation.setLocation(externalLocation);
+        return operation;
+    }
+
+    /**
+     * Create an updated entity for this test.
+     *
+     * This is a static method, as tests for other entities might also need it,
+     * if they test an entity which requires the current entity.
+     */
+    public static Operation createUpdatedEntity(EntityManager em) {
+        Operation updatedOperation = new Operation()
+            .startsAt(UPDATED_STARTS_AT)
+            .durationMin(UPDATED_DURATION_MIN)
+            .operationType(UPDATED_OPERATION_TYPE)
+            .patientName(UPDATED_PATIENT_NAME)
+            .fee(UPDATED_FEE)
+            .notes(UPDATED_NOTES)
+            .clientId(UPDATED_CLIENT_ID);
+        // Add required entity
+        UserProfile userProfile;
+        if (TestUtil.findAll(em, UserProfile.class).isEmpty()) {
+            userProfile = UserProfileResourceIT.createUpdatedEntity();
+            em.persist(userProfile);
+            em.flush();
+        } else {
+            userProfile = TestUtil.findAll(em, UserProfile.class).get(0);
+        }
+        updatedOperation.setOwnerProfile(userProfile);
+        // Add required entity
+        ExternalLocation externalLocation;
+        if (TestUtil.findAll(em, ExternalLocation.class).isEmpty()) {
+            externalLocation = ExternalLocationResourceIT.createUpdatedEntity(em);
+            em.persist(externalLocation);
+            em.flush();
+        } else {
+            externalLocation = TestUtil.findAll(em, ExternalLocation.class).get(0);
+        }
+        updatedOperation.setLocation(externalLocation);
+        return updatedOperation;
+    }
+
+    @BeforeEach
+    void initTest() {
+        operation = createEntity(em);
+    }
+
+    @AfterEach
+    void cleanup() {
+        if (insertedOperation != null) {
+            operationRepository.delete(insertedOperation);
+            operationSearchRepository.delete(insertedOperation);
+            insertedOperation = null;
+        }
+    }
+
+    @Test
+    @Transactional
+    void createOperation() throws Exception {
+        long databaseSizeBeforeCreate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+        var returnedOperationDTO = om.readValue(
+            restOperationMockMvc
+                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(operationDTO)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(),
+            OperationDTO.class
+        );
+
+        // Validate the Operation in the database
+        assertIncrementedRepositoryCount(databaseSizeBeforeCreate);
+        var returnedOperation = operationMapper.toEntity(returnedOperationDTO);
+        assertOperationUpdatableFieldsEquals(returnedOperation, getPersistedOperation(returnedOperation));
+
+        await()
+            .atMost(5, TimeUnit.SECONDS)
+            .untilAsserted(() -> {
+                int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+                assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore + 1);
+            });
+
+        insertedOperation = returnedOperation;
+    }
+
+    @Test
+    @Transactional
+    void createOperationWithExistingId() throws Exception {
+        // Create the Operation with an existing ID
+        operation.setId(1L);
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        long databaseSizeBeforeCreate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+
+        // An entity with an existing ID cannot be created, so this API call must fail
+        restOperationMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(operationDTO)))
+            .andExpect(status().isBadRequest());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeCreate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void checkStartsAtIsRequired() throws Exception {
+        long databaseSizeBeforeTest = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        // set the field null
+        operation.setStartsAt(null);
+
+        // Create the Operation, which fails.
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        restOperationMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(operationDTO)))
+            .andExpect(status().isBadRequest());
+
+        assertSameRepositoryCount(databaseSizeBeforeTest);
+
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void getAllOperations() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+
+        // Get all the operationList
+        restOperationMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$.[*].id").value(hasItem(operation.getId().intValue())))
+            .andExpect(jsonPath("$.[*].startsAt").value(hasItem(DEFAULT_STARTS_AT.toString())))
+            .andExpect(jsonPath("$.[*].durationMin").value(hasItem(DEFAULT_DURATION_MIN)))
+            .andExpect(jsonPath("$.[*].operationType").value(hasItem(DEFAULT_OPERATION_TYPE)))
+            .andExpect(jsonPath("$.[*].patientName").value(hasItem(DEFAULT_PATIENT_NAME)))
+            .andExpect(jsonPath("$.[*].fee").value(hasItem(sameNumber(DEFAULT_FEE))))
+            .andExpect(jsonPath("$.[*].notes").value(hasItem(DEFAULT_NOTES)))
+            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())));
+    }
+
+    @SuppressWarnings({ "unchecked" })
+    void getAllOperationsWithEagerRelationshipsIsEnabled() throws Exception {
+        when(operationServiceMock.findAllWithEagerRelationships(any())).thenReturn(new PageImpl(new ArrayList<>()));
+
+        restOperationMockMvc.perform(get(ENTITY_API_URL + "?eagerload=true")).andExpect(status().isOk());
+
+        verify(operationServiceMock, times(1)).findAllWithEagerRelationships(any());
+    }
+
+    @SuppressWarnings({ "unchecked" })
+    void getAllOperationsWithEagerRelationshipsIsNotEnabled() throws Exception {
+        when(operationServiceMock.findAllWithEagerRelationships(any())).thenReturn(new PageImpl(new ArrayList<>()));
+
+        restOperationMockMvc.perform(get(ENTITY_API_URL + "?eagerload=false")).andExpect(status().isOk());
+        verify(operationRepositoryMock, times(1)).findAll(any(Pageable.class));
+    }
+
+    @Test
+    @Transactional
+    void getOperation() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+
+        // Get the operation
+        restOperationMockMvc
+            .perform(get(ENTITY_API_URL_ID, operation.getId()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$.id").value(operation.getId().intValue()))
+            .andExpect(jsonPath("$.startsAt").value(DEFAULT_STARTS_AT.toString()))
+            .andExpect(jsonPath("$.durationMin").value(DEFAULT_DURATION_MIN))
+            .andExpect(jsonPath("$.operationType").value(DEFAULT_OPERATION_TYPE))
+            .andExpect(jsonPath("$.patientName").value(DEFAULT_PATIENT_NAME))
+            .andExpect(jsonPath("$.fee").value(sameNumber(DEFAULT_FEE)))
+            .andExpect(jsonPath("$.notes").value(DEFAULT_NOTES))
+            .andExpect(jsonPath("$.clientId").value(DEFAULT_CLIENT_ID.toString()));
+    }
+
+    @Test
+    @Transactional
+    void getNonExistingOperation() throws Exception {
+        // Get the operation
+        restOperationMockMvc.perform(get(ENTITY_API_URL_ID, Long.MAX_VALUE)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    void putExistingOperation() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        operationSearchRepository.save(operation);
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+
+        // Update the operation
+        Operation updatedOperation = operationRepository.findById(operation.getId()).orElseThrow();
+        // Disconnect from session so that the updates on updatedOperation are not directly saved in db
+        em.detach(updatedOperation);
+        updatedOperation
+            .startsAt(UPDATED_STARTS_AT)
+            .durationMin(UPDATED_DURATION_MIN)
+            .operationType(UPDATED_OPERATION_TYPE)
+            .patientName(UPDATED_PATIENT_NAME)
+            .fee(UPDATED_FEE)
+            .notes(UPDATED_NOTES)
+            .clientId(UPDATED_CLIENT_ID);
+        OperationDTO operationDTO = operationMapper.toDto(updatedOperation);
+
+        restOperationMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, operationDTO.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(operationDTO))
+            )
+            .andExpect(status().isOk());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        assertPersistedOperationToMatchAllProperties(updatedOperation);
+
+        await()
+            .atMost(5, TimeUnit.SECONDS)
+            .untilAsserted(() -> {
+                int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+                assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+                List<Operation> operationSearchList = Streamable.of(operationSearchRepository.findAll()).toList();
+                Operation testOperationSearch = operationSearchList.get(searchDatabaseSizeAfter - 1);
+
+                assertOperationAllPropertiesEquals(testOperationSearch, updatedOperation);
+            });
+    }
+
+    @Test
+    @Transactional
+    void putNonExistingOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If the entity doesn't have an ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, operationDTO.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(operationDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void putWithIdMismatchOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, longCount.incrementAndGet())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(operationDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void putWithMissingIdPathParamOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(operationDTO)))
+            .andExpect(status().isMethodNotAllowed());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void partialUpdateOperationWithPatch() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+
+        // Update the operation using partial update
+        Operation partialUpdatedOperation = new Operation();
+        partialUpdatedOperation.setId(operation.getId());
+
+        partialUpdatedOperation.notes(UPDATED_NOTES).clientId(UPDATED_CLIENT_ID);
+
+        restOperationMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, partialUpdatedOperation.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(partialUpdatedOperation))
+            )
+            .andExpect(status().isOk());
+
+        // Validate the Operation in the database
+
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        assertOperationUpdatableFieldsEquals(
+            createUpdateProxyForBean(partialUpdatedOperation, operation),
+            getPersistedOperation(operation)
+        );
+    }
+
+    @Test
+    @Transactional
+    void fullUpdateOperationWithPatch() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+
+        // Update the operation using partial update
+        Operation partialUpdatedOperation = new Operation();
+        partialUpdatedOperation.setId(operation.getId());
+
+        partialUpdatedOperation
+            .startsAt(UPDATED_STARTS_AT)
+            .durationMin(UPDATED_DURATION_MIN)
+            .operationType(UPDATED_OPERATION_TYPE)
+            .patientName(UPDATED_PATIENT_NAME)
+            .fee(UPDATED_FEE)
+            .notes(UPDATED_NOTES)
+            .clientId(UPDATED_CLIENT_ID);
+
+        restOperationMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, partialUpdatedOperation.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(partialUpdatedOperation))
+            )
+            .andExpect(status().isOk());
+
+        // Validate the Operation in the database
+
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        assertOperationUpdatableFieldsEquals(partialUpdatedOperation, getPersistedOperation(partialUpdatedOperation));
+    }
+
+    @Test
+    @Transactional
+    void patchNonExistingOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If the entity doesn't have an ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, operationDTO.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(operationDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void patchWithIdMismatchOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, longCount.incrementAndGet())
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(operationDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void patchWithMissingIdPathParamOperation() throws Exception {
+        long databaseSizeBeforeUpdate = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        operation.setId(longCount.incrementAndGet());
+
+        // Create the Operation
+        OperationDTO operationDTO = operationMapper.toDto(operation);
+
+        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        restOperationMockMvc
+            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(operationDTO)))
+            .andExpect(status().isMethodNotAllowed());
+
+        // Validate the Operation in the database
+        assertSameRepositoryCount(databaseSizeBeforeUpdate);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore);
+    }
+
+    @Test
+    @Transactional
+    void deleteOperation() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+        operationRepository.save(operation);
+        operationSearchRepository.save(operation);
+
+        long databaseSizeBeforeDelete = getRepositoryCount();
+        int searchDatabaseSizeBefore = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeBefore).isEqualTo(databaseSizeBeforeDelete);
+
+        // Delete the operation
+        restOperationMockMvc
+            .perform(delete(ENTITY_API_URL_ID, operation.getId()).accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNoContent());
+
+        // Validate the database contains one less item
+        assertDecrementedRepositoryCount(databaseSizeBeforeDelete);
+        int searchDatabaseSizeAfter = IterableUtil.sizeOf(operationSearchRepository.findAll());
+        assertThat(searchDatabaseSizeAfter).isEqualTo(searchDatabaseSizeBefore - 1);
+    }
+
+    @Test
+    @Transactional
+    void searchOperation() throws Exception {
+        // Initialize the database
+        insertedOperation = operationRepository.saveAndFlush(operation);
+        operationSearchRepository.save(operation);
+
+        // Search the operation
+        restOperationMockMvc
+            .perform(get(ENTITY_SEARCH_API_URL + "?query=id:" + operation.getId()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$.[*].id").value(hasItem(operation.getId().intValue())))
+            .andExpect(jsonPath("$.[*].startsAt").value(hasItem(DEFAULT_STARTS_AT.toString())))
+            .andExpect(jsonPath("$.[*].durationMin").value(hasItem(DEFAULT_DURATION_MIN)))
+            .andExpect(jsonPath("$.[*].operationType").value(hasItem(DEFAULT_OPERATION_TYPE)))
+            .andExpect(jsonPath("$.[*].patientName").value(hasItem(DEFAULT_PATIENT_NAME)))
+            .andExpect(jsonPath("$.[*].fee").value(hasItem(sameNumber(DEFAULT_FEE))))
+            .andExpect(jsonPath("$.[*].notes").value(hasItem(DEFAULT_NOTES.toString())))
+            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())));
+    }
+
+    protected long getRepositoryCount() {
+        return operationRepository.count();
+    }
+
+    protected void assertIncrementedRepositoryCount(long countBefore) {
+        assertThat(countBefore + 1).isEqualTo(getRepositoryCount());
+    }
+
+    protected void assertDecrementedRepositoryCount(long countBefore) {
+        assertThat(countBefore - 1).isEqualTo(getRepositoryCount());
+    }
+
+    protected void assertSameRepositoryCount(long countBefore) {
+        assertThat(countBefore).isEqualTo(getRepositoryCount());
+    }
+
+    protected Operation getPersistedOperation(Operation operation) {
+        return operationRepository.findById(operation.getId()).orElseThrow();
+    }
+
+    protected void assertPersistedOperationToMatchAllProperties(Operation expectedOperation) {
+        assertOperationAllPropertiesEquals(expectedOperation, getPersistedOperation(expectedOperation));
+    }
+
+    protected void assertPersistedOperationToMatchUpdatableProperties(Operation expectedOperation) {
+        assertOperationAllUpdatablePropertiesEquals(expectedOperation, getPersistedOperation(expectedOperation));
+    }
+}

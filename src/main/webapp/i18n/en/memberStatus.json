@@ -1,0 +1,9 @@
+{
+  "clinicosApp": {
+    "MemberStatus": {
+      "null": "",
+      "ACTIVE": "ACTIVE",
+      "DEACTIVATED": "DEACTIVATED"
+    }
+  }
+}

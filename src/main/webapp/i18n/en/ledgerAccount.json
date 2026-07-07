@@ -1,0 +1,28 @@
+{
+  "clinicosApp": {
+    "ledgerAccount": {
+      "home": {
+        "title": "Ledger Accounts",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Ledger Account",
+        "createOrEditLabel": "Create or edit a Ledger Account",
+        "search": "Search for Ledger Account",
+        "notFound": "No Ledger Accounts found"
+      },
+      "created": "A new Ledger Account is created with identifier {{ param }}",
+      "updated": "A Ledger Account is updated with identifier {{ param }}",
+      "deleted": "A Ledger Account is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Ledger Account {{ id }}?"
+      },
+      "detail": {
+        "title": "Ledger Account"
+      },
+      "id": "ID",
+      "type": "Type",
+      "clinic": "Clinic",
+      "doctorMember": "Doctor Member",
+      "patientAccount": "Patient Account"
+    }
+  }
+}

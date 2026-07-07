@@ -1,0 +1,11 @@
+{
+  "clinicosApp": {
+    "PaymentMethod": {
+      "null": "",
+      "CASH": "CASH",
+      "INSTAPAY": "INSTAPAY",
+      "WALLET": "WALLET",
+      "CARD_POS": "CARD_POS"
+    }
+  }
+}

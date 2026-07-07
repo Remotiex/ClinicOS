@@ -1,0 +1,31 @@
+{
+  "clinicosApp": {
+    "substitutionOffer": {
+      "home": {
+        "title": "Substitution Offers",
+        "refreshListLabel": "Refresh list",
+        "createLabel": "Create a new Substitution Offer",
+        "createOrEditLabel": "Create or edit a Substitution Offer",
+        "search": "Search for Substitution Offer",
+        "notFound": "No Substitution Offers found"
+      },
+      "created": "A new Substitution Offer is created with identifier {{ param }}",
+      "updated": "A Substitution Offer is updated with identifier {{ param }}",
+      "deleted": "A Substitution Offer is deleted with identifier {{ param }}",
+      "delete": {
+        "question": "Are you sure you want to delete Substitution Offer {{ id }}?"
+      },
+      "detail": {
+        "title": "Substitution Offer"
+      },
+      "id": "ID",
+      "priceDelta": "Price Delta",
+      "response": "Response",
+      "respondedAt": "Responded At",
+      "clinic": "Clinic",
+      "booking": "Booking",
+      "shiftInstance": "Shift Instance",
+      "substituteMember": "Substitute Member"
+    }
+  }
+}

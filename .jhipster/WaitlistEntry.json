@@ -1,0 +1,51 @@
+{
+  "annotations": {
+    "changelogDate": "20260707113647"
+  },
+  "applications": ["clinicos"],
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "position",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "WaitlistStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "WAITING,OFFERED,ACCEPTED,DECLINED,EXPIRED"
+    },
+    {
+      "fieldName": "offerExpiresAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "name": "WaitlistEntry",
+  "pagination": "pagination",
+  "relationships": [
+    {
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "shiftInstance",
+      "relationshipName": "shiftInstance",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "patientProfile",
+      "relationshipName": "profile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "service": "serviceClass"
+}

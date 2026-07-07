@@ -1,0 +1,30 @@
+{
+  "clinicosApp": {
+    "patientProfile": {
+      "home": {
+        "title": "Patient Profiles",
+        "refreshListLabel": "تحديث القائمة",
+        "createLabel": "إنشاء Patient Profile جديد",
+        "createOrEditLabel": "إنشاء أو تعديل Patient Profile",
+        "search": "البحث عن Patient Profile",
+        "notFound": "لم يتم العثور على Patient Profiles"
+      },
+      "created": "Patient Profile جديد تم إنشاؤه بالمعرف {{ param }}",
+      "updated": "Patient Profile تم تحديثه بالمعرف {{ param }}",
+      "deleted": "Patient Profile تم حذفه بالمعرف {{ param }}",
+      "delete": {
+        "question": "هل أنت متأكد أنك تريد حذف Patient Profile {{ id }}؟"
+      },
+      "detail": {
+        "title": "Patient Profile"
+      },
+      "id": "ID",
+      "fullName": "Full Name",
+      "birthYear": "Birth Year",
+      "gender": "Gender",
+      "clientId": "Client Id",
+      "clinic": "Clinic",
+      "account": "Account"
+    }
+  }
+}

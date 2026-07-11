@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { Route } from 'react-router';
 
 import EntitiesRoutes from 'app/entities/routes';
+import ExRoutes from 'app/ex/routes'; // Ex: custom (non-generated) routes
 import Activate from 'app/modules/account/activate/activate';
 import PasswordResetFinish from 'app/modules/account/password-reset/finish/password-reset-finish';
 import PasswordResetInit from 'app/modules/account/password-reset/init/password-reset-init';
@@ -48,6 +49,14 @@ const AppRoutes = () => {
             element={
               <PrivateRoute hasAnyAuthorities={[Authority.ADMIN]}>
                 <Admin />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="ex/*"
+            element={
+              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+                <ExRoutes />
               </PrivateRoute>
             }
           />

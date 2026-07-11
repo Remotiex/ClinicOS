@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>عيادة د. أحمد — الاستقبال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Cairo:wght@900&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Cairo:wght@900&display=swap"></noscript>
+<style>
+:root{
+  --paper:#F4F8F6; --card:#FFFFFF; --ink:#132924; --muted:#5F7671;
+  --teal:#0C6B58; --teal-deep:#084A3D; --teal-tint:#E2F0EC;
+  --amber:#DD8E1E; --amber-tint:#FBF0DC;
+  --danger:#B23B2A; --line:#DCE7E3;
+  --r:14px; --shadow:0 1px 3px rgba(19,41,36,.08), 0 4px 14px rgba(19,41,36,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  background:var(--paper); color:var(--ink);
+  max-width:430px;margin:0 auto;min-height:100vh;
+  display:flex;flex-direction:column;position:relative;
+}
+button{font:inherit;border:none;background:none;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:8px}
+.num{font-family:'Cairo',sans-serif;font-weight:900;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- header ---------- */
+header{padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between}
+.clinic h1{font-size:16px;font-weight:700}
+.clinic p{font-size:12px;color:var(--muted)}
+.shift-chip{background:var(--card);border:1.5px solid var(--line);border-radius:999px;
+  padding:7px 14px;font-size:13px;font-weight:600;box-shadow:var(--shadow);display:flex;gap:7px;align-items:center}
+.shift-chip .num{color:var(--teal);font-size:14px}
+.offline{display:none;background:var(--ink);color:#fff;font-size:12px;text-align:center;padding:6px}
+
+/* ---------- now serving ticket ---------- */
+.ticket{
+  margin:6px 16px 14px;background:var(--teal);color:#fff;border-radius:20px;
+  box-shadow:0 8px 24px rgba(8,74,61,.35);position:relative;overflow:hidden;
+  padding:18px 22px;display:flex;align-items:center;gap:18px;
+}
+.ticket::before,.ticket::after{ /* ticket notches */
+  content:"";position:absolute;width:22px;height:22px;border-radius:50%;
+  background:var(--paper);top:50%;transform:translateY(-50%);
+}
+.ticket::before{right:-11px}.ticket::after{left:-11px}
+.ticket .big{font-size:56px;line-height:1;letter-spacing:-1px}
+.ticket .label{font-size:11px;opacity:.75;letter-spacing:.06em;margin-bottom:2px}
+.ticket .who{font-size:17px;font-weight:700}
+.ticket .type{font-size:12px;opacity:.85;margin-top:2px}
+.ticket .spacer{flex:1}
+.btn-next{
+  background:#fff;color:var(--teal-deep);border-radius:14px;padding:13px 18px;
+  font-weight:700;font-size:15px;min-height:48px;box-shadow:0 2px 0 rgba(0,0,0,.15);
+}
+.btn-next:active{transform:translateY(1px)}
+.ticket.idle{background:var(--card);color:var(--muted);box-shadow:var(--shadow);border:1.5px dashed var(--line)}
+.ticket.idle .big{color:var(--line)}
+
+/* ---------- queue list ---------- */
+main{flex:1;overflow-y:auto;padding:0 16px 96px}
+.qhead{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 8px}
+.qhead h2{font-size:14px;font-weight:700}
+.qhead span{font-size:12px;color:var(--muted)}
+.row{
+  background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:10px;
+}
+.chip-num{
+  min-width:46px;height:46px;border-radius:12px;background:var(--teal-tint);color:var(--teal-deep);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.row.done .chip-num{background:#EEF1F0;color:var(--muted)}
+.row .info{flex:1;min-width:0}
+.row .name{font-weight:600;font-size:15px}
+.row .meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:2px}
+.tag{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px}
+.tag.kashf{background:var(--teal-tint);color:var(--teal-deep)}
+.tag.esteshara{background:#E8ECFB;color:#33418F}
+.tag.state-in{background:var(--amber-tint);color:#8A5A0F}
+.tag.state-done{background:#EEF1F0;color:var(--muted)}
+.act{
+  min-height:44px;border-radius:11px;padding:0 16px;font-weight:700;font-size:13.5px;
+}
+.act.checkin{background:var(--teal);color:#fff}
+.act.pay{background:var(--amber);color:#fff}
+.act.ghost{color:var(--muted);font-weight:500;padding:0 8px;font-size:18px}
+.row.done{opacity:.62}
+
+/* ---------- bottom nav ---------- */
+nav{
+  position:fixed;bottom:0;right:0;left:0;max-width:430px;margin:0 auto;
+  background:var(--card);border-top:1.5px solid var(--line);
+  display:flex;padding:8px 8px calc(10px + env(safe-area-inset-bottom));z-index:30;
+}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:11px;color:var(--muted);font-weight:600;min-height:52px;justify-content:center;border-radius:12px}
+nav button.on{color:var(--teal)}
+nav .fab{
+  flex:0 0 auto;width:60px;height:60px;border-radius:20px;background:var(--teal);color:#fff;
+  margin-top:-26px;box-shadow:0 6px 16px rgba(8,74,61,.4);font-size:26px;font-weight:400;
+  display:flex;align-items:center;justify-content:center;
+}
+nav svg{width:22px;height:22px}
+
+/* ---------- sheets & flow ---------- */
+.sheet{
+  position:fixed;inset:0;background:rgba(19,41,36,.45);z-index:40;display:none;
+  align-items:flex-end;justify-content:center;
+}
+.sheet.open{display:flex}
+.panel{
+  background:var(--paper);width:100%;max-width:430px;border-radius:24px 24px 0 0;
+  max-height:92vh;overflow-y:auto;padding:10px 18px calc(20px + env(safe-area-inset-bottom));
+  animation:up .22s ease-out;
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.panel h3{font-size:17px;font-weight:700;margin-bottom:2px}
+.panel .sub{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--teal)}
+
+.field{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;font-size:16px;width:100%;font-family:inherit;direction:ltr;text-align:right}
+.field:focus{border-color:var(--teal)}
+label{font-size:12.5px;font-weight:600;color:var(--muted);display:block;margin:14px 2px 6px}
+
+.opt{
+  width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);
+  padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;text-align:right;
+  box-shadow:var(--shadow);min-height:56px;
+}
+.opt:active{border-color:var(--teal)}
+.opt .t{flex:1}
+.opt .t b{display:block;font-size:15px}
+.opt .t small{color:var(--muted);font-size:12px}
+.opt .price{font-weight:800;color:var(--teal-deep);font-size:15px}
+.opt.sel{border-color:var(--teal);background:var(--teal-tint)}
+.opt.dis{opacity:.45;pointer-events:none}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--teal-tint);color:var(--teal-deep);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.note{font-size:12.5px;background:var(--amber-tint);color:#8A5A0F;border-radius:10px;padding:9px 12px;margin:4px 0 10px;font-weight:600}
+
+.cta{width:100%;background:var(--teal);color:#fff;border-radius:16px;min-height:54px;
+  font-size:16px;font-weight:700;margin-top:14px;box-shadow:0 4px 12px rgba(8,74,61,.3)}
+.cta:disabled{background:var(--line);color:var(--muted);box-shadow:none}
+.cta.amber{background:var(--amber);box-shadow:0 4px 12px rgba(221,142,30,.3)}
+.cta.plain{background:var(--card);color:var(--teal-deep);border:1.5px solid var(--line);box-shadow:none}
+
+/* ---------- number reveal ---------- */
+.reveal{text-align:center;padding:26px 0 8px}
+.reveal .lbl{font-size:13px;color:var(--muted);font-weight:600}
+.reveal .huge{font-size:110px;line-height:1.05;color:var(--teal-deep)}
+.reveal .who{font-size:16px;font-weight:700;margin-top:2px}
+.reveal .det{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* ---------- checkout ---------- */
+.lines{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+.line{display:flex;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line);font-size:14.5px}
+.line:last-child{border-bottom:none}
+.line .n{font-weight:600}.line small{color:var(--muted);display:block;font-size:12px;font-weight:400}
+.line .a{font-weight:700}
+.line.total{background:var(--teal-tint)}.line.total .a{font-size:17px;color:var(--teal-deep)}
+.addsvc{color:var(--teal);font-weight:700;font-size:13.5px;padding:12px 15px;width:100%;text-align:right}
+.pays{display:flex;gap:8px;margin:6px 0 4px}
+.pay-chip{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:12px;
+  padding:11px 4px;font-size:13px;font-weight:600;min-height:46px}
+.pay-chip.sel{border-color:var(--teal);background:var(--teal-tint);color:var(--teal-deep)}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;bottom:96px;right:16px;left:16px;max-width:398px;margin:0 auto;z-index:60;
+  background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-size:13.5px;font-weight:600;
+  display:none;box-shadow:0 8px 24px rgba(0,0,0,.3);
+}
+.toast.show{display:flex;gap:10px;align-items:center;animation:up .2s ease-out}
+.toast .ok{width:22px;height:22px;border-radius:50%;background:var(--teal);display:flex;
+  align-items:center;justify-content:center;flex-shrink:0;font-size:12px}
+.role-switch{
+  display:flex;gap:4px;background:var(--card);border:1.5px solid var(--line);
+  border-radius:999px;padding:4px;margin:12px 16px 0;box-shadow:var(--shadow);
+}
+.role-switch button{
+  flex:1;min-height:40px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--muted);
+}
+.role-switch button.on{background:var(--teal);color:#fff}
+
+/* ---------- onboarding ---------- */
+.ob-prog{display:flex;gap:5px;margin-bottom:16px}
+.ob-prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.ob-prog i.on{background:var(--teal)}
+.otp-row{display:flex;gap:10px;direction:ltr;justify-content:center;margin:14px 0 6px}
+.otp{width:52px;height:56px;text-align:center;font-size:24px;font-weight:800;
+  border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-family:'Cairo',sans-serif}
+.otp:focus{border-color:var(--teal)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chips button{border:1.5px solid var(--line);background:var(--card);border-radius:10px;
+  padding:9px 13px;font-size:13px;font-weight:600;min-height:42px}
+.chips button.sel{border-color:var(--teal);background:var(--teal-tint);color:var(--teal-deep)}
+.trow{display:flex;align-items:center;justify-content:space-between;background:var(--card);
+  border:1.5px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.trow .t b{font-size:14px;display:block}.trow .t small{color:var(--muted);font-size:12px}
+.sw{width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;flex-shrink:0;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw.on{background:var(--teal)}
+.sw.on::after{transform:translateX(-20px)}
+.pol-prev{background:var(--card);border:1.5px dashed var(--teal);border-radius:var(--r);
+  padding:14px;margin-top:12px;font-size:13px}
+.pol-prev h4{font-size:13px;color:var(--teal-deep);margin-bottom:8px}
+.pol-prev ul{padding-right:18px;line-height:1.9;color:var(--ink)}
+.two{display:flex;gap:10px}.two>*{flex:1}
+
+/* ---------- owner mini chart ---------- */
+.bars-card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 14px 10px;margin-bottom:12px}
+.bars-card .bh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.bars-card .bh b{font-size:13.5px}
+.bars-card .bh span{font-size:11.5px;color:var(--muted)}
+.bars{display:flex;gap:7px;align-items:flex-end;height:74px}
+.bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.bars .b i{width:100%;border-radius:5px 5px 0 0;background:var(--teal-tint)}
+.bars .b.hi i{background:var(--teal)}
+.bars .b small{font-size:9.5px;color:var(--muted);font-weight:600}
+
+/* ---------- owner view ---------- */
+.stats{display:flex;gap:10px;margin:4px 0 12px}
+.stat{flex:1;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px}
+.stat .v{font-size:22px;color:var(--teal-deep)}
+.stat .l{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.alert{border-radius:var(--r);padding:12px 14px;margin-bottom:9px;display:flex;gap:11px;align-items:flex-start;
+  font-size:13px;font-weight:600;box-shadow:var(--shadow);width:100%;text-align:right}
+.alert.warn{background:var(--amber-tint);color:#7A4E0B}
+.alert.bad{background:#F9E4E0;color:var(--danger)}
+.alert .dot{width:9px;height:9px;border-radius:50%;background:currentColor;margin-top:5px;flex-shrink:0}
+.alert small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+.sec-t{font-size:13.5px;font-weight:700;margin:16px 2px 8px;color:var(--muted)}
+.doc-row .amt{text-align:left}
+.doc-row .amt b{display:block;font-size:15.5px;color:var(--teal-deep)}
+.doc-row .amt small{font-size:11px;color:var(--muted)}
+.owe{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px}
+.owe.tohim{background:#E8ECFB;color:#33418F}
+.owe.tous{background:var(--teal-tint);color:var(--teal-deep)}
+</style>
+</head>
+<body>
+
+<div class="role-switch" role="tablist" aria-label="اختيار العرض">
+  <button id="tabOnb" onclick="setRole('onb')">التسجيل</button>
+  <button id="tabRx" class="on" onclick="setRole('rx')">الاستقبال</button>
+  <button id="tabOwner" onclick="setRole('owner')">المالك</button>
+</div>
+<div class="offline" id="offline">لا يوجد اتصال — الطابور يعمل والمزامنة لاحقًا</div>
+
+<!-- ============ ONBOARDING VIEW ============ -->
+<div id="onbView" style="display:none">
+  <main id="onbBody" style="padding-top:14px;padding-bottom:30px"></main>
+</div>
+
+<div id="rxView">
+<header>
+  <div class="clinic">
+    <h1>عيادة د. أحمد فوزي</h1>
+    <p>الاثنين ٦ يوليو · باطنة</p>
+  </div>
+  <button class="shift-chip" aria-label="الشيفت الحالي">
+    <span>٧–١٠ م</span><span class="num" id="capCount">١٢/٢٠</span>
+  </button>
+</header>
+
+<section class="ticket" id="ticket" aria-live="polite"></section>
+
+<main>
+  <div id="todayTab">
+    <div class="qhead"><h2>طابور الشيفت</h2><span id="qStats"></span></div>
+    <div id="queue"></div>
+  </div>
+  <div id="searchTab" style="display:none">
+    <label for="pSearch" style="margin-top:4px">ابحث بالاسم أو رقم الموبايل</label>
+    <input id="pSearch" class="field" placeholder="اسم أو ٠١..." style="direction:rtl;text-align:right"
+      oninput="renderSearch(this.value)">
+    <div id="searchResults" style="margin-top:12px"></div>
+  </div>
+  <div id="weekTab" style="display:none"></div>
+</main>
+
+<nav aria-label="التنقل">
+  <button id="navToday" class="on" onclick="showRxTab('today')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l9-8 9 8v8a2 2 0 01-2 2h-4v-6H9v6H5a2 2 0 01-2-2z"/></svg>اليوم</button>
+  <button id="navWeek" onclick="showRxTab('week')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>الأسبوع</button>
+  <button class="fab" onclick="openBooking()" aria-label="حجز جديد">+</button>
+  <button id="navSearch" onclick="showRxTab('search')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>بحث</button>
+  <button id="navMore" onclick="toast('المزيد: الإعلانات، إقفال اليوم، الإعدادات — في الإصدار القادم')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>المزيد</button>
+</nav>
+</div><!-- /rxView -->
+
+<!-- ============ OWNER VIEW ============ -->
+<div id="ownerView" style="display:none">
+  <header>
+    <div class="clinic"><h1>لوحة المالك — د. أحمد</h1><p>الاثنين ٦ يوليو</p></div>
+  </header>
+  <main id="ownerBody" style="padding-top:2px"></main>
+</div>
+
+<!-- ============ SETTLEMENT SHEET ============ -->
+<div class="sheet" id="setSheet">
+  <div class="panel" id="setBody"></div>
+</div>
+
+<!-- ============ SHIFT BOOKINGS SHEET ============ -->
+<div class="sheet" id="shiftSheet">
+  <div class="panel" id="shiftBody"></div>
+</div>
+
+<!-- ============ BOOKING FLOW ============ -->
+<div class="sheet" id="bookSheet">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="steps"><i id="st1" class="on"></i><i id="st2"></i><i id="st3"></i></div>
+    <div id="bookBody"></div>
+  </div>
+</div>
+
+<!-- ============ CHECKOUT ============ -->
+<div class="sheet" id="paySheet">
+  <div class="panel" id="payBody"></div>
+</div>
+
+<div class="toast" id="toast"><span class="ok">✓</span><span id="toastMsg"></span></div>
+
+<script>
+const arN = n => Number(n).toLocaleString('ar-EG');
+const EGP = n => arN(n) + ' ج';
+
+/* ---------- demo state ---------- */
+let queue = [
+  {no:9,  name:'سعاد المهدي',  type:'كشف',      state:'done'},
+  {no:10, name:'محمود عادل',   type:'استشارة',  state:'done'},
+  {no:11, name:'هالة سمير',    type:'كشف',      state:'in_room'},
+  {no:12, name:'كريم مصطفى',   type:'كشف',      state:'checked_in'},
+  {no:13, name:'أم يوسف — يوسف', type:'استشارة', state:'checked_in'},
+  {no:14, name:'منى الشاذلي',  type:'كشف',      state:'confirmed'},
+  {no:15, name:'طارق حجازي',   type:'كشف',      state:'confirmed'},
+];
+let nextNumber = 16, capacity = 20;
+let toastTimer;
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3400);
+}
+
+/* ---------- render queue ---------- */
+function render(){
+  const inRoom = queue.find(q=>q.state==='in_room');
+  const tk=document.getElementById('ticket');
+  if(inRoom){
+    tk.className='ticket';
+    tk.innerHTML=`
+      <div class="num big">${arN(inRoom.no)}</div>
+      <div><div class="label">الآن في الكشف</div>
+        <div class="who">${inRoom.name}</div>
+        <div class="type">${inRoom.type}</div></div>
+      <div class="spacer"></div>
+      <button class="btn-next" onclick="nextPatient()">التالي ◀</button>`;
+  } else {
+    tk.className='ticket idle';
+    tk.innerHTML=`<div class="num big">—</div>
+      <div><div class="label">لا يوجد مريض بالداخل</div>
+      <div class="who" style="font-size:14px">اضغط "دخول" لأول واصل</div></div>
+      <div class="spacer"></div>
+      <button class="btn-next" style="background:var(--teal);color:#fff" onclick="nextPatient()">دخول ◀</button>`;
+  }
+
+  const active = queue.filter(q=>!['done','no_show','cancelled'].includes(q.state));
+  document.getElementById('qStats').textContent =
+    `${arN(active.length)} متبقّي · ${arN(queue.filter(q=>q.state==='done').length)} تم`;
+  document.getElementById('capCount').textContent = `${arN(queue.length)}/${arN(capacity)}`;
+
+  const box=document.getElementById('queue'); box.innerHTML='';
+  [...queue].sort((a,b)=>a.no-b.no).forEach(q=>{
+    const r=document.createElement('div');
+    r.className='row'+(q.state==='done'?' done':'');
+    let stateTag='',action='';
+    if(q.state==='confirmed'){action=`<button class="act checkin" onclick="checkIn(${q.no})">وصل</button>`;}
+    if(q.state==='checked_in' && q.skipped){stateTag=`<span class="tag state-done">خرج مؤقتًا</span>`;
+      action=`<button class="act checkin" onclick="returnPatient(${q.no})">رجع</button>`;}
+    if(q.state==='checked_in' && !q.skipped){stateTag=`<span class="tag state-in">في الانتظار</span>`;
+      action=`<button class="act ghost" onclick="skip(${q.no})" aria-label="تخطي">⋯</button>`;}
+    if(q.state==='in_room'){stateTag=`<span class="tag state-in">في الكشف</span>`;}
+    if(q.state==='served'){stateTag=`<span class="tag state-in">خرج — عند المكتب</span>`;
+      action=`<button class="act pay" onclick="openPay(${q.no})">الدفع</button>`;}
+    if(q.state==='done'){stateTag=`<span class="tag state-done">تم ✓</span>`;}
+    r.innerHTML=`
+      <div class="chip-num num">${arN(q.no)}</div>
+      <div class="info"><div class="name">${q.name}</div>
+        <div class="meta"><span class="tag ${q.type==='كشف'?'kashf':'esteshara'}">${q.type}</span>${stateTag}</div>
+      </div>${action}`;
+    box.appendChild(r);
+  });
+}
+
+function checkIn(no){const q=queue.find(x=>x.no===no);q.state='checked_in';render();}
+
+/* ---------- rx tabs & patient search ---------- */
+function showRxTab(t){
+  document.getElementById('todayTab').style.display = t==='today'?'':'none';
+  document.getElementById('ticket').style.display = t==='today'?'':'none';
+  document.getElementById('searchTab').style.display = t==='search'?'':'none';
+  document.getElementById('weekTab').style.display = t==='week'?'':'none';
+  document.getElementById('navToday').className = t==='today'?'on':'';
+  document.getElementById('navSearch').className = t==='search'?'on':'';
+  document.getElementById('navWeek').className = t==='week'?'on':'';
+  if(t==='search'){renderSearch(document.getElementById('pSearch').value);
+    setTimeout(()=>document.getElementById('pSearch').focus(),100);}
+  if(t==='week'){renderWeek();}
+}
+
+/* ---------- weekly schedule ---------- */
+const week=[
+  {day:'الاثنين', date:'٦ يوليو', today:true, shifts:[
+    {id:'mon-a', doc:'د. أحمد فوزي', spec:'باطنة', time:'٧–١٠ م', booked:()=>queue.length, cap:20, current:true}]},
+  {day:'الثلاثاء', date:'٧ يوليو', shifts:[
+    {id:'tue-s', doc:'د. سارة نبيل', spec:'جلدية', time:'١١ ص–٢ م', cap:16, list:[
+      {no:1,n:'نهى فاروق',t:'كشف'},{no:2,n:'ريم الجندي',t:'استشارة'},{no:3,n:'سلمى عوض',t:'كشف'},
+      {no:4,n:'داليا حسن',t:'إجراء'},{no:5,n:'مي شوقي',t:'كشف'},{no:6,n:'أميرة كمال',t:'كشف'},{no:7,n:'ندى رأفت',t:'كشف'}]},
+    {id:'tue-k', doc:'د. خالد عمران', spec:'أطفال', time:'٥–٨ م', cap:18, list:[
+      {no:1,n:'أم مالك — مالك',t:'كشف'},{no:2,n:'أم مالك — جنى',t:'كشف'},{no:3,n:'يوسف سامي',t:'استشارة'},
+      {no:4,n:'حمزة عيد',t:'كشف'},{no:5,n:'أم آدم — آدم',t:'كشف'},{no:6,n:'ليان محمد',t:'كشف'},
+      {no:7,n:'عمر الدسوقي',t:'استشارة'},{no:8,n:'تيا هشام',t:'كشف'},{no:9,n:'مروان صبري',t:'كشف'},
+      {no:10,n:'أم سيلا — سيلا',t:'كشف'},{no:11,n:'كنزي وائل',t:'إجراء'},{no:12,n:'آسر طه',t:'كشف'}]},
+  ]},
+  {day:'الأربعاء', date:'٨ يوليو', shifts:[
+    {id:'wed-a', doc:'د. أحمد فوزي', spec:'باطنة', time:'٧–١٠ م', cap:20, list:Array.from({length:15},(_,i)=>({no:i+1,n:'مريض '+arN(i+1),t:i%4===3?'استشارة':'كشف'}))}]},
+  {day:'الخميس', date:'٩ يوليو', shifts:[
+    {id:'thu-s', doc:'د. سارة نبيل', spec:'جلدية', time:'١١ ص–٢ م', cap:16, full:true, list:Array.from({length:16},(_,i)=>({no:i+1,n:'مريضة '+arN(i+1),t:i%5===4?'إجراء':'كشف'}))},
+    {id:'thu-k', doc:'د. خالد عمران', spec:'أطفال', time:'٥–٨ م', cap:18, list:[
+      {no:1,n:'أم كريم — لينا',t:'كشف'},{no:2,n:'جودي أشرف',t:'استشارة'},{no:3,n:'علي رجب',t:'كشف'},{no:4,n:'حور محمود',t:'كشف'}]},
+  ]},
+  {day:'السبت', date:'١١ يوليو', shifts:[
+    {id:'sat-a', doc:'د. أحمد فوزي', spec:'باطنة', time:'٧–١٠ م', cap:20, list:[
+      {no:1,n:'سامح النجار',t:'كشف'},{no:2,n:'هالة سمير',t:'استشارة'},{no:3,n:'فؤاد عبد الله',t:'كشف'}]}]},
+  {day:'الأحد', date:'١٢ يوليو', shifts:[]},
+];
+week.forEach(d=>d.shifts.forEach(s=>{ if(!s.booked) s.booked=()=>s.list.length; }));
+function renderWeek(){
+  document.getElementById('weekTab').innerHTML = week.map(d=>`
+    <div class="qhead" style="margin-top:14px"><h2>${d.day} ${d.today?'· النهارده':''}</h2><span>${d.date}</span></div>
+    ${d.shifts.length ? d.shifts.map(s=>{
+      const b=s.booked(), pct=Math.min(100,Math.round(b/s.cap*100));
+      return `<button class="row" style="width:100%;text-align:right" onclick="openShift('${s.id}')">
+        <div class="info">
+          <div class="name">${s.doc} <span class="tag kashf" style="margin-inline-start:4px">${s.spec}</span></div>
+          <div class="meta"><span>${s.time}</span>
+            <span class="num">${arN(b)}/${arN(s.cap)}</span>
+            ${s.full?`<span class="tag" style="background:#F9E4E0;color:var(--danger)">مكتمل</span>`
+                    :s.current?`<span class="tag state-in">الشيفت الحالي</span>`:''}
+          </div>
+          <div style="height:5px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${pct>=100?'var(--danger)':pct>75?'var(--amber)':'var(--teal)'}"></div>
+          </div>
+        </div>
+        <span style="color:var(--muted);font-size:18px">◀</span>
+      </button>`;
+    }).join('') : `<p class="sub" style="padding:4px 2px 0">لا شيفتات — يوم إجازة</p>`}
+  `).join('')+`<div style="height:40px"></div>`;
+}
+function openShift(id){
+  const d=week.find(x=>x.shifts.some(s=>s.id===id));
+  const s=d.shifts.find(x=>x.id===id);
+  if(s.current){ // today's live shift → the queue IS its booking list
+    document.getElementById('shiftSheet').classList.remove('open');
+    showRxTab('today');
+    return;
+  }
+  const b=s.booked();
+  document.getElementById('shiftBody').innerHTML=`
+    <div class="grab"></div>
+    <h3>${s.doc} — حجوزات الشيفت</h3>
+    <p class="sub">${d.day} ${d.date} · ${s.time} · <span class="num">${arN(b)}/${arN(s.cap)}</span>${s.full?' · مكتمل':''}</p>
+    ${s.list.map(p=>`
+      <div class="row" style="padding:10px 12px;margin-bottom:8px">
+        <div class="chip-num num" style="min-width:38px;height:38px;font-size:16px">${arN(p.no)}</div>
+        <div class="info"><div class="name" style="font-size:14px">${p.n}</div></div>
+        <span class="tag ${p.t==='كشف'?'kashf':'esteshara'}">${p.t}</span>
+      </div>`).join('')}
+    ${s.full
+      ? `<button class="cta plain" onclick="toast('الشيفت مكتمل — قائمة الانتظار في الإصدار القادم')">قائمة الانتظار</button>`
+      : `<button class="cta" onclick="document.getElementById('shiftSheet').classList.remove('open');bookIntoShift('${s.id}')">+ حجز في الشيفت (${arN(s.cap-b)} متاح)</button>`}
+    <button class="cta plain" onclick="document.getElementById('shiftSheet').classList.remove('open')">رجوع</button>`;
+  document.getElementById('shiftSheet').classList.add('open');
+}
+function bookIntoShift(id){
+  const d=week.find(x=>x.shifts.some(s=>s.id===id));
+  const s=d.shifts.find(x=>x.id===id);
+  bk={shift:{label:`${s.doc} · ${d.day} ${d.date} · ${s.time}`, current:!!s.current}};
+  openBookingKeepShift();
+}
+function openBookingKeepShift(){
+  const keep=bk.shift; bk={shift:keep};
+  step1(); document.getElementById('bookSheet').classList.add('open');
+}
+const patientsDB=[
+  {phone:'01001234567',profiles:[
+    {n:'أم كريم',hist:'٣ زيارات · آخرها ٢٢ يونيو',ns:0},
+    {n:'كريم',hist:'زيارتان · ٨ سنوات',ns:1},
+    {n:'لينا',hist:'أول مرة',ns:0}]},
+  {phone:'01223456789',profiles:[{n:'محمود عادل',hist:'٥ زيارات · آخرها النهارده',ns:0}]},
+  {phone:'01115557799',profiles:[{n:'طارق حجازي',hist:'زيارتان · آخرها ١٥ مايو',ns:2}]},
+  {phone:'01009876543',profiles:[{n:'هالة سمير',hist:'٧ زيارات · متابعة ضغط',ns:0}]},
+];
+function renderSearch(q){
+  q=(q||'').trim();
+  const box=document.getElementById('searchResults');
+  const hits = q ? patientsDB.filter(a=>a.phone.includes(q)||a.profiles.some(p=>p.n.includes(q))) : patientsDB;
+  if(!hits.length){box.innerHTML=`<p class="sub" style="text-align:center;padding:20px 0">لا نتائج — جرّب رقم الموبايل كاملًا أو اعمل حجز جديد بـ +</p>`;return;}
+  box.innerHTML = hits.map(a=>a.profiles.map(p=>`
+    <div class="row">
+      <div class="avatar">${p.n[0]}</div>
+      <div class="info"><div class="name">${p.n}</div>
+        <div class="meta"><span class="num" style="font-size:11px;color:var(--muted)">${arN(a.phone)}</span>
+          <span>${p.hist}</span>
+          ${p.ns?`<span class="tag" style="background:#F9E4E0;color:var(--danger)">لم يحضر ×${arN(p.ns)}</span>`:''}
+        </div></div>
+      <button class="act checkin" onclick="bookFromSearch('${a.phone}','${p.n}',${p.hist.includes('أول مرة')})">احجز</button>
+    </div>`).join('')).join('');
+}
+function bookFromSearch(phone,name,first){
+  bk={phone,name,first,shift:{label:'د. أحمد · النهارده · ٧–١٠ م',current:true}};
+  document.getElementById('bookSheet').classList.add('open');
+  step2();
+  setSteps(1);setSteps(2);
+}
+function skip(no){
+  const q=queue.find(x=>x.no===no);
+  q.skipped=true; render();
+  toast(`نمرة ${arN(no)} خرج مؤقتًا — "التالي" هيعدّيه لحد ما يرجع`);
+}
+function returnPatient(no){
+  const q=queue.find(x=>x.no===no);
+  q.skipped=false; q.priority=true; render();
+  toast(`نمرة ${arN(no)} رجع — هيدخل التالي`);
+}
+function nextPatient(){
+  const cur=queue.find(q=>q.state==='in_room');
+  if(cur){cur.state='served';} // out of the room; pays at the desk in parallel
+  const waiting=queue.filter(q=>q.state==='checked_in' && !q.skipped);
+  const nxt=waiting.find(q=>q.priority) || waiting.sort((a,b)=>a.no-b.no)[0];
+  if(!nxt && !cur){toast('لا يوجد مرضى في الانتظار');render();return;}
+  if(nxt){nxt.state='in_room';nxt.priority=false;}
+  render();
+}
+
+/* ---------- booking flow ---------- */
+const profilesDB = {'01001234567':{name:'أم كريم',profiles:[
+  {n:'أم كريم',info:'٣ زيارات سابقة'},{n:'كريم',info:'ابن · ٨ سنوات'},{n:'لينا',info:'بنت · أول مرة'}]}};
+let bk={};
+
+function openBooking(){bk={shift:{label:'د. أحمد · النهارده · ٧–١٠ م',current:true}};step1();document.getElementById('bookSheet').classList.add('open');}
+function closeBooking(){document.getElementById('bookSheet').classList.remove('open');}
+function setSteps(n){for(let i=1;i<=3;i++)document.getElementById('st'+i).className=i<=n?'on':'';}
+
+function step1(){
+  setSteps(1);
+  document.getElementById('bookBody').innerHTML=`
+    <h3>حجز جديد</h3><p class="sub">${bk.shift.label}</p>
+    <label for="ph">رقم موبايل المريض</label>
+    <input id="ph" class="field num" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"
+      oninput="phoneInput(this.value)" autocomplete="off">
+    <div id="phResult"></div>
+    <button class="cta plain" onclick="closeBooking()">إلغاء</button>`;
+  setTimeout(()=>document.getElementById('ph').focus(),250);
+}
+function phoneInput(v){
+  const box=document.getElementById('phResult');
+  if(v.length<11){box.innerHTML='';return;}
+  const acc=profilesDB[v];
+  bk.phone=v;
+  if(acc){
+    box.innerHTML=`<label>الحجز لمين؟</label>`+
+      acc.profiles.map((p,i)=>`
+        <button class="opt" onclick="pickProfile('${p.n}',${p.info.includes('أول مرة')})">
+          <div class="avatar">${p.n[0]}</div>
+          <div class="t"><b>${p.n}</b><small>${p.info}</small></div>◀</button>`).join('')+
+      `<button class="opt" onclick="newProfilePrompt()">
+        <div class="avatar">+</div><div class="t"><b>فرد جديد</b><small>على نفس الرقم</small></div></button>`;
+  } else {
+    box.innerHTML=`<label>مريض جديد — الاسم</label>
+      <input class="field" id="newName" placeholder="الاسم" style="direction:rtl;text-align:right">
+      <button class="cta" onclick="pickProfile(document.getElementById('newName').value||'مريض جديد',true)">متابعة ◀</button>`;
+  }
+}
+function newProfilePrompt(){
+  document.getElementById('phResult').innerHTML=`
+    <label>اسم الفرد الجديد</label>
+    <input class="field" id="newName" placeholder="الاسم" style="direction:rtl;text-align:right">
+    <button class="cta" onclick="pickProfile(document.getElementById('newName').value||'فرد جديد',true)">متابعة ◀</button>`;
+  document.getElementById('newName').focus();
+}
+function pickProfile(name,firstTime){bk.name=name;bk.first=firstTime;step2();}
+
+function step2(){
+  setSteps(2);
+  document.getElementById('bookBody').innerHTML=`
+    <h3>${bk.name}</h3><p class="sub">اختار نوع الزيارة</p>
+    ${bk.first?`<div class="note">أول زيارة — هيتضاف فتح ملف ${EGP(50)}</div>`:''}
+    <button class="opt" onclick="pickType('كشف',400)">
+      <div class="t"><b>كشف</b><small>زيارة جديدة</small></div><span class="price">${EGP(400)}</span></button>
+    <button class="opt ${bk.first?'dis':''}" onclick="pickType('استشارة',0)">
+      <div class="t"><b>استشارة</b><small>${bk.first?'لا يوجد كشف سابق':'مرتبطة بكشف خلال ١٤ يوم'}</small></div>
+      <span class="price">مجانًا</span></button>
+    <button class="opt" onclick="pickType('إجراء',250)">
+      <div class="t"><b>حقنة / إجراء</b><small>حسب قائمة الأسعار</small></div><span class="price">${EGP(250)}</span></button>
+    <button class="cta plain" onclick="step1()">رجوع</button>`;
+}
+function pickType(t,p){bk.type=t;bk.price=p;step3();}
+
+function step3(){
+  setSteps(3);
+  const total=bk.price+(bk.first?50:0);
+  document.getElementById('bookBody').innerHTML=`
+    <h3>تأكيد الحجز</h3><p class="sub">راجع وأكّد</p>
+    <div class="lines">
+      <div class="line"><span class="n">${bk.name}<small>${bk.phone}</small></span><span class="a num">${arN(bk.phone?bk.phone.slice(-4):'')}</span></div>
+      <div class="line"><span class="n">${bk.type}<small>${bk.shift.label}</small></span><span class="a">${bk.price?EGP(bk.price):'مجانًا'}</span></div>
+      ${bk.first?`<div class="line"><span class="n">فتح ملف</span><span class="a">${EGP(50)}</span></div>`:''}
+      <div class="line total"><span class="n">المتوقع عند الحضور</span><span class="a">${EGP(total)}</span></div>
+    </div>
+    <button class="cta" onclick="confirmBooking()">أكّد الحجز</button>
+    <button class="cta plain" onclick="step2()">رجوع</button>`;
+}
+function confirmBooking(){
+  const no=nextNumber++;
+  if(bk.shift.current){queue.push({no,name:bk.name,type:bk.type,state:'confirmed'});render();}
+  document.getElementById('bookBody').innerHTML=`
+    <div class="reveal">
+      <div class="lbl">نمرة الحجز</div>
+      <div class="huge num">${arN(no)}</div>
+      <div class="who">${bk.name}</div>
+      <div class="det">${bk.type} · ${bk.shift.label}</div>
+    </div>
+    <button class="cta" onclick="waSend(${no})">📱 إرسال التأكيد واتساب</button>
+    <button class="cta plain" onclick="closeBooking()">تم</button>`;
+  setSteps(3);
+}
+function waSend(no){
+  toast(`فتح واتساب برسالة التأكيد لنمرة ${arN(no)}`);
+  closeBooking();
+}
+
+/* ---------- checkout ---------- */
+let pay={};
+function openPay(no){
+  const q=queue.find(x=>x.no===no);
+  pay={no,name:q.name,lines:[{n:q.type+' — د. أحمد',a:q.type==='استشارة'?0:400}],method:'كاش'};
+  renderPay();
+  document.getElementById('paySheet').classList.add('open');
+}
+function renderPay(){
+  const total=pay.lines.reduce((s,l)=>s+l.a,0);
+  document.getElementById('payBody').innerHTML=`
+    <div class="grab"></div>
+    <h3>الدفع — نمرة <span class="num">${arN(pay.no)}</span></h3>
+    <p class="sub">${pay.name}</p>
+    <div class="lines">
+      ${pay.lines.map(l=>`<div class="line"><span class="n">${l.n}</span><span class="a">${l.a?EGP(l.a):'مجانًا'}</span></div>`).join('')}
+      <button class="addsvc" onclick="addService()">+ إضافة خدمة (تمت في الكشف)</button>
+      <div class="line total"><span class="n">الإجمالي</span><span class="a">${EGP(total)}</span></div>
+    </div>
+    <label>طريقة الدفع</label>
+    <div class="pays">
+      ${['كاش','إنستاباي','محفظة','كارت'].map(m=>
+        `<button class="pay-chip ${pay.method===m?'sel':''}" onclick="pay.method='${m}';renderPay()">${m}</button>`).join('')}
+    </div>
+    <button class="cta amber" onclick="recordPay(${total})">سجّل الدفع ${EGP(total)}</button>
+    <button class="cta plain" onclick="document.getElementById('paySheet').classList.remove('open')">رجوع</button>`;
+}
+function addService(){
+  pay.lines.push({n:'حقنة عضل',a:100});
+  renderPay();
+}
+function recordPay(total){
+  const q=queue.find(x=>x.no===pay.no);
+  q.state='done';
+  document.getElementById('paySheet').classList.remove('open');
+  render();
+  const receiptNo = 1040 + queue.filter(x=>x.state==='done').length;
+  toast(`تم تسجيل ${EGP(total)} ${pay.method} — إيصال #${arN(receiptNo)} اتبعت للمريض تلقائيًا`);
+}
+
+/* ================= OWNER VIEW ================= */
+let role='rx';
+const month = { // يونيو ٢٠٢٦ — seeded realistic month
+  doctors:[
+    {id:'sara', name:'د. سارة نبيل', spec:'جلدية', model:'نسبة ٦٠٪',
+     gross:46950, docShare:28170, paid:20000},
+    {id:'khaled', name:'د. خالد عمران', spec:'أطفال', model:'إيجار شيفت ٥٠٠ ج',
+     gross:21300, docShare:15300, paid:9000},
+    {id:'ahmed', name:'د. أحمد فوزي (أنا)', spec:'باطنة', model:'مالك',
+     gross:63400, docShare:63400, paid:0},
+  ],
+  totalVisits:383, totalGross:131650,
+};
+
+function setRole(r){
+  role=r;
+  document.getElementById('rxView').style.display = r==='rx'?'':'none';
+  document.getElementById('ownerView').style.display = r==='owner'?'':'none';
+  document.getElementById('onbView').style.display = r==='onb'?'':'none';
+  document.getElementById('tabRx').className = r==='rx'?'on':'';
+  document.getElementById('tabOwner').className = r==='owner'?'on':'';
+  document.getElementById('tabOnb').className = r==='onb'?'on':'';
+  if(r==='owner') renderOwner();
+  if(r==='onb') obStep(ob.step||1);
+}
+
+const ownerState={complaintOpen:true, discNoted:false};
+const week7=[
+  {d:'الثلاثاء',v:5320},{d:'الأربعاء',v:4780},{d:'الخميس',v:6150},
+  {d:'الجمعة',v:0},{d:'السبت',v:5890},{d:'الأحد',v:4420},{d:'اليوم',v:4250}
+];
+function renderOwner(){
+  const max=Math.max(...week7.map(x=>x.v));
+  const wkTotal=week7.reduce((s,x)=>s+x.v,0);
+  document.getElementById('ownerBody').innerHTML=`
+    <div class="stats">
+      <div class="stat"><div class="v num">${EGP(4250)}</div><div class="l">إيراد النهارده حتى الآن</div></div>
+      <div class="stat"><div class="v num">${arN(18)}</div><div class="l">زيارة · <span style="color:var(--danger)">${arN(2)} لم يحضر (١١٪)</span></div></div>
+    </div>
+
+    <div class="bars-card">
+      <div class="bh"><b>آخر ٧ أيام</b><span>الإجمالي <span class="num">${EGP(wkTotal)}</span></span></div>
+      <div class="bars">${week7.map(x=>`
+        <div class="b ${x.v===max?'hi':''}">
+          <i style="height:${max?Math.round(x.v/max*100):0}%"></i><small>${x.d}</small>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    ${ownerState.complaintOpen?`
+    <button class="alert bad" onclick="openComplaint()">
+      <span class="dot"></span>
+      <span>شكوى مبلغ مفتوحة — إيصال #١٠٢١
+      <small>المريض: دفعت ٥٠٠ ج · المسجل: ٤٠٠ ج · الاستقبال: منّة · ٣ يوليو</small></span>
+    </button>`:''}
+    <button class="alert warn" onclick="toast('إقفال ٢٨ يونيو: المتوقع ٥٬١٢٠ والمعدود ٥٬٠٠٠ — عجز ١٢٠ ج مسجل')">
+      <span class="dot"></span>
+      <span>عجز كاش في إقفال يوم
+      <small>٢٨ يونيو · −١٢٠ ج · لم يُعلّق عليه بعد</small></span>
+    </button>
+
+    <div class="sec-t">تسويات يونيو ٢٠٢٦ — ${arN(month.totalVisits)} زيارة · إجمالي ${EGP(month.totalGross)}</div>
+    ${month.doctors.map(d=>{
+      const due = d.docShare - d.paid;
+      return `<button class="row doc-row" style="width:100%;text-align:right" onclick="openSettle('${d.id}')">
+        <div class="avatar">${d.name.split(' ')[1][0]}</div>
+        <div class="info"><div class="name">${d.name}</div>
+          <div class="meta"><span class="tag kashf">${d.spec}</span><span style="font-size:11px;color:var(--muted)">${d.model}</span></div></div>
+        <div class="amt">${d.id==='ahmed'
+          ? `<b class="num">${EGP(d.gross)}</b><small>إيراد ممارستي</small>`
+          : due>0
+            ? `<b class="num">${EGP(due)}</b><span class="owe tohim">مستحق له</span>`
+            : `<b class="num" style="color:var(--muted)">${EGP(0)}</b><span class="owe tous">تمت التسوية ✓</span>`}
+        </div></button>`;
+    }).join('')}
+    <div style="height:40px"></div>`;
+}
+
+function openComplaint(){
+  document.getElementById('setBody').innerHTML=`
+    <div class="grab"></div>
+    <h3>شكوى مبلغ — إيصال #١٠٢١</h3>
+    <p class="sub">المريض ضغط "المبلغ غير صحيح" من الإيصال · لا يظهر للاستقبال</p>
+    <div class="lines">
+      <div class="line"><span class="n">سعر الكشف الرسمي<small>قائمة أسعار د. أحمد</small></span><span class="a">${EGP(500)}</span></div>
+      <div class="line"><span class="n">المسجل في النظام<small>منّة · ٣ يوليو · ٧:٤٢ م · كاش</small></span><span class="a" style="color:var(--danger)">${EGP(400)}</span></div>
+      <div class="line"><span class="n">المريض يؤكد أنه دفع</span><span class="a">${EGP(500)}</span></div>
+      <div class="line total"><span class="n">الفرق</span><span class="a" style="color:var(--danger)">${EGP(100)}</span></div>
+    </div>
+    <div class="note">⚠️ لا يوجد خصم مسجل بسبب — والسعر الرسمي كان ظاهر للمريض في تأكيد الحجز</div>
+    <button class="cta" onclick="resolveComplaint('adjust')">تسوية: قيد تصحيح +${EGP(100)} وإيصال معدّل للمريض</button>
+    <button class="cta plain" onclick="resolveComplaint('dismiss')">رفض الشكوى (مع سبب)</button>
+    <button class="cta plain" onclick="document.getElementById('setSheet').classList.remove('open')">رجوع</button>`;
+  document.getElementById('setSheet').classList.add('open');
+}
+function resolveComplaint(how){
+  ownerState.complaintOpen=false;
+  document.getElementById('setSheet').classList.remove('open');
+  renderOwner();
+  toast(how==='adjust'
+    ? 'اتسجل قيد تصحيح ١٠٠ ج، والمريض وصله إيصال #١٠٢١ المعدّل — والواقعة محفوظة في سجل منّة'
+    : 'اترفضت الشكوى مع تسجيل السبب — القرار محفوظ في سجل المراجعة');
+}
+
+function openSettle(id){
+  const d=month.doctors.find(x=>x.id===id);
+  const due=d.docShare-d.paid;
+  let breakdown='';
+  if(id==='sara') breakdown=`
+    <div class="line"><span class="n">كشف × ${arN(96)}<small>٤٥٠ ج</small></span><span class="a">${EGP(43200)}</span></div>
+    <div class="line"><span class="n">استشارة × ${arN(31)}</span><span class="a">مجانًا</span></div>
+    <div class="line"><span class="n">إجراءات × ${arN(15)}</span><span class="a">${EGP(3750)}</span></div>
+    <div class="line"><span class="n">الإجمالي المحصّل</span><span class="a">${EGP(46950)}</span></div>
+    <div class="line"><span class="n">نصيبها ٦٠٪</span><span class="a">${EGP(28170)}</span></div>
+    <div class="line"><span class="n">مصروف لها خلال الشهر</span><span class="a">− ${EGP(20000)}</span></div>
+    <div class="line total"><span class="n">مستحق لها الآن</span><span class="a">${EGP(due)}</span></div>`;
+  if(id==='khaled') breakdown=`
+    <div class="line"><span class="n">محصّل من مرضاه<small>الاستقبال بيحصّل له — collection by clinic</small></span><span class="a">${EGP(21300)}</span></div>
+    <div class="line"><span class="n">إيجار ${arN(12)} شيفت × ٥٠٠</span><span class="a">− ${EGP(6000)}</span></div>
+    <div class="line"><span class="n">مصروف له خلال الشهر</span><span class="a">− ${EGP(9000)}</span></div>
+    <div class="line total"><span class="n">مستحق له الآن</span><span class="a">${EGP(due)}</span></div>`;
+  if(id==='ahmed') breakdown=`
+    <div class="line"><span class="n">كشف × ${arN(118)} · استشارة × ${arN(38)} · إجراء × ${arN(12)}</span><span class="a"></span></div>
+    <div class="line total"><span class="n">إيراد ممارستي (١٠٠٪)</span><span class="a">${EGP(63400)}</span></div>`;
+  document.getElementById('setBody').innerHTML=`
+    <div class="grab"></div>
+    <h3>${d.name}</h3><p class="sub">${d.model} · يونيو ٢٠٢٦</p>
+    <div class="lines">${breakdown}</div>
+    ${id!=='ahmed'?`
+      <button class="cta" onclick="recordPayout('${id}')">سجّل صرف ${EGP(due)}</button>
+      <button class="cta plain" onclick="toast('حزمة المراجعة: كل الزيارات والإيصالات والقيود وراء الرقم — PDF جاهز للإرسال واتساب')">📄 حزمة المراجعة الكاملة</button>`
+      :''}
+    <button class="cta plain" onclick="document.getElementById('setSheet').classList.remove('open')">رجوع</button>`;
+  document.getElementById('setSheet').classList.add('open');
+}
+function recordPayout(id){
+  const d=month.doctors.find(x=>x.id===id);
+  const amt=d.docShare-d.paid;
+  if(amt<=0){toast('لا يوجد مستحق — الرصيد صفر');return;}
+  d.paid=d.docShare;                      // settlement_payout posted; balance = 0
+  document.getElementById('setSheet').classList.remove('open');
+  renderOwner();
+  toast(`تم تسجيل صرف ${EGP(amt)} لـ${d.name} — القيد اتضاف والرصيد أصبح صفر`);
+}
+
+/* ================= ONBOARDING ================= */
+const ob={step:1, phone:'', name:'',
+  clinic:{name:'',spec:'',addr:'',wa:''},
+  policy:{mode:'approval', prepay:false, prepayAmt:100, noshow:'deduct', noshowAmt:50, cancelH:6, arrivalMin:15},
+  doctors:[], shifts:[], rx:{name:'',phone:''}
+};
+const OB_STEPS=7;
+function obProg(n){return `<div class="ob-prog">${Array.from({length:OB_STEPS},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;}
+function obHead(t,s){return obProg(ob.step)+`<h3 style="font-size:18px;font-weight:700">${t}</h3><p class="sub">${s}</p>`;}
+function B(id){return document.getElementById(id);}
+
+function obStep(n){
+  ob.step=n;
+  const b=B('onbBody');
+
+  if(n===1){ b.innerHTML = obHead('أهلًا بيك 👋','سجّل برقم موبايلك — من غير باسورد')+`
+    <label>رقم الموبايل</label>
+    <input class="field num" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" id="obPhone" value="${ob.phone}">
+    <button class="cta" onclick="ob.phone=B('obPhone').value||'01000000000';obOtp()">ابعت كود التحقق</button>`; }
+
+  if(n===1.5){ /* handled in obOtp */ }
+
+  if(n===2){ b.innerHTML = obHead('حسابك','هنستخدم الاسم في كل عياداتك')+`
+    <label>الاسم</label>
+    <input class="field" id="obName" style="direction:rtl;text-align:right" placeholder="د. أحمد فوزي" value="${ob.name}">
+    <label style="margin-top:18px">إيه اللي جايبك؟</label>
+    <button class="opt" onclick="ob.name=B('obName').value||'د. أحمد فوزي';obStep(3)">
+      <div class="avatar">🏥</div><div class="t"><b>إنشاء عيادة جديدة</b><small>أنا مالك عيادة وعايز أديرها</small></div>◀</button>
+    <button class="opt" onclick="obInvited()">
+      <div class="avatar">✉️</div><div class="t"><b>عندي دعوة</b><small>اتضفت كطبيب أو استقبال في عيادة</small></div>◀</button>`; }
+
+  if(n===3){ const c=ob.clinic; b.innerHTML = obHead('بيانات العيادة','هتظهر للمرضى في رسائل التأكيد ولينك الحجز')+`
+    <label>اسم العيادة</label>
+    <input class="field" id="cN" style="direction:rtl;text-align:right" placeholder="عيادة د. أحمد فوزي" value="${c.name}">
+    <div class="two">
+      <div><label>التخصص</label><input class="field" id="cS" style="direction:rtl;text-align:right" placeholder="باطنة" value="${c.spec}"></div>
+      <div><label>رقم واتساب العيادة</label><input class="field num" id="cW" type="tel" placeholder="01xxxxxxxxx" value="${c.wa}"></div>
+    </div>
+    <label>العنوان</label>
+    <input class="field" id="cA" style="direction:rtl;text-align:right" placeholder="١٢ ش عباس العقاد، مدينة نصر" value="${c.addr}">
+    <div class="note" style="margin-top:12px">💡 ننصح بشريحة باسم العيادة مش رقم شخصي — لو الموظف مشى، رقم التواصل مع المرضى يفضل معاك</div>
+    <button class="cta" onclick="ob.clinic={name:B('cN').value||'عيادة د. أحمد فوزي',spec:B('cS').value||'باطنة',wa:B('cW').value,addr:B('cA').value};obStep(4)">التالي</button>
+    <button class="cta plain" onclick="obStep(2)">رجوع</button>`; }
+
+  if(n===4){ const p=ob.policy; b.innerHTML = obHead('سياسة الحجز','دي اللي المريض هيوافق عليها قبل ما يحجز من اللينك')+`
+    <label>تأكيد حجوزات اللينك</label>
+    <div class="chips">
+      <button class="${p.mode==='auto'?'sel':''}" onclick="ob.policy.mode='auto';obStep(4)">تلقائي فورًا</button>
+      <button class="${p.mode==='approval'?'sel':''}" onclick="ob.policy.mode='approval';obStep(4)">بموافقة الاستقبال</button>
+    </div>
+    <div class="trow" style="margin-top:16px"><div class="t"><b>عربون مقدم للحجز من اللينك</b><small>تحويل إنستاباي + صورة الإيصال</small></div>
+      <button class="sw ${p.prepay?'on':''}" onclick="ob.policy.prepay=!ob.policy.prepay;obStep(4)" aria-label="عربون"></button></div>
+    ${p.prepay?`<label>قيمة العربون (ج)</label>
+      <input class="field num" type="number" id="pAmt" value="${p.prepayAmt}" onchange="ob.policy.prepayAmt=+this.value">`:''}
+    <div class="two">
+      <div><label>خصم عدم الحضور (ج)</label><input class="field num" type="number" id="pNs" value="${p.noshowAmt}" onchange="ob.policy.noshowAmt=+this.value"></div>
+      <div><label>إلغاء مجاني قبل (ساعات)</label><input class="field num" type="number" id="pCh" value="${p.cancelH}" onchange="ob.policy.cancelH=+this.value"></div>
+    </div>
+    <div class="pol-prev">
+      <h4>📋 كده المريض هيشوف:</h4>
+      <ul>
+        <li>${p.mode==='approval'?'حجزك يتأكد بعد مراجعة العيادة':'حجزك يتأكد فورًا'}</li>
+        ${p.prepay?`<li>مطلوب عربون ${arN(p.prepayAmt)} ج لتثبيت الحجز</li>`:''}
+        <li>الإلغاء مجاني حتى ${arN(p.cancelH)} ساعات قبل الميعاد</li>
+        <li>عدم الحضور بدون إلغاء: خصم ${arN(p.noshowAmt)} ج${p.prepay?' من العربون':' من رصيدك القادم'}</li>
+        <li>لو العيادة ألغت: استرداد كامل أو رصيد — اختيارك</li>
+      </ul>
+    </div>
+    <button class="cta" onclick="obStep(5)">التالي</button>
+    <button class="cta plain" onclick="obStep(3)">رجوع</button>`; }
+
+  if(n===5){ b.innerHTML = obHead('الأطباء','ضيف الأطباء ونظام حساب كل واحد — يقدر يشوف حسابه هو بس')+
+    ob.doctors.map((d,i)=>`
+      <div class="trow"><div class="t"><b>${d.name}</b><small>${d.spec} · ${obModelLabel(d)}</small></div>
+        <button class="act ghost" onclick="ob.doctors.splice(${i},1);obStep(5)">✕</button></div>`).join('')+
+    `<div id="docForm"></div>
+    <button class="cta plain" onclick="obDocForm()">+ إضافة طبيب</button>
+    <button class="cta" ${ob.doctors.length?'':'disabled'} onclick="obStep(6)">التالي (${arN(ob.doctors.length)} طبيب)</button>
+    <button class="cta plain" onclick="obStep(4)">رجوع</button>`;
+    if(!ob.doctors.length) obDocForm(); }
+
+  if(n===6){ b.innerHTML = obHead('الشيفتات','مواعيد كل طبيب — والسعة القصوى للنمر')+
+    ob.shifts.map((s,i)=>`
+      <div class="trow"><div class="t"><b>${s.doc}</b><small>${s.days.join('، ')} · ${s.time} · ${arN(s.cap)} نمرة</small></div>
+        <button class="act ghost" onclick="ob.shifts.splice(${i},1);obStep(6)">✕</button></div>`).join('')+
+    `<div id="shForm"></div>
+    <button class="cta plain" onclick="obShiftForm()">+ إضافة شيفت</button>
+    <button class="cta" ${ob.shifts.length?'':'disabled'} onclick="obStep(7)">التالي</button>
+    <button class="cta plain" onclick="obStep(5)">رجوع</button>`;
+    if(!ob.shifts.length) obShiftForm(); }
+
+  if(n===7){ b.innerHTML = obHead('الاستقبال','هيوصلها كود دخول على رقمها — من غير ما تشوف أي حسابات أو نسب')+`
+    <div class="two">
+      <div><label>الاسم</label><input class="field" id="rN" style="direction:rtl;text-align:right" placeholder="منّة" value="${ob.rx.name}"></div>
+      <div><label>رقم الموبايل</label><input class="field num" id="rP" type="tel" placeholder="01xxxxxxxxx" value="${ob.rx.phone}"></div>
+    </div>
+    <button class="cta plain" onclick="ob.rx={name:B('rN').value,phone:B('rP').value};obSummary(true)">إرسال الدعوة</button>
+    <button class="cta plain" onclick="obSummary(false)">تخطّي — أضيفها لاحقًا</button>
+    <button class="cta plain" onclick="obStep(6)">رجوع</button>`; }
+}
+
+function obOtp(){
+  B('onbBody').innerHTML = obProg(1)+`
+    <h3 style="font-size:18px;font-weight:700">كود التحقق</h3>
+    <p class="sub">اتبعت واتساب/SMS على <span class="num">${arN(ob.phone)}</span> — في الديمو أي أرقام تمشي</p>
+    <div class="otp-row">${[0,1,2,3].map(i=>`<input class="otp" id="otp${i}" maxlength="1" inputmode="numeric" oninput="if(this.value&&${i}<3)B('otp${i+1}').focus()">`).join('')}</div>
+    <button class="cta" onclick="obStep(2)">تحقق</button>
+    <button class="cta plain" onclick="obStep(1)">غيّر الرقم</button>`;
+  setTimeout(()=>B('otp0').focus(),150);
+}
+
+function obInvited(){
+  B('onbBody').innerHTML = obProg(2)+`
+    <h3 style="font-size:18px;font-weight:700">لقينا دعوة على رقمك 🎉</h3>
+    <p class="sub">نفس الحساب يشتغل في أكتر من عيادة بأدوار مختلفة</p>
+    <button class="opt" onclick="setRole('rx');toast('دخلتِ كاستقبال — من غير أي شاشات حسابات')">
+      <div class="avatar">م</div><div class="t"><b>عيادة د. أحمد فوزي</b><small>استقبال · مدينة نصر</small></div>
+      <span class="price">قبول</span></button>
+    <button class="opt" onclick="toast('دخلت كطبيب زائر — هتشوف طابورك وحسابك أنت بس + تقويمك الشخصي عبر كل العيادات')">
+      <div class="avatar">س</div><div class="t"><b>مركز النيل التخصصي</b><small>طبيب زائر · نسبة ٦٠٪</small></div>
+      <span class="price">قبول</span></button>
+    <button class="cta plain" onclick="obStep(2)">رجوع</button>`;
+}
+
+function obModelLabel(d){
+  if(d.model==='pct')return `نسبة ${arN(d.pct)}٪`;
+  if(d.model==='rent')return `إيجار ${arN(d.rent)} ج/شيفت · ${d.collect==='clinic'?'العيادة بتحصّل':'بيحصّل بنفسه'}`;
+  if(d.model==='salary')return `مرتب ${arN(d.salary)} ج/شهر`;
+  return `مرتب ${arN(d.salary)} + نسبة فوق حد`;
+}
+let df={model:'pct'};
+function obDocForm(){
+  const el=B('docForm'); if(!el) return;
+  el.innerHTML=`
+    <div style="background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px">
+      <div class="two">
+        <div><label style="margin-top:0">الاسم</label><input class="field" id="dN" style="direction:rtl;text-align:right" placeholder="د. سارة نبيل"></div>
+        <div><label style="margin-top:0">التخصص</label><input class="field" id="dS" style="direction:rtl;text-align:right" placeholder="جلدية"></div>
+      </div>
+      <label>نظام الحساب</label>
+      <div class="chips">
+        ${[['pct','نسبة ٪'],['rent','إيجار شيفت'],['salary','مرتب'],['hybrid','مرتب + نسبة']].map(([k,l])=>
+          `<button class="${df.model===k?'sel':''}" onclick="df.model='${k}';obDocForm()">${l}</button>`).join('')}
+      </div>
+      <div id="modelParams">${
+        df.model==='pct' ? `<label>نسبة الطبيب ٪</label><input class="field num" type="number" id="dPct" value="60">`
+        :df.model==='rent' ? `<div class="two">
+            <div><label>الإيجار/شيفت (ج)</label><input class="field num" type="number" id="dRent" value="500"></div>
+            <div><label>مين بيحصّل من المرضى؟</label>
+              <div class="chips"><button class="${df.collect!=='doctor'?'sel':''}" onclick="df.collect='clinic';obDocForm()">العيادة</button>
+              <button class="${df.collect==='doctor'?'sel':''}" onclick="df.collect='doctor';obDocForm()">الطبيب بنفسه</button></div></div>
+          </div>`
+        :df.model==='salary' ? `<label>المرتب الشهري (ج)</label><input class="field num" type="number" id="dSal" value="8000">`
+        : `<div class="two">
+            <div><label>المرتب (ج)</label><input class="field num" type="number" id="dSal" value="4000"></div>
+            <div><label>نسبة فوق حد الإيراد ٪</label><input class="field num" type="number" id="dPct" value="30"></div>
+          </div>`
+      }</div>
+      <button class="cta" style="margin-top:10px" onclick="obAddDoc()">أضف الطبيب</button>
+    </div>`;
+}
+function obAddDoc(){
+  const d={name:B('dN').value||'د. سارة نبيل', spec:B('dS').value||'جلدية', model:df.model,
+    pct:B('dPct')?+B('dPct').value:60, rent:B('dRent')?+B('dRent').value:500,
+    salary:B('dSal')?+B('dSal').value:8000, collect:df.collect||'clinic'};
+  ob.doctors.push(d); df={model:'pct'}; obStep(5);
+  toast(`اتضاف ${d.name} — هيشوف حسابه هو بس (${obModelLabel(d)})`);
+}
+
+let sf={days:[]};
+function obShiftForm(){
+  const el=B('shForm'); if(!el) return;
+  const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+  el.innerHTML=`
+    <div style="background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px">
+      <label style="margin-top:0">الطبيب</label>
+      <div class="chips">${ob.doctors.map((d,i)=>
+        `<button class="${sf.doc===d.name?'sel':''}" onclick="sf.doc='${d.name}';obShiftForm()">${d.name}</button>`).join('')}</div>
+      <label>الأيام</label>
+      <div class="chips">${DAYS.map(d=>
+        `<button class="${sf.days.includes(d)?'sel':''}" onclick="sf.days.includes('${d}')?sf.days=sf.days.filter(x=>x!=='${d}'):sf.days.push('${d}');obShiftForm()">${d}</button>`).join('')}</div>
+      <div class="two">
+        <div><label>الوقت</label><input class="field" id="sT" style="direction:rtl;text-align:right" placeholder="٧–١٠ م" value="${sf.time||''}"></div>
+        <div><label>السعة (نمر)</label><input class="field num" type="number" id="sC" value="20"></div>
+      </div>
+      <button class="cta" style="margin-top:10px" onclick="obAddShift()">أضف الشيفت</button>
+    </div>`;
+}
+function obAddShift(){
+  if(!sf.doc){sf.doc=ob.doctors[0]?.name;}
+  if(!sf.days.length){toast('اختار يوم واحد على الأقل');return;}
+  ob.shifts.push({doc:sf.doc, days:[...sf.days], time:B('sT').value||'٧–١٠ م', cap:+B('sC').value||20});
+  sf={days:[]}; obStep(6);
+}
+
+function obSummary(withRx){
+  const c=ob.clinic,p=ob.policy;
+  B('onbBody').innerHTML = obProg(7)+`
+    <div class="reveal" style="padding-top:10px">
+      <div class="huge" style="font-size:56px">🎉</div>
+      <div class="who" style="font-size:18px">${c.name} جاهزة</div>
+      <div class="det">لينك الحجز: app.tld/${'dr-ahmed'}</div>
+    </div>
+    <div class="lines" style="margin-top:14px">
+      <div class="line"><span class="n">الأطباء</span><span class="a">${arN(ob.doctors.length)}</span></div>
+      <div class="line"><span class="n">الشيفتات الأسبوعية</span><span class="a">${arN(ob.shifts.reduce((s,x)=>s+x.days.length,0))}</span></div>
+      <div class="line"><span class="n">تأكيد اللينك</span><span class="a">${p.mode==='approval'?'بموافقة الاستقبال':'تلقائي'}</span></div>
+      <div class="line"><span class="n">عربون</span><span class="a">${p.prepay?EGP(p.prepayAmt):'بدون'}</span></div>
+      ${withRx&&ob.rx.name?`<div class="line"><span class="n">دعوة الاستقبال</span><span class="a">${ob.rx.name} ✓</span></div>`:''}
+    </div>
+    <button class="cta" onclick="setRole('rx');toast('يوم العيادة الأول بدأ — ده اللي الاستقبال هتشوفه')">ابدأ يوم العيادة ◀</button>
+    <button class="cta plain" onclick="ob.step=1;obStep(1)">إعادة الديمو</button>`;
+}
+
+render();
+</script>
+</body>
+</html>

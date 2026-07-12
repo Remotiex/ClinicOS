@@ -1,4 +1,5 @@
 import clinicsAdminEx from 'app/ex/clinics-admin/clinics-admin.reducer.ex';
+import clinicOverviewEx from 'app/ex/clinics-admin/clinic-overview.reducer.ex';
 
 /**
  * Custom ("Ex") reducer map — fully owned by us, never regenerated. Spread into the root reducer
@@ -6,6 +7,7 @@ import clinicsAdminEx from 'app/ex/clinics-admin/clinics-admin.reducer.ex';
  */
 const exReducers = {
   clinicsAdminEx,
+  clinicOverviewEx,
 };
 
 export default exReducers;

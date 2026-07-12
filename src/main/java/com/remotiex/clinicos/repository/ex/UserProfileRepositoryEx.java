@@ -14,4 +14,6 @@ public interface UserProfileRepositoryEx extends JpaRepository<UserProfile, Long
     boolean existsByPhone(String phone);
 
     Optional<UserProfile> findOneByPhone(String phone);
+
+    Optional<UserProfile> findOneByInternalUserLogin(String login);
 }

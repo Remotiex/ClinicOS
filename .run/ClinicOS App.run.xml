@@ -3,6 +3,7 @@
     <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UpdateClassesAndResources" />
     <module name="clinicos" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.remotiex.clinicos.ClinicosApp" />
+    <option name="VM_PARAMETERS" value="-Xms2048m" />
     <extension name="software.aws.toolkits.jetbrains.core.execution.JavaAwsConnectionExtension">
       <option name="credential" />
       <option name="region" />

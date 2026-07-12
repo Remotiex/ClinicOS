@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Badge, Button, FormControl, InputGroup, Table } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -72,7 +73,9 @@ export const ClinicsAdminEx = () => {
               {clinics.map(clinic => (
                 <tr key={clinic.clinicId} data-cy="entityTable">
                   <td>{clinic.clinicId}</td>
-                  <td>{clinic.name}</td>
+                  <td>
+                    <Link to={`/ex/admin/clinics/${clinic.clinicId}`}>{clinic.name}</Link>
+                  </td>
                   <td>
                     <code>{clinic.slug}</code>
                   </td>

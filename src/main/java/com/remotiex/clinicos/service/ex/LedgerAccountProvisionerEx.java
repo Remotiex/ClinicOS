@@ -7,6 +7,7 @@ import com.remotiex.clinicos.domain.PatientAccount;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.repository.ex.LedgerAccountRepositoryEx;
 import com.remotiex.clinicos.repository.search.LedgerAccountSearchRepository;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /**
@@ -42,6 +43,25 @@ public class LedgerAccountProvisionerEx {
         return ledgerAccountRepositoryEx
             .findOneByClinic_IdAndTypeAndDoctorMember_IdAndPatientAccountIsNull(clinic.getId(), type, doctorMember.getId())
             .orElseGet(() -> create(new LedgerAccount().clinic(clinic).type(type).doctorMember(doctorMember)));
+    }
+
+    /**
+     * READ-ONLY lookup — never creates.
+     *
+     * <p>Use this from any {@code @Transactional(readOnly = true)} path. The creating variants above
+     * issue an INSERT, which a read-only connection rejects outright ("Connection is read-only") — that
+     * is what made a brand-new doctor's settlement page 500 before his first payment existed.
+     *
+     * <p>An absent account is not an error: it means <b>no money has ever moved</b> for this doctor, so
+     * the correct answer is an empty/zero report, not a crash.
+     */
+    public Optional<LedgerAccount> findDoctorAccount(Long clinicId, LedgerAccountType type, Long doctorMemberId) {
+        return ledgerAccountRepositoryEx.findOneByClinic_IdAndTypeAndDoctorMember_IdAndPatientAccountIsNull(clinicId, type, doctorMemberId);
+    }
+
+    /** READ-ONLY lookup for clinic-level accounts (CLINIC_CASH, CLINIC_REVENUE, RENT_INCOME). */
+    public Optional<LedgerAccount> findClinicAccount(Long clinicId, LedgerAccountType type) {
+        return ledgerAccountRepositoryEx.findOneByClinic_IdAndTypeAndDoctorMemberIsNullAndPatientAccountIsNull(clinicId, type);
     }
 
     /** Per patient: PATIENT_CREDIT (prepayments, credits, and balances-due as receivables). */

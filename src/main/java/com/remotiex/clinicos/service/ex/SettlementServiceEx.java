@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,10 +80,28 @@ public class SettlementServiceEx {
         }
 
         ClinicMember doctor = requireDoctor(clinicId, doctorMemberId);
-        Clinic clinic = clinicRepositoryEx
-            .findById(clinicId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
-        LedgerAccount payable = accounts.doctorAccount(clinic, LedgerAccountType.DOCTOR_PAYABLE, doctor);
+        UserProfile doctorProfile = doctor.getUserProfile();
+        String doctorName = doctorProfile != null ? doctorProfile.getFullName() : null;
+
+        // A doctor who has never been paid has no DOCTOR_PAYABLE account yet. That is NOT an error —
+        // it means no money has moved, so the settlement is simply empty. Crucially we must NOT
+        // find-or-create here: this method is read-only, and an INSERT on a read-only connection blows
+        // up ("Connection is read-only"), which used to 500 every new doctor's earnings page.
+        Optional<LedgerAccount> maybePayable = accounts.findDoctorAccount(clinicId, LedgerAccountType.DOCTOR_PAYABLE, doctorMemberId);
+        if (maybePayable.isEmpty()) {
+            return new SettlementDtoEx(
+                doctorMemberId,
+                doctorName,
+                from,
+                to,
+                BigDecimal.ZERO,
+                "SETTLED",
+                BigDecimal.ZERO,
+                List.of(),
+                List.of()
+            );
+        }
+        LedgerAccount payable = maybePayable.orElseThrow();
 
         Instant fromAt = from.atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant toAt = to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
@@ -115,18 +134,7 @@ public class SettlementServiceEx {
                 ? "CLINIC_OWES_DOCTOR"
                 : (net.compareTo(BigDecimal.ZERO) > 0 ? "DOCTOR_OWES_CLINIC" : "SETTLED");
 
-        UserProfile prof = doctor.getUserProfile();
-        return new SettlementDtoEx(
-            doctorMemberId,
-            prof != null ? prof.getFullName() : null,
-            from,
-            to,
-            net,
-            direction,
-            net.abs(),
-            byKind,
-            entries
-        );
+        return new SettlementDtoEx(doctorMemberId, doctorName, from, to, net, direction, net.abs(), byKind, entries);
     }
 
     /** The owner hands the doctor his money: DOCTOR_PAYABLE +amount | CLINIC_CASH -amount. */

@@ -13,19 +13,42 @@
         A 0-sentinel isn't possible either (both are FK columns). So we index on STORED GENERATED
         columns that collapse NULL → 0, giving us real uniqueness over the account's identity.
     -->
-    <changeSet id="20260713100000-ex-ledger-account-identity" author="ex" dbms="mysql">
+    <!--
+        ONE DDL statement per changeSet, deliberately.
+
+        MySQL AUTO-COMMITS DDL, so a multi-statement changeSet can half-apply: if ADD COLUMN succeeded
+        and CREATE INDEX then failed, Liquibase would mark the changeSet failed while the columns
+        already existed — and every retry would die on "duplicate column", needing a manual
+        DATABASECHANGELOG cleanup. Split, each step is independently re-runnable.
+    -->
+    <changeSet id="20260713100000-ex-ledger-account-identity-columns" author="ex" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="ledger_account" columnName="doctor_key" />
+            </not>
+        </preConditions>
         <sql>
             ALTER TABLE ledger_account
                 ADD COLUMN doctor_key BIGINT GENERATED ALWAYS AS (COALESCE(doctor_member_id, 0)) STORED,
                 ADD COLUMN patient_key BIGINT GENERATED ALWAYS AS (COALESCE(patient_account_id, 0)) STORED
         </sql>
+        <rollback>
+            <sql>ALTER TABLE ledger_account DROP COLUMN doctor_key, DROP COLUMN patient_key</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="20260713100000-ex-ledger-account-identity-index" author="ex" dbms="mysql">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="ux_ledger_account__identity" tableName="ledger_account" />
+            </not>
+        </preConditions>
         <sql>
             CREATE UNIQUE INDEX ux_ledger_account__identity
                 ON ledger_account (clinic_id, type, doctor_key, patient_key)
         </sql>
         <rollback>
             <sql>DROP INDEX ux_ledger_account__identity ON ledger_account</sql>
-            <sql>ALTER TABLE ledger_account DROP COLUMN doctor_key, DROP COLUMN patient_key</sql>
         </rollback>
     </changeSet>
 

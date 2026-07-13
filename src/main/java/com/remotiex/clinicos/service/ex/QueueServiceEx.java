@@ -83,10 +83,8 @@ public class QueueServiceEx {
         return transition(clinicId, bookingId, BookingState.SERVED, "served", DESK_OR_DOCTOR);
     }
 
-    /** Checkout. (Payment + ledger land here in the financials phase; today it just closes the visit.) */
-    public BookingDtoEx complete(Long clinicId, Long bookingId) {
-        return transition(clinicId, bookingId, BookingState.DONE, "checkout", DESK);
-    }
+    // SERVED → DONE is NOT here: checkout must post the ledger (and a receivable for a walkout),
+    // so it lives in CheckoutServiceEx. Money never enters the queue service.
 
     public BookingDtoEx noShow(Long clinicId, Long bookingId) {
         return transition(clinicId, bookingId, BookingState.NO_SHOW, "no-show", DESK);

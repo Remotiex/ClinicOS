@@ -9,9 +9,15 @@ Two surfaces (always think in both):
 2. **Admin dashboard** — the internal React back-office in this repo (`/ex/admin/clinics`), for the
    super-admin.
 
-> **Phase 2 — booking & live queue** (patients, shifts, the desk flow, the queue) is documented
-> separately in **[`fe-integration-guide-booking-queue.md`](./fe-integration-guide-booking-queue.md)**.
-> Read this guide first (auth + how to get `clinicId`), then that one.
+> **Phase 2 — booking & live queue** (patients, shifts, the desk flow, the queue):
+> **[`fe-integration-guide-booking-queue.md`](./fe-integration-guide-booking-queue.md)**
+> **Phase 3 — money** (checkout, ledger, anti-fraud receipts, settlements, day-close):
+> **[`fe-integration-guide-financials.md`](./fe-integration-guide-financials.md)**
+> Read this guide first (auth + how to get `clinicId`), then those in order.
+>
+> 📌 **Wire shapes, field names and the error envelope:**
+> **[`api-field-reference.md`](./api-field-reference.md)** — verified against source. If a guide
+> disagrees with it, the reference is right and the guide is a bug.
 
 ---
 
@@ -106,12 +112,19 @@ returning owner (and any multi-clinic user).
   "phone": "201001234567",
   "memberships": [
     { "clinicId": 1, "clinicName": "Nile Clinic", "clinicSlug": "nile-clinic",
+      "clinicMemberId": 3,          // ← the caller's OWN ClinicMember.id in this clinic
       "role": "OWNER", "status": "ACTIVE" }
   ]
 }
 ```
 Pick the active membership (usually one) to drive the `/api/ex/clinics/{clinicId}/…` setup calls; if a
 user has several, let them choose. `role` tells the FE what to show (OWNER → setup screens).
+
+**`clinicMemberId` is how a doctor reaches his own data.** Doctor-scoped endpoints key off
+`ClinicMember.id` — e.g. `GET /clinics/{clinicId}/doctors/{memberId}/settlement`, where a DOCTOR may
+read only his own. `GET /staff` (the other source of member ids) is **owner-only**, so without this
+field a doctor could never see his own earnings. For a doctor, pass
+`memberships[i].clinicMemberId` as `{memberId}`.
 
 ### `POST /api/ex/clinics`  (auth) — add another clinic / branch
 For an **already-logged-in owner** to create an additional clinic under their existing account (no new

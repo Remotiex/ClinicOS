@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.BookingServiceEx;
+import com.remotiex.clinicos.service.ex.CheckoutServiceEx;
 import com.remotiex.clinicos.service.ex.QueueServiceEx;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.CancelBookingVM;
@@ -27,10 +28,12 @@ public class BookingResourceEx {
 
     private final BookingServiceEx bookingService;
     private final QueueServiceEx queueService;
+    private final CheckoutServiceEx checkoutService;
 
-    public BookingResourceEx(BookingServiceEx bookingService, QueueServiceEx queueService) {
+    public BookingResourceEx(BookingServiceEx bookingService, QueueServiceEx queueService, CheckoutServiceEx checkoutService) {
         this.bookingService = bookingService;
         this.queueService = queueService;
+        this.checkoutService = checkoutService;
     }
 
     /** 409 = shift full (offer the waitlist). 400 duplicatebooking = same patient already in this shift. */
@@ -56,10 +59,13 @@ public class BookingResourceEx {
         return queueService.serve(clinicId, bookingId);
     }
 
-    /** SERVED → DONE (checkout). */
+    /**
+     * SERVED → DONE (checkout). If the bill isn't fully paid, the remainder is posted as a RECEIVABLE
+     * against the patient — a walkout still closes the visit, it never sticks in the queue.
+     */
     @PostMapping("/{bookingId}/done")
     public BookingDtoEx done(@PathVariable Long clinicId, @PathVariable Long bookingId) {
-        return queueService.complete(clinicId, bookingId);
+        return checkoutService.checkout(clinicId, bookingId);
     }
 
     /** Stepped out: stays CHECKED_IN, number unchanged, moved to the back. */

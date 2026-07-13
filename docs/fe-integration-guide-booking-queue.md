@@ -312,7 +312,11 @@ Wrong role → `403`. Read the caller's role per clinic from `GET /api/ex/me` �
 
 ## 7. Errors cheat-sheet
 
-| Status | `errorKey` / meaning | Handle by |
+> ⚠️ **The error key does NOT arrive in a field called `errorKey`.** It arrives in **`message`**, as
+> `"error.<key>"` (e.g. `"error.duplicatebooking"`); the human message is in `title`. Status errors
+> (403/404/409) have no key — read `detail`. Full envelope: **[`api-field-reference.md`](./api-field-reference.md) §2**.
+
+| Status | key (in `message` as `error.<key>`) | Handle by |
 |---|---|---|
 | `409` | Shift full | Offer waitlist / another shift |
 | `400` | `duplicatebooking` | Confirm → retry with `allowDuplicate: true` |

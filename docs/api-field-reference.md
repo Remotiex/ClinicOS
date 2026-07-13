@@ -1,0 +1,206 @@
+# API Field Reference (verified against source)
+
+The integration guides drifted from reality three times. This file is the **single source of truth for
+wire shapes**: every record below is transcribed from the actual DTOs in
+`src/main/java/com/remotiex/clinicos/service/ex/dto/`. If a guide disagrees with this file, **this file
+is right** — and the guide is a bug, please report it.
+
+> ⚠️ **Field naming is NOT consistent.** Some DTOs expose `id`, others expose `<entity>Id`. This is an
+> inherited inconsistency and we are **not** renaming them (the FE is already coded against several).
+> The table in §1 tells you exactly which is which. Do not guess.
+
+---
+
+## 1. The `id` vs `<entity>Id` map — read this before typing a field name
+
+| Endpoint returns | The identifier field is |
+|---|---|
+| `ServiceItemDtoEx` (price list) | **`id`** ← *not* `serviceId` |
+| `ShiftTemplateDtoEx` (weekly shift) | **`id`** ← *not* `shiftId` |
+| `ShiftInstanceDtoEx` (dated shift) | **`id`** ← *not* `shiftInstanceId` |
+| `BookingLineDtoEx` (bill line) | **`id`** |
+| `ComplaintDtoEx` | **`id`** ← *not* `complaintId` |
+| `DayCloseDtoEx` | **`id`** |
+| `ClinicPolicyDtoEx` | **`id`** |
+| `BookingDtoEx` | **`bookingId`** |
+| `PaymentDtoEx` | **`paymentId`** |
+| `StaffDtoEx` | **`memberId`** |
+| `PatientDtoEx` | **`accountId`** (profiles inside use **`profileId`**) |
+| `PatientRecordDtoEx` / `PatientSearchRowDtoEx` | **`profileId`** |
+| `SettlementEntryDtoEx` | **`entryId`** |
+| `CompensationDtoEx` | **`id`** (+ `doctorMemberId`) |
+
+---
+
+## 2. The error envelope ⚠️ (this is where the guides were wrong)
+
+There are **two** error shapes. Both are `application/problem+json`.
+
+### 2a. Domain errors — `400`, carrying an error key
+Thrown as `BadRequestAlertException`. **The error key arrives in `message`, prefixed with `error.`** —
+NOT in a field called `errorKey`. The human-readable message is in **`title`**.
+```jsonc
+{
+  "type":   "https://www.jhipster.tech/problem/problem-with-message",
+  "title":  "This patient already has a live booking in this shift",   // human message
+  "status": 400,
+  "message": "error.duplicatebooking",   // ← THE KEY. strip the "error." prefix
+  "params":  "booking"                   // the entity name
+}
+```
+**Read it like this:**
+```ts
+const key = problem.message?.startsWith('error.') ? problem.message.slice(6) : undefined;
+// key === 'duplicatebooking'
+```
+
+### 2b. Status errors — `401 / 403 / 404 / 409 / 500`
+Thrown as `ResponseStatusException`. **No domain key.** The reason is in **`detail`**; `message` is a
+generic `error.http.<status>`.
+```jsonc
+{
+  "type":   "https://www.jhipster.tech/problem/problem-with-message",
+  "title":  "Forbidden",
+  "status": 403,
+  "detail": "Not a member of this clinic",   // ← the reason
+  "message": "error.http.403",               // generic, not a domain key
+  "path":   "/api/ex/clinics/1/settings"
+}
+```
+*(Shape confirmed from a real `500` observed in this project: it carried exactly `detail`, `title`,
+`status`, `message: "error.http.500"`, `path`.)*
+
+### Rule of thumb
+```ts
+if (problem.message?.startsWith('error.http.')) useDetail(problem.detail);  // status error
+else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)); // domain error
+```
+
+---
+
+## 3. Domain error keys (from `BadRequestAlertException` call sites)
+
+| Key (in `message` as `error.<key>`) | Where |
+|---|---|
+| `phonerequired`, `invalidphone` | phone normalization (any endpoint taking a phone) |
+| `phoneexists` | signup / add staff |
+| `invalidrole` | add staff (only DOCTOR/RECEPTIONIST) |
+| `cannotchangeowner` | staff status |
+| `invaliddoctor` | services / compensation / shifts / settlement |
+| `noagreement` | payment — no comp agreement effective on the visit date |
+| `unsupportedcompmodel` | payment — SALARY/HYBRID not billable in pilot |
+| `badparams` | compensation `paramsJson` malformed |
+| `duplicatebooking` | booking — same patient, same shift (retry with `allowDuplicate:true`) |
+| `shiftnotopen` | booking into a CLOSED/CANCELLED shift |
+| `invalidprofile`, `invalidservice` | booking — id not in this clinic |
+| `invalidparent`, `parentprofilemismatch` | booking — استشارة parent (FR-04) |
+| `illegaltransition` | queue — illegal state change |
+| `notcheckedin`, `notskipped` | queue — skip/return preconditions |
+| `visitclosed`, `alreadypaid` | bill lines |
+| `visitnotbillable`, `selfcollected` | payment |
+| `alreadyresolved`, `missingamount` | complaint resolve |
+| `alreadyclosed` | day-close (a day closes once) |
+
+**Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
+waitlist); wrong role / not a member is **`403`**; unknown id is **`404`**.
+
+---
+
+## 4. Verified DTO shapes
+
+Transcribed from source. Java `Long`/`Integer` → JSON number; `BigDecimal` → JSON number;
+`LocalDate` → `"YYYY-MM-DD"`; `Instant` → ISO-8601; enums → strings; `UUID` → string.
+
+```jsonc
+MeDtoEx              { userProfileId, fullName, phone, memberships: [
+  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status } ] }
+
+ClinicSignupResultEx { clinicId, clinicSlug, login, userProfileId, clinicMemberId }
+ClinicCreatedDtoEx   { clinicId, clinicSlug, clinicMemberId }
+
+ClinicSettingsDtoEx  { clinicId, name, slug, specialty, address, phone, whatsappNumber,
+                       confirmationMode, queuePolicy, firstVisitFeeScope,
+                       pendingTtlMinutes, noShowAutoHours }
+ClinicPolicyDtoEx    { id, version, contentJson, active }
+StaffDtoEx           { memberId, role, status, userProfileId, fullName, phone }
+ServiceItemDtoEx     { id, kind, nameAr, price, followupWindowDays, followupPrice, active,
+                       doctorMemberId, doctorName }
+CompensationDtoEx    { id, doctorMemberId, model, paramsJson, collectionBy, effectiveFrom, effectiveTo }
+ShiftTemplateDtoEx   { id, doctorMemberId, doctorName, weekday, startTime, endTime, capacity,
+                       bookingMode, active }
+
+PatientDtoEx         { accountId, phone, isBlocked, blockReason, profiles: [
+  ProfileDtoEx       { profileId, fullName, birthYear, gender, clientId } ] }
+PatientSearchRowDtoEx{ profileId, fullName, birthYear, gender, accountId, phone, isBlocked,
+                       completedVisits, noShowCount, totalBookings, lastVisitDate }
+PatientRecordDtoEx   { profileId, fullName, birthYear, gender, accountId, phone, isBlocked,
+                       blockReason, completedVisits, noShowCount, totalBookings, lastVisitDate,
+                       visits: [
+  VisitDtoEx         { bookingId, date, doctorName, visitTypeName, visitTypeServiceId,
+                       state, queueNumber } ] }
+
+ShiftInstanceDtoEx   { id, templateId, doctorMemberId, doctorName, date, startTime, endTime,
+                       capacity, status, nextQueueNumber, issued, remaining }
+BookingDtoEx         { bookingId, shiftInstanceId, state, queueNumber, queuePosition, isSkipped,
+                       isOverbook, source, cancellationReason, profileId, patientName, patientPhone,
+                       visitTypeServiceId, visitTypeName, parentBookingId, clientId }
+
+BookingLineDtoEx     { id, serviceItemId, serviceName, kind, priceAtTime, discount,
+                       discountReason, net }
+BillSummaryDtoEx     { bookingId, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
+PaymentDtoEx         { paymentId, bookingId, method, amount, transactionId,
+                       receiptId, receiptNo, receiptVersion, clientId }
+PublicReceiptDtoEx   { receiptNo, version, clinicName, amount, linesJson, deliveredAt, superseded }
+ComplaintDtoEx       { id, receiptId, receiptNo, recordedAmount, claimedAmount, note, status,
+                       resolutionTransactionId }
+
+SettlementDtoEx      { doctorMemberId, doctorName, from, to, net, direction, amountOwed,
+                       byKind:  [ KindTotalDtoEx      { kind, total } ],
+                       entries: [ SettlementEntryDtoEx{ entryId, transactionId, kind, amount,
+                                                        memo, at, bookingId } ] }
+
+DayCloseDtoEx        { id, date, expectedCash, countedCash, discrepancy, note,
+                       shiftsClosed, rentAccruals }
+DayClosePreviewDtoEx { date, expectedCash, alreadyClosed, shiftsToClose, pendingRentAccruals }
+
+// Super-admin only
+AdminClinicRowEx     { clinicId, name, slug, specialty, address, confirmationMode, queuePolicy,
+                       ownerFullName, ownerPhone }
+AdminClinicOverviewDtoEx { settings, activePolicy, staff[], services[], shifts[], compensation[] }
+```
+
+---
+
+## 5. Enums (exact strings)
+
+```
+MemberRole        OWNER | DOCTOR | RECEPTIONIST
+MemberStatus      ACTIVE | DEACTIVATED
+ConfirmationMode  AUTO | APPROVAL
+QueuePolicy       STRICT_NUMBER | ARRIVAL_ORDER
+FirstVisitFeeScope NONE | CLINIC | DOCTOR
+ServiceKind       KASHF | ESTESHARA | PROCEDURE | FILE_FEE | OTHER
+CompModel         PERCENTAGE | SHIFT_RENT | SALARY | HYBRID     (pilot bills the first two only)
+CollectionBy      CLINIC | DOCTOR
+BookingMode       NUMBER | SLOTS
+ShiftStatus       SCHEDULED | OPEN | CLOSED | CANCELLED
+BookingState      PENDING_PAYMENT | PENDING_APPROVAL | CONFIRMED | CHECKED_IN | IN_ROOM | SERVED |
+                  DONE | NO_SHOW | CANCELLED_PATIENT | CANCELLED_CLINIC | REJECTED | EXPIRED
+BookingSource     RECEPTIONIST | LINK | WALK_IN | WAITLIST
+PaymentMethod     CASH | INSTAPAY | WALLET | CARD_POS
+TransactionKind   VISIT_PAYMENT | PREPAYMENT | PREPAYMENT_APPLIED | REFUND | NO_SHOW_FORFEIT |
+                  SHIFT_RENT_ACCRUAL | SETTLEMENT_PAYOUT | OWNER_OVERRIDE | CORRECTION_REVERSAL |
+                  SALARY_ACCRUAL
+LedgerAccountType CLINIC_CASH | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
+ComplaintStatus   OPEN | RESOLVED_ADJUSTED | DISMISSED
+ReceiptDelivery   SMS | WHATSAPP_API          ← no tap-to-send value exists, by design
+```
+
+---
+
+## 6. Caveat
+
+Shapes here are verified against **source**, not against a running server — the backend has not yet been
+booted against MySQL. Serialization is standard Jackson (records → flat objects), so these should hold,
+but **confirm with curl on first boot** and report any mismatch so this file gets fixed rather than the
+knowledge staying in someone's head.

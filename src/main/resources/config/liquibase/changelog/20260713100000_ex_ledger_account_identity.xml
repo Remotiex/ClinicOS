@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        A ledger account is identified by (clinic, type, doctor?, patient?). A plain composite unique
+        does NOT work here: doctor_member_id and patient_account_id are nullable, and MySQL treats
+        NULLs as DISTINCT in a unique index — so nothing would stop two CLINIC_CASH accounts existing
+        for the same clinic, which would silently split every balance in two.
+
+        A 0-sentinel isn't possible either (both are FK columns). So we index on STORED GENERATED
+        columns that collapse NULL → 0, giving us real uniqueness over the account's identity.
+    -->
+    <changeSet id="20260713100000-ex-ledger-account-identity" author="ex" dbms="mysql">
+        <sql>
+            ALTER TABLE ledger_account
+                ADD COLUMN doctor_key BIGINT GENERATED ALWAYS AS (COALESCE(doctor_member_id, 0)) STORED,
+                ADD COLUMN patient_key BIGINT GENERATED ALWAYS AS (COALESCE(patient_account_id, 0)) STORED
+        </sql>
+        <sql>
+            CREATE UNIQUE INDEX ux_ledger_account__identity
+                ON ledger_account (clinic_id, type, doctor_key, patient_key)
+        </sql>
+        <rollback>
+            <sql>DROP INDEX ux_ledger_account__identity ON ledger_account</sql>
+            <sql>ALTER TABLE ledger_account DROP COLUMN doctor_key, DROP COLUMN patient_key</sql>
+        </rollback>
+    </changeSet>
+
+    <!-- Receipt numbers are a per-clinic sequence; a correction bumps `version`, keeping the number. -->
+    <changeSet id="20260713100000-ex-unique-receipt-no" author="ex">
+        <addUniqueConstraint
+            tableName="receipt"
+            columnNames="clinic_id, receipt_no, version"
+            constraintName="ux_receipt__clinic_no_version"
+        />
+    </changeSet>
+
+    <!-- A clinic-day closes at most once (makes shift-rent accrual safe to run on close). -->
+    <changeSet id="20260713100000-ex-unique-day-close" author="ex">
+        <addUniqueConstraint tableName="day_close" columnNames="clinic_id, date" constraintName="ux_day_close__clinic_date" />
+    </changeSet>
+</databaseChangeLog>

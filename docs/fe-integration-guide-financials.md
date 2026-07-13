@@ -1,0 +1,290 @@
+# FE Integration Guide — Money (Phase 3)
+
+Checkout, the double-entry ledger, **anti-fraud receipts**, settlements, and day-close.
+Companion to `fe-integration-guide.md` (auth, setup) and `fe-integration-guide-booking-queue.md` (desk).
+
+Everything is under `/api/ex/clinics/{clinicId}/…` with a **JWT**, except the **public receipt link**
+(§4), which the patient opens with no account at all.
+
+> **This is the product.** The pilot has to prove one thing above all: *"the settlement number is
+> trusted by both owner and doctor."* Every rule below exists to protect that.
+
+---
+
+## 1. The five rules that govern all of this
+
+**1. The ledger is the truth. There are no balance columns.**
+Every balance, settlement and day-close figure is a **query over ledger entries**. You will never
+`PATCH` a balance, because there is nothing to patch.
+
+**2. Every posting sums to zero.**
+Money moves *between* accounts. A payment doesn't "add 400" — it moves 400 from the patient into
+clinic cash, and splits it between the clinic's revenue and the doctor's payable. Debits + credits = 0,
+always. The server refuses anything else.
+
+**3. Nothing is ever edited or deleted — corrections are REVERSALS.**
+Editing a payment posts the exact negation of the original, then posts the corrected one. Both stay in
+the ledger forever. This is why the dispute pack can always be produced.
+
+**4. Receipts are system-sent. There is no "send receipt" button, and there never will be.**
+The receptionist is the party being **audited** — she cannot choose whether the patient is told what
+was recorded. Recording a payment *is* what sends the receipt. (The `ReceiptDelivery` enum has no
+tap-to-send value; the data model makes it unrepresentable.)
+**Do not build a send button. Do not build a "skip receipt" option.**
+
+**5. The queue never waits for money.**
+`serve` advances the queue with no payment. A patient who walks out without paying still reaches
+`DONE` — the unpaid remainder becomes a **receivable** on their profile, not a stuck queue row.
+
+---
+
+## 2. The bill
+
+A visit's cost is a list of **lines**. The line for the visit type (كشف/استشارة) is created
+automatically when you book with a `visitTypeServiceId` — **the price is frozen at that moment**, so a
+later price-list change never rewrites an open bill (and you can quote the price at booking, FR-57).
+
+### `GET /bookings/{bookingId}/bill` — the checkout screen
+```jsonc
+{
+  "bookingId": 501,
+  "lines": [
+    { "id": 9, "serviceItemId": 14, "serviceName": "كشف", "kind": "KASHF",
+      "priceAtTime": 400.00, "discount": 0.00, "discountReason": null, "net": 400.00 }
+  ],
+  "totalDue": 400.00,
+  "totalPaid": 0.00,
+  "balance": 400.00     // what's still owed
+}
+```
+
+### `POST /bookings/{bookingId}/lines` — mid-visit addition (FR-44)
+"كشف + an injection decided in the room." Owner/Receptionist. Returns the updated bill.
+```jsonc
+{ "serviceItemId": 22, "discount": 50, "discountReason": "ذمة", "clientId": "…uuid" }
+```
+Rejected on a closed visit (`400 visitclosed`).
+
+### `DELETE /bookings/{bookingId}/lines/{lineId}`
+Only while **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
+**edit the payment** instead, so a corrected receipt goes out.
+
+---
+
+## 3. Taking payment
+
+### `POST /bookings/{bookingId}/payments` → `201`
+Owner/Receptionist. **One call does three things atomically:** posts the ledger, saves the payment, and
+**sends the receipt**.
+```jsonc
+{ "method": "CASH",          // CASH | INSTAPAY | WALLET | CARD_POS
+  "amount": 400.00,
+  "screenshotUrl": "…",      // transfer proof for INSTAPAY/WALLET
+  "clientId": "…uuid" }      // offline idempotency — replay returns the original
+```
+```jsonc
+// 201
+{ "paymentId": 77, "bookingId": 501, "method": "CASH", "amount": 400.00,
+  "transactionId": 310,
+  "receiptId": 55, "receiptNo": 1042, "receiptVersion": 1,   // ← already sent
+  "clientId": null }
+```
+You may pay **less than the total** — the rest stays as `balance`. Partial payments are normal.
+
+**What the server posted** (doctor on 60%):
+```
+CLINIC_CASH      +400
+CLINIC_REVENUE   −160
+DOCTOR_PAYABLE   −240      ← negative = the clinic owes the doctor
+```
+The split comes from the compensation agreement **effective on the visit date** — never today's.
+
+### `PUT /payments/{paymentId}` — edit or **void** (FR-59)
+```jsonc
+{ "amount": 500.00, "reason": "wrong amount entered" }   // amount: 0 ⇒ VOID
+```
+Reverses the original posting, posts the corrected one, and **re-sends a corrected receipt** at the
+**same receipt number, next version** ("تم تعديل الإيصال #1042"). Silent edits are impossible — don't
+build a UI that implies otherwise.
+
+### Errors
+> The key arrives in **`message`** as `"error.<key>"`, not in an `errorKey` field. See
+> **[`api-field-reference.md`](./api-field-reference.md) §2** for the exact envelope.
+
+| Status | key (in `message`) | Meaning |
+|---|---|---|
+| `400` | `visitnotbillable` | Visit is cancelled / no-show |
+| `400` | `selfcollected` | This doctor rents the room and **collects his own fees** (`collectionBy=DOCTOR`) — the clinic records **no payment**, only rent. Hide the payment UI for these doctors. |
+| `400` | `noagreement` | No compensation agreement effective on the visit date — the owner must set one |
+| `400` | `unsupportedcompmodel` | SALARY/HYBRID aren't billable in pilot (PERCENTAGE + SHIFT_RENT only) |
+
+---
+
+## 4. Receipts & the complaint channel (the anti-fraud loop) 🔒
+
+This is the killer feature. It catches *"the doctor said 500, the receptionist recorded 400."*
+
+**How it works:** recording a payment emits a receipt to the patient over a **system-controlled
+channel**, containing **official price → discount → paid**. If the number is wrong, the patient taps
+one button and the complaint goes **directly and only to the OWNER**.
+
+### Public — no auth. The unguessable token IS the credential.
+```
+GET  /api/ex/public/receipts/{token}                → the digital receipt
+POST /api/ex/public/receipts/{token}/complaints     → "المبلغ غير صحيح"
+```
+```jsonc
+// GET → 200
+{ "receiptNo": 1042, "version": 1, "clinicName": "Nile Clinic",
+  "amount": 400.00,
+  "linesJson": "{\"lines\":[{\"service\":\"كشف\",\"price\":400,\"discount\":0,\"net\":400}],\"paid\":400}",
+  "deliveredAt": "2026-07-13T10:02:00Z",
+  "superseded": false }   // true ⇒ a corrected version exists; show "this receipt was updated"
+
+// POST complaint body
+{ "claimedAmount": 500.00, "note": "دفعت ٥٠٠" }
+```
+
+### Owner-only — the receptionist must NEVER see these
+```
+GET  /clinics/{id}/complaints?status=OPEN     // status optional: OPEN | RESOLVED_ADJUSTED | DISMISSED
+POST /clinics/{id}/complaints/{complaintId}/resolve
+```
+```jsonc
+// GET → 200  (array; newest first)
+[{
+  "id": 4,                          // ← the complaint id (NOT "complaintId")
+  "receiptId": 55,
+  "receiptNo": 1042,
+  "recordedAmount": 400.00,         // what the receptionist recorded
+  "claimedAmount": 500.00,          // what the patient says they paid
+  "note": "دفعت ٥٠٠",
+  "status": "OPEN",                 // OPEN | RESOLVED_ADJUSTED | DISMISSED
+  "resolutionTransactionId": null   // set once resolved by ADJUST
+}]
+```
+The owner's screen is `recordedAmount` vs `claimedAmount`, side by side — that difference *is* the
+suspected skim.
+```jsonc
+// POST resolve  → returns the updated ComplaintDto (same shape as above)
+{ "action": "ADJUST", "adjustedAmount": 500.00, "reason": "patient was right" }
+// or
+{ "action": "DISMISS", "reason": "receipt matches the drawer" }
+```
+`ADJUST` reverses the payment, re-posts it as an **OWNER_OVERRIDE** (reason mandatory, FR-47), and
+**re-sends a corrected receipt**. Both actions are audit-logged.
+
+> **FE rule:** complaints live in the **owner's** app only. A receptionist calling these gets `403`.
+> Do not surface complaint counts anywhere a receptionist can see them.
+
+---
+
+## 5. Settlement — "مين له عند مين"
+
+### `GET /doctors/{memberId}/settlement?from=2026-07-01&to=2026-07-31`
+Owner may read **any** doctor's. A **doctor may read only his own** (`403` otherwise) — he never sees
+clinic totals or another doctor's money.
+
+```jsonc
+{
+  "doctorMemberId": 3, "doctorName": "Dr. Sara",
+  "from": "2026-07-01", "to": "2026-07-31",
+  "net": -2500.00,                       // the SIGN is the direction
+  "direction": "CLINIC_OWES_DOCTOR",     // or DOCTOR_OWES_CLINIC | SETTLED
+  "amountOwed": 2500.00,                 // always positive — display this
+  "byKind": [
+    { "kind": "VISIT_PAYMENT", "total": -3000.00 },
+    { "kind": "SHIFT_RENT_ACCRUAL", "total": 500.00 }
+  ],
+  "entries": [                            // ← the DISPUTE PACK (FR-46)
+    { "entryId": 900, "transactionId": 310, "kind": "VISIT_PAYMENT",
+      "amount": -240.00, "memo": "doctor share", "at": "…", "bookingId": 501 }
+  ]
+}
+```
+
+**Render `direction` + `amountOwed`, never the raw sign.**
+- `CLINIC_OWES_DOCTOR` → "ليك عند العيادة ٢٬٥٠٠"
+- `DOCTOR_OWES_CLINIC` → "العيادة ليها عندك ٦٠٠"
+
+This is **bidirectional by design** (FR-53): a renting doctor whose collections the clinic held ends up
+*owed* money; one who collected himself *owes* rent. The same endpoint covers both.
+
+`entries[]` **is** the dispute pack — every visit, payment, deduction, reversal and override behind the
+number, each linked to its `bookingId`. Build the "explain this number" drill-down straight from it.
+
+### `POST /doctors/{memberId}/settlement/payout` — owner hands over the money
+```jsonc
+{ "amount": 2500.00, "note": "July settlement" }
+```
+Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` and returns the refreshed settlement.
+
+---
+
+## 6. End of day (FR-20)
+
+### `GET /day-close/preview?date=2026-07-13` — **S-07: see the discrepancy BEFORE closing**
+Owner/Receptionist. **Writes nothing** — no rent accrues, no shift closes, no row is created. Safe to
+call as often as you like. Compute `discrepancy = countedCash − expectedCash` live as she types.
+```jsonc
+// 200
+{ "date": "2026-07-13",
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "alreadyClosed": false,       // true ⇒ POST would 400 alreadyclosed; show the closed state instead
+  "shiftsToClose": 2,
+  "pendingRentAccruals": 1 }    // renting doctors whose rent will be accrued on close
+```
+`expectedCash` is computed by the **same code path** as the close, so the previewed figure is the one
+you'll get. (Rent accrual touches `DOCTOR_PAYABLE`/`RENT_INCOME`, never `CLINIC_CASH` — so closing
+cannot move the number you previewed.)
+
+### `POST /day-close`
+Owner/Receptionist. **Does three things:** accrues shift rent for renting doctors who worked that day,
+reconciles the drawer, and closes the day's shifts.
+```jsonc
+// request
+{ "date": "2026-07-13", "countedCash": 5400.00, "note": "…" }
+
+// 201
+{ "id": 12, "date": "2026-07-13",
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "countedCash": 5400.00,
+  "discrepancy": -100.00,       // counted − expected. Negative = short. FLAG THIS to the owner.
+  "shiftsClosed": 2, "rentAccruals": 1 }
+```
+`GET /day-close?date=…` returns it (`404` if not closed yet). **A day closes once** — a second attempt
+gives `400 alreadyclosed` (this is what stops rent being accrued twice).
+
+---
+
+## 7. Roles
+
+| | Owner | Receptionist | Doctor |
+|---|:--:|:--:|:--:|
+| View bill · add/remove lines · take payment · edit/void payment | ✅ | ✅ | ❌ |
+| Day-close | ✅ | ✅ | ❌ |
+| **Complaints (list/resolve)** | ✅ | **❌ never** | ❌ |
+| Settlement — own | ✅ | ❌ | ✅ |
+| Settlement — any doctor · payout | ✅ | ❌ | ❌ |
+
+---
+
+## 8. Offline
+
+`POST /payments` and `POST /lines` take a **`clientId`** UUID you generate on the device. Replaying the
+same `clientId` returns the original record — a payment sent twice because the network flapped will
+**not** post to the ledger twice.
+
+---
+
+## 9. Known limits in this phase (be honest in the UI)
+
+- **No SMS/WhatsApp transport is wired yet.** The aggregator hasn't been picked. Receipts, receipt rows,
+  message rows and metering are all created correctly and the message is **QUEUED** — but nothing
+  physically leaves the building yet. When the aggregator lands it's a drop-in, and the queued messages
+  can be replayed. **The invariant (receptionist cannot skip a receipt) is already enforced.**
+- **Prepayments / refunds / no-show forfeits** — the ledger kinds exist, the flows come with the public
+  booking link (fast-follow).
+- **SALARY / HYBRID** compensation → `400 unsupportedcompmodel`. Pilot is PERCENTAGE + SHIFT_RENT.
+- **PDF export** of the settlement report / dispute pack isn't generated server-side — the JSON above
+  has everything needed to render and share it from the client.

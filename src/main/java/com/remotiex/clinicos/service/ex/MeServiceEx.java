@@ -32,7 +32,7 @@ public class MeServiceEx {
             .stream()
             .map(m -> {
                 Clinic c = m.getClinic();
-                return new MembershipDtoEx(c.getId(), c.getName(), c.getSlug(), m.getRole(), m.getStatus());
+                return new MembershipDtoEx(c.getId(), c.getName(), c.getSlug(), m.getId(), m.getRole(), m.getStatus());
             })
             .toList();
         return new MeDtoEx(profile.getId(), profile.getFullName(), profile.getPhone(), memberships);

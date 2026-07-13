@@ -47,6 +47,7 @@ public class BookingServiceEx {
     private final BookingRepositoryEx bookingRepositoryEx;
     private final BookingSearchRepository bookingSearchRepository;
     private final BookingEventRecorderEx events;
+    private final BillingServiceEx billing;
     private final AfterCommitExecutorEx afterCommit;
 
     public BookingServiceEx(
@@ -57,6 +58,7 @@ public class BookingServiceEx {
         BookingRepositoryEx bookingRepositoryEx,
         BookingSearchRepository bookingSearchRepository,
         BookingEventRecorderEx events,
+        BillingServiceEx billing,
         AfterCommitExecutorEx afterCommit
     ) {
         this.tenant = tenant;
@@ -66,6 +68,7 @@ public class BookingServiceEx {
         this.bookingRepositoryEx = bookingRepositoryEx;
         this.bookingSearchRepository = bookingSearchRepository;
         this.events = events;
+        this.billing = billing;
         this.afterCommit = afterCommit;
     }
 
@@ -137,6 +140,12 @@ public class BookingServiceEx {
             .isSkipped(false)
             .clientId(vm.getClientId());
         bookingRepositoryEx.save(booking);
+
+        // FR-57 price transparency: bill the chosen visit type immediately, with the price frozen now,
+        // so the confirmation can state what the visit costs. Mid-visit additions come later (FR-44).
+        if (visitType != null) {
+            billing.addLineInternal(booking, visitType, null, null, null, actor.getUserProfile());
+        }
 
         events.record(booking, null, BookingState.CONFIRMED, ActorKind.USER, actor.getUserProfile(), overbook ? "overbook" : "booked");
         afterCommit.run(() -> bookingSearchRepository.index(booking));

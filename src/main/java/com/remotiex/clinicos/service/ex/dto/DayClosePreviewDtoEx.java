@@ -1,0 +1,19 @@
+package com.remotiex.clinicos.service.ex.dto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Read-only look at what closing a day WOULD do (S-07). Computes nothing permanent: no rent accrues,
+ * no shift closes, no DayClose row is written — so the receptionist can see the discrepancy BEFORE
+ * committing, and can safely call this as many times as she likes.
+ *
+ * <p>The FE computes {@code discrepancy = countedCash - expectedCash} as she types.
+ */
+public record DayClosePreviewDtoEx(
+    LocalDate date,
+    BigDecimal expectedCash,
+    boolean alreadyClosed,
+    int shiftsToClose,
+    int pendingRentAccruals
+) {}

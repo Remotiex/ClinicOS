@@ -6,5 +6,18 @@ import java.util.List;
 
 /** The authenticated caller and their clinic memberships (GET /api/ex/me). */
 public record MeDtoEx(Long userProfileId, String fullName, String phone, List<MembershipDtoEx> memberships) {
-    public record MembershipDtoEx(Long clinicId, String clinicName, String clinicSlug, MemberRole role, MemberStatus status) {}
+    /**
+     * {@code clinicMemberId} is the caller's own {@code ClinicMember.id} in that clinic. It is what
+     * doctor-scoped endpoints key off — e.g. {@code /doctors/{memberId}/settlement}, where a DOCTOR may
+     * only read their own. Without it a doctor could never reach their own earnings, since the only
+     * other source of member ids ({@code GET /staff}) is owner-only.
+     */
+    public record MembershipDtoEx(
+        Long clinicId,
+        String clinicName,
+        String clinicSlug,
+        Long clinicMemberId,
+        MemberRole role,
+        MemberStatus status
+    ) {}
 }

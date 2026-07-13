@@ -1,0 +1,171 @@
+package com.remotiex.clinicos.service.ex;
+
+import com.remotiex.clinicos.domain.Clinic;
+import com.remotiex.clinicos.domain.ClinicMember;
+import com.remotiex.clinicos.domain.LedgerAccount;
+import com.remotiex.clinicos.domain.UserProfile;
+import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
+import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.TransactionKind;
+import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
+import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
+import com.remotiex.clinicos.repository.ex.LedgerEntryRepositoryEx;
+import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingLine;
+import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingRequest;
+import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.KindTotalDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.SettlementEntryDtoEx;
+import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
+import com.remotiex.clinicos.web.rest.ex.vm.PayoutVM;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Doctor↔owner settlement (FR-21, FR-46, FR-53) — the product's core promise.
+ *
+ * <p>The number IS the ledger, summarised: it is read from the doctor's DOCTOR_PAYABLE entries, never
+ * recomputed from bookings. That's why it always ties out, and why the dispute pack (every contributing
+ * entry) can be produced from the same query.
+ *
+ * <p><b>Bidirectional (FR-53).</b> The sign is the direction: negative ⇒ "ليك عند العيادة" (the clinic
+ * owes the doctor); positive ⇒ "العيادة ليها عندك" (the doctor owes the clinic — e.g. rent exceeded his
+ * collections).
+ */
+@Service
+@Transactional(readOnly = true)
+public class SettlementServiceEx {
+
+    private final TenantContextEx tenant;
+    private final ClinicRepositoryEx clinicRepositoryEx;
+    private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
+    private final LedgerEntryRepositoryEx entryRepositoryEx;
+    private final LedgerAccountProvisionerEx accounts;
+    private final LedgerPostingServiceEx ledger;
+    private final AuditLogRecorderEx audit;
+
+    public SettlementServiceEx(
+        TenantContextEx tenant,
+        ClinicRepositoryEx clinicRepositoryEx,
+        ClinicMemberRepositoryEx clinicMemberRepositoryEx,
+        LedgerEntryRepositoryEx entryRepositoryEx,
+        LedgerAccountProvisionerEx accounts,
+        LedgerPostingServiceEx ledger,
+        AuditLogRecorderEx audit
+    ) {
+        this.tenant = tenant;
+        this.clinicRepositoryEx = clinicRepositoryEx;
+        this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
+        this.entryRepositoryEx = entryRepositoryEx;
+        this.accounts = accounts;
+        this.ledger = ledger;
+        this.audit = audit;
+    }
+
+    /**
+     * The settlement report + dispute pack. The OWNER may read any doctor's; a DOCTOR may read only his
+     * own (FR-52: he never sees clinic totals or another doctor's money).
+     */
+    public SettlementDtoEx report(Long clinicId, Long doctorMemberId, LocalDate from, LocalDate to) {
+        ClinicMember caller = tenant.requireMember(clinicId, MemberRole.OWNER, MemberRole.DOCTOR);
+        if (caller.getRole() == MemberRole.DOCTOR && !caller.getId().equals(doctorMemberId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A doctor may only read their own settlement");
+        }
+
+        ClinicMember doctor = requireDoctor(clinicId, doctorMemberId);
+        Clinic clinic = clinicRepositoryEx
+            .findById(clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
+        LedgerAccount payable = accounts.doctorAccount(clinic, LedgerAccountType.DOCTOR_PAYABLE, doctor);
+
+        Instant fromAt = from.atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant toAt = to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+
+        List<SettlementEntryDtoEx> entries = entryRepositoryEx
+            .entriesInPeriod(clinicId, payable.getId(), fromAt, toAt)
+            .stream()
+            .map(e ->
+                new SettlementEntryDtoEx(
+                    e.getId(),
+                    e.getTransaction().getId(),
+                    e.getTransaction().getKind(),
+                    e.getAmount(),
+                    e.getMemo(),
+                    e.getTransaction().getAt(),
+                    e.getTransaction().getBooking() != null ? e.getTransaction().getBooking().getId() : null
+                )
+            )
+            .toList();
+
+        List<KindTotalDtoEx> byKind = entryRepositoryEx
+            .totalsByKindInPeriod(clinicId, payable.getId(), fromAt, toAt)
+            .stream()
+            .map(k -> new KindTotalDtoEx(k.getKind(), k.getTotal()))
+            .toList();
+
+        BigDecimal net = entries.stream().map(SettlementEntryDtoEx::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        String direction =
+            net.compareTo(BigDecimal.ZERO) < 0
+                ? "CLINIC_OWES_DOCTOR"
+                : (net.compareTo(BigDecimal.ZERO) > 0 ? "DOCTOR_OWES_CLINIC" : "SETTLED");
+
+        UserProfile prof = doctor.getUserProfile();
+        return new SettlementDtoEx(
+            doctorMemberId,
+            prof != null ? prof.getFullName() : null,
+            from,
+            to,
+            net,
+            direction,
+            net.abs(),
+            byKind,
+            entries
+        );
+    }
+
+    /** The owner hands the doctor his money: DOCTOR_PAYABLE +amount | CLINIC_CASH -amount. */
+    @Transactional
+    public SettlementDtoEx payout(Long clinicId, Long doctorMemberId, PayoutVM vm) {
+        ClinicMember owner = tenant.requireOwner(clinicId);
+        ClinicMember doctor = requireDoctor(clinicId, doctorMemberId);
+        Clinic clinic = clinicRepositoryEx
+            .findById(clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
+
+        LedgerAccount payable = accounts.doctorAccount(clinic, LedgerAccountType.DOCTOR_PAYABLE, doctor);
+        LedgerAccount cash = accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_CASH);
+
+        ledger.post(
+            new PostingRequest(
+                clinic,
+                TransactionKind.SETTLEMENT_PAYOUT,
+                List.of(
+                    new PostingLine(payable, vm.getAmount(), "payout" + (vm.getNote() != null ? " — " + vm.getNote() : "")),
+                    new PostingLine(cash, vm.getAmount().negate(), "payout to doctor " + doctorMemberId)
+                ),
+                null,
+                null,
+                owner.getUserProfile(),
+                null,
+                null
+            )
+        );
+
+        audit.record(clinic, owner.getUserProfile(), "Settlement", doctorMemberId, "PAYOUT", null, "amount=" + vm.getAmount());
+        LocalDate today = LocalDate.now();
+        return report(clinicId, doctorMemberId, today.minusMonths(1), today);
+    }
+
+    private ClinicMember requireDoctor(Long clinicId, Long doctorMemberId) {
+        return clinicMemberRepositoryEx
+            .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
+            .filter(m -> m.getRole() == MemberRole.DOCTOR)
+            .orElseThrow(() -> new BadRequestAlertException("Not a doctor of this clinic", "settlement", "invaliddoctor"));
+    }
+}

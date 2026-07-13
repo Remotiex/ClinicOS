@@ -1,0 +1,163 @@
+package com.remotiex.clinicos.service.ex;
+
+import com.remotiex.clinicos.domain.Booking;
+import com.remotiex.clinicos.domain.ClinicMember;
+import com.remotiex.clinicos.domain.enumeration.ActorKind;
+import com.remotiex.clinicos.domain.enumeration.BookingState;
+import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
+import com.remotiex.clinicos.repository.search.BookingSearchRepository;
+import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
+import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
+import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
+import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
+import com.remotiex.clinicos.web.rest.ex.vm.CancelBookingVM;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * The live queue (day-of-visit). Every state change is guarded by {@link BookingStateMachineEx} and
+ * writes a {@code BookingEvent} — no silent mutations.
+ *
+ * <p><b>The queue never waits for money:</b> {@code IN_ROOM → SERVED} is triggered by "next" alone, so
+ * the doctor takes the next patient while this one settles at the desk. Payment lands at
+ * {@code SERVED → DONE} (or the visit closes with a balance due — see the financials phase).
+ *
+ * <p><b>Number vs. position:</b> {@code queueNumber} is assigned once and never changes.
+ * {@code queuePosition} is what skip/return reorder — a returning patient is put back at the front.
+ */
+@Service
+@Transactional
+public class QueueServiceEx {
+
+    /** The doctor taps "next" from their own phone, so DOCTOR may advance the queue too (FR-13). */
+    private static final MemberRole[] DESK = { MemberRole.OWNER, MemberRole.RECEPTIONIST };
+    private static final MemberRole[] DESK_OR_DOCTOR = { MemberRole.OWNER, MemberRole.RECEPTIONIST, MemberRole.DOCTOR };
+
+    private final TenantContextEx tenant;
+    private final BookingRepositoryEx bookingRepositoryEx;
+    private final BookingSearchRepository bookingSearchRepository;
+    private final BookingEventRecorderEx events;
+    private final AfterCommitExecutorEx afterCommit;
+
+    public QueueServiceEx(
+        TenantContextEx tenant,
+        BookingRepositoryEx bookingRepositoryEx,
+        BookingSearchRepository bookingSearchRepository,
+        BookingEventRecorderEx events,
+        AfterCommitExecutorEx afterCommit
+    ) {
+        this.tenant = tenant;
+        this.bookingRepositoryEx = bookingRepositoryEx;
+        this.bookingSearchRepository = bookingSearchRepository;
+        this.events = events;
+        this.afterCommit = afterCommit;
+    }
+
+    /** The queue screen: today's shift, in serving order (position, then number). */
+    @Transactional(readOnly = true)
+    public List<BookingDtoEx> getQueue(Long clinicId, Long shiftInstanceId) {
+        tenant.requireMember(clinicId);
+        return bookingRepositoryEx
+            .findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(shiftInstanceId)
+            .stream()
+            .filter(b -> b.getClinic() != null && clinicId.equals(b.getClinic().getId()))
+            .map(OpsMapperEx::from)
+            .toList();
+    }
+
+    public BookingDtoEx checkIn(Long clinicId, Long bookingId) {
+        return transition(clinicId, bookingId, BookingState.CHECKED_IN, "check-in", DESK);
+    }
+
+    /** The doctor (or desk) calls the next patient in. */
+    public BookingDtoEx callIn(Long clinicId, Long bookingId) {
+        return transition(clinicId, bookingId, BookingState.IN_ROOM, "next", DESK_OR_DOCTOR);
+    }
+
+    /** Patient leaves the room — the queue advances immediately, payment is NOT required here. */
+    public BookingDtoEx serve(Long clinicId, Long bookingId) {
+        return transition(clinicId, bookingId, BookingState.SERVED, "served", DESK_OR_DOCTOR);
+    }
+
+    /** Checkout. (Payment + ledger land here in the financials phase; today it just closes the visit.) */
+    public BookingDtoEx complete(Long clinicId, Long bookingId) {
+        return transition(clinicId, bookingId, BookingState.DONE, "checkout", DESK);
+    }
+
+    public BookingDtoEx noShow(Long clinicId, Long bookingId) {
+        return transition(clinicId, bookingId, BookingState.NO_SHOW, "no-show", DESK);
+    }
+
+    public BookingDtoEx cancel(Long clinicId, Long bookingId, CancelBookingVM vm) {
+        ClinicMember actor = tenant.requireMember(clinicId, DESK);
+        Booking booking = load(clinicId, bookingId);
+        BookingState target = vm.isByPatient() ? BookingState.CANCELLED_PATIENT : BookingState.CANCELLED_CLINIC;
+        BookingStateMachineEx.assertTransition(booking.getState(), target);
+
+        BookingState from = booking.getState();
+        booking.setState(target);
+        booking.setCancellationReason(vm.getReason());
+        bookingRepositoryEx.save(booking);
+        events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), vm.getReason());
+        afterCommit.run(() -> bookingSearchRepository.index(booking));
+        return OpsMapperEx.from(booking);
+    }
+
+    /**
+     * FR-16 skip: the patient stepped out. State stays CHECKED_IN and the NUMBER is untouched — only
+     * the position moves to the back of the queue.
+     */
+    public BookingDtoEx skip(Long clinicId, Long bookingId) {
+        ClinicMember actor = tenant.requireMember(clinicId, DESK);
+        Booking booking = load(clinicId, bookingId);
+        if (booking.getState() != BookingState.CHECKED_IN) {
+            throw new BadRequestAlertException("Only a CHECKED_IN patient can be skipped", "booking", "notcheckedin");
+        }
+        Integer max = bookingRepositoryEx.maxQueuePosition(booking.getShiftInstance().getId());
+        booking.setIsSkipped(true);
+        booking.setQueuePosition((max == null ? 0 : max) + 1);
+        bookingRepositoryEx.save(booking);
+        events.record(booking, BookingState.CHECKED_IN, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "skip");
+        afterCommit.run(() -> bookingSearchRepository.index(booking));
+        return OpsMapperEx.from(booking);
+    }
+
+    /** The skipped patient came back — "لما يرجع يدخل على طول": inserted ahead of everyone still waiting. */
+    public BookingDtoEx returnToQueue(Long clinicId, Long bookingId) {
+        ClinicMember actor = tenant.requireMember(clinicId, DESK);
+        Booking booking = load(clinicId, bookingId);
+        if (!Boolean.TRUE.equals(booking.getIsSkipped()) || booking.getState() != BookingState.CHECKED_IN) {
+            throw new BadRequestAlertException("Only a skipped, CHECKED_IN patient can return", "booking", "notskipped");
+        }
+        Integer minWaiting = bookingRepositoryEx.minQueuePositionInState(booking.getShiftInstance().getId(), BookingState.CHECKED_IN);
+        booking.setIsSkipped(false);
+        booking.setQueuePosition((minWaiting == null ? 1 : minWaiting) - 1);
+        bookingRepositoryEx.save(booking);
+        events.record(booking, BookingState.CHECKED_IN, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "return");
+        afterCommit.run(() -> bookingSearchRepository.index(booking));
+        return OpsMapperEx.from(booking);
+    }
+
+    private BookingDtoEx transition(Long clinicId, Long bookingId, BookingState target, String reason, MemberRole... roles) {
+        ClinicMember actor = tenant.requireMember(clinicId, roles);
+        Booking booking = load(clinicId, bookingId);
+        BookingState from = booking.getState();
+        BookingStateMachineEx.assertTransition(from, target);
+
+        booking.setState(target);
+        bookingRepositoryEx.save(booking);
+        events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), reason);
+        afterCommit.run(() -> bookingSearchRepository.index(booking));
+        return OpsMapperEx.from(booking);
+    }
+
+    private Booking load(Long clinicId, Long bookingId) {
+        return bookingRepositoryEx
+            .findOneByIdAndClinic_Id(bookingId, clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+}

@@ -9,6 +9,10 @@ Two surfaces (always think in both):
 2. **Admin dashboard** — the internal React back-office in this repo (`/ex/admin/clinics`), for the
    super-admin.
 
+> **Phase 2 — booking & live queue** (patients, shifts, the desk flow, the queue) is documented
+> separately in **[`fe-integration-guide-booking-queue.md`](./fe-integration-guide-booking-queue.md)**.
+> Read this guide first (auth + how to get `clinicId`), then that one.
+
 ---
 
 ## 1. Base URL & auth model

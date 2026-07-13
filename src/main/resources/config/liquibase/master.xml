@@ -65,5 +65,7 @@
     <include file="config/liquibase/changelog/20260707113702_added_entity_constraints_Operation.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260707113703_added_entity_constraints_AuditLog.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
+    <!-- Ex: composite uniques JDL can't express (must run after all tables + FKs exist) -->
+    <include file="config/liquibase/changelog/20260713000000_ex_composite_uniques.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

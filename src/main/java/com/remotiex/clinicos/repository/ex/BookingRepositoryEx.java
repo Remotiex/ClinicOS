@@ -1,0 +1,91 @@
+package com.remotiex.clinicos.repository.ex;
+
+import com.remotiex.clinicos.domain.Booking;
+import com.remotiex.clinicos.domain.enumeration.BookingState;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+/** Bookings/visits — one row moving through the 12-state machine. All queries are clinic-scoped. */
+@Repository
+public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
+    /** Offline idempotency: the same clientId must never create two bookings. */
+    Optional<Booking> findOneByClientId(UUID clientId);
+
+    @EntityGraph(attributePaths = { "profile", "visitTypeService" })
+    Optional<Booking> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
+    /** The live queue: number is fixed, position is mutable (skip/return). */
+    @EntityGraph(attributePaths = { "profile", "account", "visitTypeService" })
+    List<Booking> findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(Long shiftInstanceId);
+
+    /** FR-09 duplicate protection: same person, same shift, still live. */
+    boolean existsByShiftInstance_IdAndProfile_IdAndStateIn(Long shiftInstanceId, Long profileId, Collection<BookingState> states);
+
+    @Query("select coalesce(max(b.queuePosition), 0) from Booking b where b.shiftInstance.id = :shiftInstanceId")
+    Integer maxQueuePosition(@Param("shiftInstanceId") Long shiftInstanceId);
+
+    /** Lowest position still waiting — a returning patient is inserted just before it (priority next). */
+    @Query("select min(b.queuePosition) from Booking b where b.shiftInstance.id = :shiftInstanceId and b.state = :state and b.isSkipped = false")
+    Integer minQueuePositionInState(@Param("shiftInstanceId") Long shiftInstanceId, @Param("state") BookingState state);
+
+    // --- Patient record: visit history + the no-show badge (FR-26, FR-40) ---
+
+    /** One booking row of a patient's history, newest first. */
+    @EntityGraph(attributePaths = { "shiftInstance", "visitTypeService" })
+    List<Booking> findByClinic_IdAndProfile_IdOrderByIdDesc(Long clinicId, Long profileId);
+
+    long countByClinic_IdAndProfile_IdAndState(Long clinicId, Long profileId, BookingState state);
+
+    long countByClinic_IdAndProfile_Id(Long clinicId, Long profileId);
+
+    @Query("select max(b.shiftInstance.date) from Booking b where b.clinic.id = :clinicId and b.profile.id = :profileId and b.state = :state")
+    LocalDate lastVisitDate(@Param("clinicId") Long clinicId, @Param("profileId") Long profileId, @Param("state") BookingState state);
+
+    /** Grouped aggregates for a page of search results — avoids an N+1 per row. */
+    @Query(
+        "select b.profile.id as profileId, count(b) as total from Booking b " +
+        "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
+        "group by b.profile.id"
+    )
+    List<ProfileStateCount> countByProfileAndState(
+        @Param("clinicId") Long clinicId,
+        @Param("profileIds") Collection<Long> profileIds,
+        @Param("state") BookingState state
+    );
+
+    @Query(
+        "select b.profile.id as profileId, count(b) as total from Booking b " +
+        "where b.clinic.id = :clinicId and b.profile.id in :profileIds " +
+        "group by b.profile.id"
+    )
+    List<ProfileStateCount> countByProfile(@Param("clinicId") Long clinicId, @Param("profileIds") Collection<Long> profileIds);
+
+    @Query(
+        "select b.profile.id as profileId, max(b.shiftInstance.date) as lastVisit from Booking b " +
+        "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
+        "group by b.profile.id"
+    )
+    List<ProfileLastVisit> lastVisitByProfile(
+        @Param("clinicId") Long clinicId,
+        @Param("profileIds") Collection<Long> profileIds,
+        @Param("state") BookingState state
+    );
+
+    interface ProfileStateCount {
+        Long getProfileId();
+        long getTotal();
+    }
+
+    interface ProfileLastVisit {
+        Long getProfileId();
+        LocalDate getLastVisit();
+    }
+}

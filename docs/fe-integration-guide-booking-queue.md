@@ -1,0 +1,377 @@
+# FE Integration Guide — Booking & Live Queue (Phase 2)
+
+The operational core: the receptionist desk. Companion to `fe-integration-guide.md` (signup, auth,
+clinic setup) — read that first for auth and how to get `clinicId`.
+
+Everything here lives under `/api/ex/clinics/{clinicId}/…`, requires a **JWT** (`Authorization: Bearer …`),
+and is **tenant-scoped**: the caller must be an ACTIVE member of that clinic, or you get `403`.
+
+---
+
+## 1. The mental model (read this before coding)
+
+Four ideas drive every screen. Get them right and the rest falls out.
+
+### 1.1 Template → Instance → Booking
+- A **`ShiftTemplate`** is a *recurring rule*: "Dr. Sara, every Tuesday 11:00–14:00, capacity 20."
+- A **`ShiftInstance`** is a *dated occurrence* of that rule: "Dr. Sara, **Tue 15 Jul 2026**, 11:00–14:00, cap 20."
+- **Bookings attach to instances, never to templates** — the instance is what holds capacity and the queue counter.
+
+Instances are created **on demand**: the first time anyone asks for a day/week, the server materializes
+it. So **`GET /shift-instances` before you book** — that call is what brings the day into existence.
+It's idempotent; calling it repeatedly is free.
+
+### 1.2 Number ≠ Position  ⚠️ the one that trips people up
+- **`queueNumber`** — the patient's نمرة. Assigned **once**, **never changes**. It's what the patient is told.
+- **`queuePosition`** — the *serving order*. **Mutable.** Skip/return reorder this, not the number.
+
+**Sort the queue screen by `queuePosition`.** If you sort by `queueNumber`, skip/return will look broken.
+
+### 1.3 The clinical flow never waits for money
+`IN_ROOM → SERVED` is triggered by **"next" alone**. `SERVED` means *"the patient left the room; the
+doctor already has the next one."* Payment happens afterwards at the desk, in parallel — at
+`SERVED → DONE`.
+
+So: **never gate the "next" button on payment.** A patient who walks out without paying is still
+`DONE` (with a balance due — that lands in the financials phase).
+
+### 1.4 Every change is audited
+Every state change writes a `BookingEvent` (actor, from → to, reason, timestamp). You don't call
+anything extra — it's automatic. It's why there are explicit action endpoints instead of a generic
+"PATCH state".
+
+---
+
+## 2. The state machine
+
+The server enforces this. Illegal moves → `400 illegaltransition`. Use it to decide **which buttons to show**.
+
+```
+CONFIRMED ──check-in──▶ CHECKED_IN ──call──▶ IN_ROOM ──serve──▶ SERVED ──done──▶ DONE
+    │                        │
+    │                        └── skip / return  (stays CHECKED_IN, only position moves)
+    ├── cancel  ──▶ CANCELLED_PATIENT | CANCELLED_CLINIC
+    └── no-show ──▶ NO_SHOW
+```
+
+| Current state | Buttons to show |
+|---|---|
+| `CONFIRMED` | Check in · Cancel · No-show |
+| `CHECKED_IN` (`isSkipped=false`) | Call in · Skip · Cancel* |
+| `CHECKED_IN` (`isSkipped=true`) | **Return** · Call in |
+| `IN_ROOM` | Serve (= "next") |
+| `SERVED` | Done (checkout) |
+| `DONE` / `NO_SHOW` / `CANCELLED_*` / `REJECTED` / `EXPIRED` | *(terminal — no actions)* |
+
+\* Cancel is only legal from `CONFIRMED` per the spec's state machine. Hide it once checked in.
+
+Booking-link states (`PENDING_PAYMENT`, `PENDING_APPROVAL`, `REJECTED`, `EXPIRED`) exist in the enum
+but belong to the **public booking link** (fast-follow) — you won't produce them yet.
+
+---
+
+## 3. Endpoints
+
+### 3.1 Patients — the phone is the account, the people are profiles
+
+**FR-41 family profiles:** one phone can hold several patients (a mother books for her kids —
+pediatrics is a day-one segment). History and no-shows are **per profile**, not per phone.
+
+#### `GET /patients?phone=01001234567`
+Desk step 1. Any active member.
+```jsonc
+// 200 — existing patient
+{
+  "accountId": 12, "phone": "201001234567", "isBlocked": false, "blockReason": null,
+  "profiles": [
+    { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F", "clientId": null },
+    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "clientId": null }
+  ]
+}
+// 404 — no such patient in this clinic ⇒ show quick-create
+```
+Send the phone in **any** Egyptian format (`01001234567`, `+2010…`, `002010…`) — the server normalizes.
+
+#### `POST /patients` → `201`
+Quick-create. OWNER/RECEPTIONIST. The **account is found-or-created**, then the profile is added — so
+adding a second child is just another POST with the **same phone, different name**.
+```jsonc
+{ "phone": "01001234567", "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "clientId": "3f2b…-uuid" }   // optional, see §5 offline
+```
+Returns the **whole family** (same shape as the GET), so you can immediately render the "لمين الحجز؟" picker.
+
+#### `GET /patients/search?q=منى&limit=25`  — **S-05 search by name or phone**
+Any active member. Clinic-scoped. `q` matches **name (partial, case-insensitive) OR phone**. Default/max
+25 results. Each row already carries the **no-show badge** counts, so the results list renders in **one
+call** — no per-row fetch.
+```jsonc
+// 200
+[{
+  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "accountId": 12, "phone": "201001234567", "isBlocked": false,
+  "completedVisits": 2,        // DONE visits
+  "noShowCount": 3,            // FR-26 → render the badge: "٣ غياب"
+  "totalBookings": 5,          // → "no-showed 3 of last 5"
+  "lastVisitDate": "2026-06-30"
+}]
+```
+> **`completedVisits == 0` means this profile has never completed a visit** ⇒ it's a **first visit**
+> ⇒ the file-opening fee (فتح ملف) applies (FR-64). Prior no-shows/cancellations do **not** count as a
+> completed visit. Use this to prompt the receptionist.
+
+#### `GET /patients/profiles/{profileId}` — **the patient record** (FR-40)
+Any active member. Identity + **visit history** + counts, **per profile** (not per phone).
+```jsonc
+// 200
+{
+  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "accountId": 12, "phone": "201001234567", "isBlocked": false, "blockReason": null,
+  "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30",
+  "visits": [                                  // newest first
+    { "bookingId": 501, "date": "2026-06-30", "doctorName": "Dr. Sara",
+      "visitTypeName": "كشف", "visitTypeServiceId": 14,
+      "state": "DONE", "queueNumber": 3 }
+  ]
+}
+```
+This is a **thin record**, not an EMR. It exists to power three things:
+1. **Follow-up pricing** — find the patient's last `DONE` كشف to book an استشارة against it (see `parentBookingId` in §3.3).
+2. **First-visit fee detection** — `completedVisits == 0`.
+3. **The no-show badge** — trust signal at the desk.
+
+---
+
+### 3.2 Shift instances — the day & week calendars
+
+#### `GET /shift-instances?date=2026-07-15`  ·  `GET /shift-instances?from=2026-07-12&to=2026-07-18`
+Any active member. **Materializes** the dates on demand. No params → today.
+```jsonc
+[{
+  "id": 88, "templateId": 5,
+  "doctorMemberId": 3, "doctorName": "Dr. Sara",
+  "date": "2026-07-15", "startTime": "11:00", "endTime": "14:00",
+  "capacity": 20, "status": "SCHEDULED",
+  "nextQueueNumber": 6,   // the number the NEXT booking will get
+  "issued": 5,            // numbers handed out so far
+  "remaining": 15         // capacity - issued  (can go NEGATIVE with overbooks — that's intentional)
+}]
+```
+`status`: `SCHEDULED | OPEN | CLOSED | CANCELLED`. Booking into `CLOSED`/`CANCELLED` → `400 shiftnotopen`.
+
+#### `GET /shift-instances/{id}` — one shift.
+#### `GET /shift-instances/{id}/queue` — **the queue screen** (see §3.4).
+
+---
+
+### 3.3 Create a booking
+
+#### `POST /bookings` → `201`
+OWNER/RECEPTIONIST. The server assigns the queue number **atomically** — never send one.
+```jsonc
+{
+  "shiftInstanceId": 88,
+  "profileId": 31,               // WHO (the person, not the phone)
+  "visitTypeServiceId": 14,      // optional: كشف / استشارة / procedure, from the price list
+  "parentBookingId": 501,        // optional: FR-04 — for an استشارة, the كشف it follows from
+  "source": "RECEPTIONIST",      // optional: RECEPTIONIST | LINK | WALK_IN | WAITLIST
+  "isOverbook": false,           // optional: true bypasses capacity (FR-08, logged)
+  "allowDuplicate": false,       // optional: see the duplicate flow below
+  "clientId": "9c1a…-uuid"       // optional: offline idempotency
+}
+```
+Returns a `BookingDto` (§3.4) in state `CONFIRMED` with its `queueNumber`.
+
+**Booking an استشارة (follow-up):** get the patient's last `DONE` كشف from
+`GET /patients/profiles/{id}` → `visits[]`, and pass its `bookingId` as **`parentBookingId`**. The server
+validates it belongs to the **same patient** (`400 parentprofilemismatch` otherwise). This link is what
+the follow-up window/price is computed from.
+
+**Two errors you MUST handle:**
+
+| Response | Meaning | What the FE should do |
+|---|---|---|
+| **`409 Conflict`** | **Shift is full** — someone took the last number | Offer the **waitlist** (fast-follow) or another shift. *Do not retry blindly.* |
+| **`400` `duplicatebooking`** | This **profile already has a live booking in this shift** (FR-09) | Show "already booked — book anyway?" → re-POST with `"allowDuplicate": true` |
+
+Other: `400 invalidprofile` / `invalidservice` (not in this clinic), `400 shiftnotopen`.
+
+> **Why 409 can happen even when `remaining` looked > 0:** capacity is enforced by a single atomic
+> `UPDATE` at the moment of booking. Two receptionists racing for the last slot → exactly one wins, the
+> other gets `409`. Your `remaining` may just be a few seconds stale. This is correct and by design.
+
+---
+
+### 3.4 The live queue
+
+#### `GET /shift-instances/{id}/queue`
+Any active member. Returns bookings **already sorted by `queuePosition`** — render in that order.
+```jsonc
+[{
+  "bookingId": 501, "shiftInstanceId": 88,
+  "state": "CHECKED_IN",
+  "queueNumber": 3,        // the نمرة — never changes
+  "queuePosition": 1,      // serving order — MUTABLE (sort by this!)
+  "isSkipped": false,
+  "isOverbook": false,
+  "source": "RECEPTIONIST",
+  "cancellationReason": null,
+  "profileId": 31, "patientName": "يوسف حسن", "patientPhone": "201001234567",
+  "visitTypeServiceId": 14, "visitTypeName": "كشف",
+  "parentBookingId": null,   // set when this is an استشارة following a كشف
+  "clientId": null
+}]
+```
+
+#### Queue actions — all `POST`, all return the updated `BookingDto`
+
+| Action | Endpoint | Transition | Who |
+|---|---|---|---|
+| Check in | `/bookings/{id}/check-in` | `CONFIRMED → CHECKED_IN` | Owner, Receptionist |
+| Call in ("التالي") | `/bookings/{id}/call` | `CHECKED_IN → IN_ROOM` | Owner, Receptionist, **Doctor** |
+| Serve (patient out) | `/bookings/{id}/serve` | `IN_ROOM → SERVED` | Owner, Receptionist, **Doctor** |
+| Done (checkout) | `/bookings/{id}/done` | `SERVED → DONE` | Owner, Receptionist |
+| Skip | `/bookings/{id}/skip` | stays `CHECKED_IN` | Owner, Receptionist |
+| Return | `/bookings/{id}/return` | stays `CHECKED_IN` | Owner, Receptionist |
+| No-show | `/bookings/{id}/no-show` | `CONFIRMED → NO_SHOW` | Owner, Receptionist |
+| Cancel | `/bookings/{id}/cancel` | `CONFIRMED → CANCELLED_*` | Owner, Receptionist |
+
+The **doctor can advance the queue from their own phone** (FR-13) — that's why `call`/`serve` allow DOCTOR.
+
+**Cancel** takes a body; the distinction matters because a clinic-side cancellation always entitles the
+patient to a full refund/credit:
+```jsonc
+{ "byPatient": true, "reason": "patient called to cancel" }   // → CANCELLED_PATIENT
+{ "byPatient": false, "reason": "doctor cancelled shift" }    // → CANCELLED_CLINIC
+```
+
+#### Skip / return semantics (FR-16)
+- **Skip** — patient stepped out. State stays `CHECKED_IN`, `isSkipped=true`, `queuePosition` → **back of the queue**. **The number is untouched.**
+- **Return** — they're back. `isSkipped=false`, `queuePosition` → **ahead of everyone still waiting** ("لما يرجع يدخل على طول").
+
+Render skipped patients distinctly (greyed / a "رجع" button) — they're still in the shift, just parked.
+
+---
+
+## 4. The desk flow (the ≤15s booking, FR-05)
+
+```
+1. GET  /shift-instances?date=today          → pick shiftInstanceId   (also materializes the day)
+2. GET  /patients?phone=01001234567
+      ├─ 200 → show family profiles → user picks one   → profileId
+      └─ 404 → POST /patients {phone, fullName}        → profileId  (quick-create)
+3. POST /bookings {shiftInstanceId, profileId, visitTypeServiceId}
+      ├─ 201 → show the number: "نمرتك ٣"
+      ├─ 409 → shift full → offer another shift / waitlist
+      └─ 400 duplicatebooking → "already booked, book anyway?" → retry allowDuplicate:true
+4. GET  /shift-instances/{id}/queue          → the live queue screen
+```
+
+Day-of, the queue screen drives everything:
+`check-in` on arrival → doctor taps `call` → doctor taps `serve` (queue advances immediately) →
+desk takes payment → `done`.
+
+### The S-05 search flow (patient has no phone to hand / walk-in)
+```
+1. GET /patients/search?q=منى          → rows with no-show badge + completedVisits
+2. Tap a row → GET /patients/profiles/{profileId}   → full visit history
+3. "احجز" → POST /bookings {shiftInstanceId, profileId, visitTypeServiceId}
+      └─ booking an استشارة? pass parentBookingId = the last DONE كشف from visits[]
+```
+Two prompts the receptionist needs, both derivable from step 1 without extra calls:
+- `noShowCount` / `totalBookings` → the **no-show badge** ("غاب ٣ من آخر ٥").
+- `completedVisits == 0` → **first visit** ⇒ add the file-opening fee (فتح ملف) line manually (pilot).
+
+---
+
+## 5. Offline & idempotency (NFR-02)
+
+Mobile data drops constantly. Both **`POST /patients`** and **`POST /bookings`** accept a **`clientId`**
+(a UUID **you generate on the device**).
+
+- Generate it **once**, when the user hits the button — **not** on retry.
+- Queue the request in your outbox; replay it until it succeeds.
+- **Replaying the same `clientId` returns the original record instead of creating a second one.** That's
+  the whole point: a booking sent twice because the network flapped will not produce two numbers.
+
+Persist `clientId` with the queued mutation so a retry after an app restart still de-dupes.
+
+---
+
+## 6. Roles quick reference
+
+| | Owner | Receptionist | Doctor |
+|---|:--:|:--:|:--:|
+| Look up / **search** patients · **view patient record** · view shifts · view queue | ✅ | ✅ | ✅ |
+| Create patient profile · Book · Check-in · Skip/Return · Cancel · No-show · Done | ✅ | ✅ | ❌ |
+| Call in · Serve (advance the queue) | ✅ | ✅ | ✅ |
+
+Wrong role → `403`. Read the caller's role per clinic from `GET /api/ex/me` → `memberships[].role`.
+
+---
+
+## 7. Errors cheat-sheet
+
+| Status | `errorKey` / meaning | Handle by |
+|---|---|---|
+| `409` | Shift full | Offer waitlist / another shift |
+| `400` | `duplicatebooking` | Confirm → retry with `allowDuplicate: true` |
+| `400` | `illegaltransition` | Bug in your button logic — re-read state from the queue |
+| `400` | `shiftnotopen` | Shift is CLOSED/CANCELLED |
+| `400` | `invalidprofile` / `invalidservice` | The id isn't in this clinic |
+| `400` | `invalidparent` | `parentBookingId` isn't in this clinic |
+| `400` | `parentprofilemismatch` | The parent كشف belongs to a **different patient** |
+| `400` | `invalidphone` / `phonerequired` | Bad Egyptian mobile (010/011/012/015) |
+| `403` | Not a member / insufficient role | Re-check `GET /api/ex/me` |
+| `404` | Not found (incl. patient lookup ⇒ quick-create) | — |
+
+---
+
+## 8. Smoke test (curl)
+
+Requires the backend up **with MySQL running**. `$T` = a receptionist/owner JWT, `$C` = clinicId.
+
+```bash
+# 1. Materialize + list today's shifts
+curl -s -H "Authorization: Bearer $T" \
+  "localhost:8889/api/ex/clinics/$C/shift-instances?date=$(date +%F)" | jq
+
+# 2. Look up patient (404 ⇒ create)
+curl -s -H "Authorization: Bearer $T" \
+  "localhost:8889/api/ex/clinics/$C/patients?phone=01001234567" | jq
+
+# 2b. S-05: search by name, then open the record (P=profileId)
+curl -s -H "Authorization: Bearer $T" \
+  "localhost:8889/api/ex/clinics/$C/patients/search?q=%D9%8A%D9%88%D8%B3%D9%81" | jq
+curl -s -H "Authorization: Bearer $T" \
+  "localhost:8889/api/ex/clinics/$C/patients/profiles/$P" | jq
+
+curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"phone":"01001234567","fullName":"يوسف حسن","birthYear":2019}' \
+  "localhost:8889/api/ex/clinics/$C/patients" | jq
+
+# 3. Book (SI=shiftInstanceId, P=profileId)
+curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d "{\"shiftInstanceId\":$SI,\"profileId\":$P}" \
+  "localhost:8889/api/ex/clinics/$C/bookings" | jq   # → queueNumber
+
+# 4. Queue + run the day
+curl -s -H "Authorization: Bearer $T" "localhost:8889/api/ex/clinics/$C/shift-instances/$SI/queue" | jq
+for a in check-in call serve done; do
+  curl -s -X POST -H "Authorization: Bearer $T" \
+    "localhost:8889/api/ex/clinics/$C/bookings/$B/$a" | jq -r .state
+done   # → CHECKED_IN, IN_ROOM, SERVED, DONE
+```
+
+---
+
+## 9. Not in this phase (so you don't wait for it)
+
+- **Payments, ledger, receipts, settlements, day-close** — next milestone. `done` currently just closes
+  the visit; the balance-due/receipt behaviour arrives with financials. **Visit `amount`** is therefore
+  not yet on the patient record's `visits[]` — it lands with payments.
+- **Doctor's free-text note per visit** (FR-40) — not exposed yet.
+- **Waitlist** — `409` tells you a shift is full; the waitlist offer/cascade is fast-follow.
+- **Public booking link** (`PENDING_PAYMENT` / `PENDING_APPROVAL` states), **substitution prompts**,
+  **shift-cancel broadcast** — fast-follow.
+- **Auto no-show at shift close** — today `no-show` is a manual action.

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Composite unique constraints that JDL cannot express (single-field `unique` only).
+        Hand-written so entity regeneration never drops them.
+    -->
+
+    <!--
+        FR-48 concurrency safety: a queue number is unique WITHIN a shift.
+        The atomic `UPDATE shift_instance SET next_queue_number = next_queue_number + 1
+        WHERE id = ? AND next_queue_number <= capacity` is already race-free on its own; this index is
+        the DB-level backstop that holds for every code path (notably offline-sync reconciliation).
+        queue_number is nullable on purpose — offline bookings carry provisional NULLs until sync, and
+        MySQL allows many NULLs in a unique index, so they coexist until a real number is assigned.
+    -->
+    <changeSet id="20260713000000-ex-unique-booking-shift-queue-number" author="ex">
+        <addUniqueConstraint
+            tableName="booking"
+            columnNames="shift_instance_id, queue_number"
+            constraintName="ux_booking__shift_instance_queue_number"
+        />
+    </changeSet>
+
+    <!-- Patient identity is per clinic (privacy: no cross-clinic patient graph): one account per phone per clinic. -->
+    <changeSet id="20260713000000-ex-unique-patient-account-clinic-phone" author="ex">
+        <addUniqueConstraint
+            tableName="patient_account"
+            columnNames="clinic_id, phone"
+            constraintName="ux_patient_account__clinic_phone"
+        />
+    </changeSet>
+
+    <!--
+        A weekly template materializes at most once per date — this is what makes on-demand
+        materialization idempotent under concurrency.
+        (template_id is nullable for ad-hoc instances; MySQL treats NULLs as distinct, so those are
+        unconstrained by design.)
+    -->
+    <changeSet id="20260713000000-ex-unique-shift-instance-template-date" author="ex">
+        <addUniqueConstraint
+            tableName="shift_instance"
+            columnNames="template_id, date"
+            constraintName="ux_shift_instance__template_date"
+        />
+    </changeSet>
+</databaseChangeLog>

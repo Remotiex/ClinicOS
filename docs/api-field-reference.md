@@ -143,14 +143,16 @@ ShiftTemplateDtoEx   { id, doctorMemberId, doctorName, weekday, startTime, endTi
                        bookingMode, active }
 
 PatientDtoEx         { accountId, phone, isBlocked, blockReason, profiles: [
-  ProfileDtoEx       { profileId, fullName, birthYear, gender, clientId } ] }
-PatientSearchRowDtoEx{ profileId, fullName, birthYear, gender, accountId, phone, isBlocked,
+  ProfileDtoEx       { profileId, fullName, birthYear, gender, fileNumber, clientId } ] }
+PatientSearchRowDtoEx{ profileId, fullName, birthYear, gender, fileNumber, accountId, phone, isBlocked,
                        completedVisits, noShowCount, totalBookings, lastVisitDate }
-PatientRecordDtoEx   { profileId, fullName, birthYear, gender, accountId, phone, isBlocked,
+PatientRecordDtoEx   { profileId, fullName, birthYear, gender, fileNumber, accountId, phone, isBlocked,
                        blockReason, completedVisits, noShowCount, totalBookings, lastVisitDate,
                        visits: [
   VisitDtoEx         { bookingId, date, doctorName, visitTypeName, visitTypeServiceId,
                        state, queueNumber } ] }
+                       // fileNumber: the clinic's own patient file/registry number (رقم الملف).
+                       //   Optional, clinic-assigned, no uniqueness enforced. See patient-fields.md.
 
 ShiftInstanceDtoEx   { id, templateId, doctorMemberId, doctorName, date, startTime, endTime,
                        capacity, status,

@@ -34,6 +34,8 @@ public class PatientProfileCriteria implements Serializable, Criteria {
 
     private UUIDFilter clientId;
 
+    private StringFilter fileNumber;
+
     private LongFilter clinicId;
 
     private LongFilter accountId;
@@ -48,6 +50,7 @@ public class PatientProfileCriteria implements Serializable, Criteria {
         this.birthYear = other.optionalBirthYear().map(IntegerFilter::copy).orElse(null);
         this.gender = other.optionalGender().map(StringFilter::copy).orElse(null);
         this.clientId = other.optionalClientId().map(UUIDFilter::copy).orElse(null);
+        this.fileNumber = other.optionalFileNumber().map(StringFilter::copy).orElse(null);
         this.clinicId = other.optionalClinicId().map(LongFilter::copy).orElse(null);
         this.accountId = other.optionalAccountId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
@@ -153,6 +156,25 @@ public class PatientProfileCriteria implements Serializable, Criteria {
         this.clientId = clientId;
     }
 
+    public StringFilter getFileNumber() {
+        return fileNumber;
+    }
+
+    public Optional<StringFilter> optionalFileNumber() {
+        return Optional.ofNullable(fileNumber);
+    }
+
+    public StringFilter fileNumber() {
+        if (fileNumber == null) {
+            setFileNumber(new StringFilter());
+        }
+        return fileNumber;
+    }
+
+    public void setFileNumber(StringFilter fileNumber) {
+        this.fileNumber = fileNumber;
+    }
+
     public LongFilter getClinicId() {
         return clinicId;
     }
@@ -225,6 +247,7 @@ public class PatientProfileCriteria implements Serializable, Criteria {
             Objects.equals(birthYear, that.birthYear) &&
             Objects.equals(gender, that.gender) &&
             Objects.equals(clientId, that.clientId) &&
+            Objects.equals(fileNumber, that.fileNumber) &&
             Objects.equals(clinicId, that.clinicId) &&
             Objects.equals(accountId, that.accountId) &&
             Objects.equals(distinct, that.distinct)
@@ -233,7 +256,7 @@ public class PatientProfileCriteria implements Serializable, Criteria {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, fullName, birthYear, gender, clientId, clinicId, accountId, distinct);
+        return Objects.hash(id, fullName, birthYear, gender, clientId, fileNumber, clinicId, accountId, distinct);
     }
 
     // prettier-ignore
@@ -245,6 +268,7 @@ public class PatientProfileCriteria implements Serializable, Criteria {
             optionalBirthYear().map(f -> "birthYear=" + f + ", ").orElse("") +
             optionalGender().map(f -> "gender=" + f + ", ").orElse("") +
             optionalClientId().map(f -> "clientId=" + f + ", ").orElse("") +
+            optionalFileNumber().map(f -> "fileNumber=" + f + ", ").orElse("") +
             optionalClinicId().map(f -> "clinicId=" + f + ", ").orElse("") +
             optionalAccountId().map(f -> "accountId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +

@@ -12,6 +12,7 @@ public record PatientSearchRowDtoEx(
     String fullName,
     Integer birthYear,
     String gender,
+    String fileNumber,
     Long accountId,
     String phone,
     Boolean isBlocked,

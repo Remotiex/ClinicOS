@@ -94,6 +94,7 @@ public class PatientProfileQueryService extends QueryService<PatientProfile> {
                     buildRangeSpecification(criteria.getBirthYear(), PatientProfile_.birthYear),
                     buildStringSpecification(criteria.getGender(), PatientProfile_.gender),
                     buildSpecification(criteria.getClientId(), PatientProfile_.clientId),
+                    buildStringSpecification(criteria.getFileNumber(), PatientProfile_.fileNumber),
                     buildSpecification(criteria.getClinicId(), root -> root.join(PatientProfile_.clinic, JoinType.LEFT).get(Clinic_.id)),
                     buildSpecification(criteria.getAccountId(), root ->
                         root.join(PatientProfile_.account, JoinType.LEFT).get(PatientAccount_.id)

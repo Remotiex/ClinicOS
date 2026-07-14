@@ -96,7 +96,9 @@ public class PatientServiceEx {
         Map<Long, Long> totals = bookingRepositoryEx
             .countByProfile(clinicId, ids)
             .stream()
-            .collect(Collectors.toMap(BookingRepositoryEx.ProfileStateCount::getProfileId, BookingRepositoryEx.ProfileStateCount::getTotal));
+            .collect(
+                Collectors.toMap(BookingRepositoryEx.ProfileStateCount::getProfileId, BookingRepositoryEx.ProfileStateCount::getTotal)
+            );
         Map<Long, LocalDate> lastVisits = bookingRepositoryEx
             .lastVisitByProfile(clinicId, ids, BookingState.DONE)
             .stream()
@@ -114,6 +116,7 @@ public class PatientServiceEx {
                     p.getFullName(),
                     p.getBirthYear(),
                     p.getGender(),
+                    p.getFileNumber(),
                     acc != null ? acc.getId() : null,
                     acc != null ? acc.getPhone() : null,
                     acc != null ? acc.getIsBlocked() : null,
@@ -146,6 +149,7 @@ public class PatientServiceEx {
             profile.getFullName(),
             profile.getBirthYear(),
             profile.getGender(),
+            profile.getFileNumber(),
             account != null ? account.getId() : null,
             account != null ? account.getPhone() : null,
             account != null ? account.getIsBlocked() : null,
@@ -162,7 +166,9 @@ public class PatientServiceEx {
         return bookingRepositoryEx
             .countByProfileAndState(clinicId, ids, state)
             .stream()
-            .collect(Collectors.toMap(BookingRepositoryEx.ProfileStateCount::getProfileId, BookingRepositoryEx.ProfileStateCount::getTotal));
+            .collect(
+                Collectors.toMap(BookingRepositoryEx.ProfileStateCount::getProfileId, BookingRepositoryEx.ProfileStateCount::getTotal)
+            );
     }
 
     private static VisitDtoEx toVisit(Booking b) {
@@ -212,14 +218,12 @@ public class PatientServiceEx {
             .findById(clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
-        PatientAccount account = patientAccountRepositoryEx
-            .findOneByClinic_IdAndPhone(clinicId, phone)
-            .orElseGet(() -> {
-                PatientAccount created = new PatientAccount().clinic(clinic).phone(phone).isBlocked(false);
-                patientAccountRepositoryEx.save(created);
-                afterCommit.run(() -> patientAccountSearchRepository.index(created));
-                return created;
-            });
+        PatientAccount account = patientAccountRepositoryEx.findOneByClinic_IdAndPhone(clinicId, phone).orElseGet(() -> {
+            PatientAccount created = new PatientAccount().clinic(clinic).phone(phone).isBlocked(false);
+            patientAccountRepositoryEx.save(created);
+            afterCommit.run(() -> patientAccountSearchRepository.index(created));
+            return created;
+        });
 
         PatientProfile profile = new PatientProfile()
             .clinic(clinic)
@@ -227,6 +231,7 @@ public class PatientServiceEx {
             .fullName(vm.getFullName())
             .birthYear(vm.getBirthYear())
             .gender(vm.getGender())
+            .fileNumber(vm.getFileNumber())
             .clientId(vm.getClientId());
         patientProfileRepositoryEx.save(profile);
         afterCommit.run(() -> patientProfileSearchRepository.index(profile));

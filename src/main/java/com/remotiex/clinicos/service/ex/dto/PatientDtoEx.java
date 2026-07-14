@@ -8,5 +8,5 @@ import java.util.UUID;
  * several profiles — a mother booking for her children. History is per profile.
  */
 public record PatientDtoEx(Long accountId, String phone, Boolean isBlocked, String blockReason, List<ProfileDtoEx> profiles) {
-    public record ProfileDtoEx(Long profileId, String fullName, Integer birthYear, String gender, UUID clientId) {}
+    public record ProfileDtoEx(Long profileId, String fullName, Integer birthYear, String gender, String fileNumber, UUID clientId) {}
 }

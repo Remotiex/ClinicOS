@@ -24,6 +24,10 @@ public class CreatePatientVM {
     @Size(max = 20)
     private String gender;
 
+    /** The clinic's own patient file/registry number (e.g. "رقم الملف"). Optional, clinic-assigned. */
+    @Size(max = 40)
+    private String fileNumber;
+
     /** Offline idempotency key (generated on the device). Re-posting the same clientId is a no-op. */
     private UUID clientId;
 
@@ -57,6 +61,14 @@ public class CreatePatientVM {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    public String getFileNumber() {
+        return fileNumber;
+    }
+
+    public void setFileNumber(String fileNumber) {
+        this.fileNumber = fileNumber;
     }
 
     public UUID getClientId() {

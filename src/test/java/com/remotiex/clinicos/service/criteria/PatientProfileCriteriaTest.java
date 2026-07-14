@@ -80,6 +80,7 @@ class PatientProfileCriteriaTest {
         patientProfileCriteria.birthYear();
         patientProfileCriteria.gender();
         patientProfileCriteria.clientId();
+        patientProfileCriteria.fileNumber();
         patientProfileCriteria.clinicId();
         patientProfileCriteria.accountId();
         patientProfileCriteria.distinct();
@@ -93,6 +94,7 @@ class PatientProfileCriteriaTest {
                 condition.apply(criteria.getBirthYear()) &&
                 condition.apply(criteria.getGender()) &&
                 condition.apply(criteria.getClientId()) &&
+                condition.apply(criteria.getFileNumber()) &&
                 condition.apply(criteria.getClinicId()) &&
                 condition.apply(criteria.getAccountId()) &&
                 condition.apply(criteria.getDistinct()),
@@ -111,6 +113,7 @@ class PatientProfileCriteriaTest {
                 condition.apply(criteria.getBirthYear(), copy.getBirthYear()) &&
                 condition.apply(criteria.getGender(), copy.getGender()) &&
                 condition.apply(criteria.getClientId(), copy.getClientId()) &&
+                condition.apply(criteria.getFileNumber(), copy.getFileNumber()) &&
                 condition.apply(criteria.getClinicId(), copy.getClinicId()) &&
                 condition.apply(criteria.getAccountId(), copy.getAccountId()) &&
                 condition.apply(criteria.getDistinct(), copy.getDistinct()),

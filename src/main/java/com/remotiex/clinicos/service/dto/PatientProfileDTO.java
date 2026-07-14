@@ -28,6 +28,9 @@ public class PatientProfileDTO implements Serializable {
 
     private UUID clientId;
 
+    @Size(max = 40)
+    private String fileNumber;
+
     @NotNull
     private ClinicDTO clinic;
 
@@ -72,6 +75,14 @@ public class PatientProfileDTO implements Serializable {
 
     public void setClientId(UUID clientId) {
         this.clientId = clientId;
+    }
+
+    public String getFileNumber() {
+        return fileNumber;
+    }
+
+    public void setFileNumber(String fileNumber) {
+        this.fileNumber = fileNumber;
     }
 
     public ClinicDTO getClinic() {
@@ -120,6 +131,7 @@ public class PatientProfileDTO implements Serializable {
             ", birthYear=" + getBirthYear() +
             ", gender='" + getGender() + "'" +
             ", clientId='" + getClientId() + "'" +
+            ", fileNumber='" + getFileNumber() + "'" +
             ", clinic=" + getClinic() +
             ", account=" + getAccount() +
             "}";

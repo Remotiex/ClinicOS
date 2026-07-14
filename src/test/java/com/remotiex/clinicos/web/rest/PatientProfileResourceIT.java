@@ -65,6 +65,9 @@ class PatientProfileResourceIT {
     private static final UUID DEFAULT_CLIENT_ID = UUID.randomUUID();
     private static final UUID UPDATED_CLIENT_ID = UUID.randomUUID();
 
+    private static final String DEFAULT_FILE_NUMBER = "AAAAAAAAAA";
+    private static final String UPDATED_FILE_NUMBER = "BBBBBBBBBB";
+
     private static final String ENTITY_API_URL = "/api/patient-profiles";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
     private static final String ENTITY_SEARCH_API_URL = "/api/patient-profiles/_search";
@@ -111,7 +114,8 @@ class PatientProfileResourceIT {
             .fullName(DEFAULT_FULL_NAME)
             .birthYear(DEFAULT_BIRTH_YEAR)
             .gender(DEFAULT_GENDER)
-            .clientId(DEFAULT_CLIENT_ID);
+            .clientId(DEFAULT_CLIENT_ID)
+            .fileNumber(DEFAULT_FILE_NUMBER);
         // Add required entity
         Clinic clinic;
         if (TestUtil.findAll(em, Clinic.class).isEmpty()) {
@@ -146,7 +150,8 @@ class PatientProfileResourceIT {
             .fullName(UPDATED_FULL_NAME)
             .birthYear(UPDATED_BIRTH_YEAR)
             .gender(UPDATED_GENDER)
-            .clientId(UPDATED_CLIENT_ID);
+            .clientId(UPDATED_CLIENT_ID)
+            .fileNumber(UPDATED_FILE_NUMBER);
         // Add required entity
         Clinic clinic;
         if (TestUtil.findAll(em, Clinic.class).isEmpty()) {
@@ -273,7 +278,8 @@ class PatientProfileResourceIT {
             .andExpect(jsonPath("$.[*].fullName").value(hasItem(DEFAULT_FULL_NAME)))
             .andExpect(jsonPath("$.[*].birthYear").value(hasItem(DEFAULT_BIRTH_YEAR)))
             .andExpect(jsonPath("$.[*].gender").value(hasItem(DEFAULT_GENDER)))
-            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())));
+            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())))
+            .andExpect(jsonPath("$.[*].fileNumber").value(hasItem(DEFAULT_FILE_NUMBER)));
     }
 
     @SuppressWarnings({ "unchecked" })
@@ -308,7 +314,8 @@ class PatientProfileResourceIT {
             .andExpect(jsonPath("$.fullName").value(DEFAULT_FULL_NAME))
             .andExpect(jsonPath("$.birthYear").value(DEFAULT_BIRTH_YEAR))
             .andExpect(jsonPath("$.gender").value(DEFAULT_GENDER))
-            .andExpect(jsonPath("$.clientId").value(DEFAULT_CLIENT_ID.toString()));
+            .andExpect(jsonPath("$.clientId").value(DEFAULT_CLIENT_ID.toString()))
+            .andExpect(jsonPath("$.fileNumber").value(DEFAULT_FILE_NUMBER));
     }
 
     @Test
@@ -537,6 +544,62 @@ class PatientProfileResourceIT {
 
     @Test
     @Transactional
+    void getAllPatientProfilesByFileNumberIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedPatientProfile = patientProfileRepository.saveAndFlush(patientProfile);
+
+        // Get all the patientProfileList where fileNumber equals to
+        defaultPatientProfileFiltering("fileNumber.equals=" + DEFAULT_FILE_NUMBER, "fileNumber.equals=" + UPDATED_FILE_NUMBER);
+    }
+
+    @Test
+    @Transactional
+    void getAllPatientProfilesByFileNumberIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedPatientProfile = patientProfileRepository.saveAndFlush(patientProfile);
+
+        // Get all the patientProfileList where fileNumber in
+        defaultPatientProfileFiltering(
+            "fileNumber.in=" + DEFAULT_FILE_NUMBER + "," + UPDATED_FILE_NUMBER,
+            "fileNumber.in=" + UPDATED_FILE_NUMBER
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllPatientProfilesByFileNumberIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedPatientProfile = patientProfileRepository.saveAndFlush(patientProfile);
+
+        // Get all the patientProfileList where fileNumber is not null
+        defaultPatientProfileFiltering("fileNumber.specified=true", "fileNumber.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllPatientProfilesByFileNumberContainsSomething() throws Exception {
+        // Initialize the database
+        insertedPatientProfile = patientProfileRepository.saveAndFlush(patientProfile);
+
+        // Get all the patientProfileList where fileNumber contains
+        defaultPatientProfileFiltering("fileNumber.contains=" + DEFAULT_FILE_NUMBER, "fileNumber.contains=" + UPDATED_FILE_NUMBER);
+    }
+
+    @Test
+    @Transactional
+    void getAllPatientProfilesByFileNumberNotContainsSomething() throws Exception {
+        // Initialize the database
+        insertedPatientProfile = patientProfileRepository.saveAndFlush(patientProfile);
+
+        // Get all the patientProfileList where fileNumber does not contain
+        defaultPatientProfileFiltering(
+            "fileNumber.doesNotContain=" + UPDATED_FILE_NUMBER,
+            "fileNumber.doesNotContain=" + DEFAULT_FILE_NUMBER
+        );
+    }
+
+    @Test
+    @Transactional
     void getAllPatientProfilesByClinicIsEqualToSomething() throws Exception {
         Clinic clinic;
         if (TestUtil.findAll(em, Clinic.class).isEmpty()) {
@@ -596,7 +659,8 @@ class PatientProfileResourceIT {
             .andExpect(jsonPath("$.[*].fullName").value(hasItem(DEFAULT_FULL_NAME)))
             .andExpect(jsonPath("$.[*].birthYear").value(hasItem(DEFAULT_BIRTH_YEAR)))
             .andExpect(jsonPath("$.[*].gender").value(hasItem(DEFAULT_GENDER)))
-            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())));
+            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())))
+            .andExpect(jsonPath("$.[*].fileNumber").value(hasItem(DEFAULT_FILE_NUMBER)));
 
         // Check, that the count call also returns 1
         restPatientProfileMockMvc
@@ -646,7 +710,12 @@ class PatientProfileResourceIT {
         PatientProfile updatedPatientProfile = patientProfileRepository.findById(patientProfile.getId()).orElseThrow();
         // Disconnect from session so that the updates on updatedPatientProfile are not directly saved in db
         em.detach(updatedPatientProfile);
-        updatedPatientProfile.fullName(UPDATED_FULL_NAME).birthYear(UPDATED_BIRTH_YEAR).gender(UPDATED_GENDER).clientId(UPDATED_CLIENT_ID);
+        updatedPatientProfile
+            .fullName(UPDATED_FULL_NAME)
+            .birthYear(UPDATED_BIRTH_YEAR)
+            .gender(UPDATED_GENDER)
+            .clientId(UPDATED_CLIENT_ID)
+            .fileNumber(UPDATED_FILE_NUMBER);
         PatientProfileDTO patientProfileDTO = patientProfileMapper.toDto(updatedPatientProfile);
 
         restPatientProfileMockMvc
@@ -756,7 +825,7 @@ class PatientProfileResourceIT {
         PatientProfile partialUpdatedPatientProfile = new PatientProfile();
         partialUpdatedPatientProfile.setId(patientProfile.getId());
 
-        partialUpdatedPatientProfile.fullName(UPDATED_FULL_NAME).gender(UPDATED_GENDER);
+        partialUpdatedPatientProfile.fullName(UPDATED_FULL_NAME).gender(UPDATED_GENDER).fileNumber(UPDATED_FILE_NUMBER);
 
         restPatientProfileMockMvc
             .perform(
@@ -791,7 +860,8 @@ class PatientProfileResourceIT {
             .fullName(UPDATED_FULL_NAME)
             .birthYear(UPDATED_BIRTH_YEAR)
             .gender(UPDATED_GENDER)
-            .clientId(UPDATED_CLIENT_ID);
+            .clientId(UPDATED_CLIENT_ID)
+            .fileNumber(UPDATED_FILE_NUMBER);
 
         restPatientProfileMockMvc
             .perform(
@@ -917,7 +987,8 @@ class PatientProfileResourceIT {
             .andExpect(jsonPath("$.[*].fullName").value(hasItem(DEFAULT_FULL_NAME)))
             .andExpect(jsonPath("$.[*].birthYear").value(hasItem(DEFAULT_BIRTH_YEAR)))
             .andExpect(jsonPath("$.[*].gender").value(hasItem(DEFAULT_GENDER)))
-            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())));
+            .andExpect(jsonPath("$.[*].clientId").value(hasItem(DEFAULT_CLIENT_ID.toString())))
+            .andExpect(jsonPath("$.[*].fileNumber").value(hasItem(DEFAULT_FILE_NUMBER)));
     }
 
     protected long getRepositoryCount() {

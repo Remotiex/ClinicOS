@@ -17,7 +17,8 @@ public class PatientProfileTestSamples {
             .fullName("fullName1")
             .birthYear(1)
             .gender("gender1")
-            .clientId(UUID.fromString("23d8dc04-a48b-45d9-a01d-4b728f0ad4aa"));
+            .clientId(UUID.fromString("23d8dc04-a48b-45d9-a01d-4b728f0ad4aa"))
+            .fileNumber("fileNumber1");
     }
 
     public static PatientProfile getPatientProfileSample2() {
@@ -26,7 +27,8 @@ public class PatientProfileTestSamples {
             .fullName("fullName2")
             .birthYear(2)
             .gender("gender2")
-            .clientId(UUID.fromString("ad79f240-3727-46c3-b89f-2cf6ebd74367"));
+            .clientId(UUID.fromString("ad79f240-3727-46c3-b89f-2cf6ebd74367"))
+            .fileNumber("fileNumber2");
     }
 
     public static PatientProfile getPatientProfileRandomSampleGenerator() {
@@ -35,6 +37,7 @@ public class PatientProfileTestSamples {
             .fullName(UUID.randomUUID().toString())
             .birthYear(intCount.incrementAndGet())
             .gender(UUID.randomUUID().toString())
-            .clientId(UUID.randomUUID());
+            .clientId(UUID.randomUUID())
+            .fileNumber(UUID.randomUUID().toString());
     }
 }

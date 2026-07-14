@@ -25,7 +25,7 @@ public final class OpsMapperEx {
     private OpsMapperEx() {}
 
     public static ProfileDtoEx from(PatientProfile p) {
-        return new ProfileDtoEx(p.getId(), p.getFullName(), p.getBirthYear(), p.getGender(), p.getClientId());
+        return new ProfileDtoEx(p.getId(), p.getFullName(), p.getBirthYear(), p.getGender(), p.getFileNumber(), p.getClientId());
     }
 
     public static PatientDtoEx from(PatientAccount account, List<PatientProfile> profiles) {

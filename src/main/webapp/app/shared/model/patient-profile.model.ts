@@ -7,6 +7,7 @@ export interface IPatientProfile {
   birthYear?: number | null;
   gender?: string | null;
   clientId?: string | null;
+  fileNumber?: string | null;
   clinic?: IClinic;
   account?: IPatientAccount;
 }

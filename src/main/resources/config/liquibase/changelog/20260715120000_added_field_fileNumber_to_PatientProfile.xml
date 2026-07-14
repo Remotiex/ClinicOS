@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Incremental changelog: add PatientProfile.fileNumber (the clinic's own patient file/registry
+        number, e.g. "رقم الملف"). Nullable, no uniqueness constraint at the DB level — file numbering
+        schemes are per-clinic and not guaranteed unique across tenants, and even within one clinic a
+        pre-existing paper-file backlog may not have every profile numbered yet.
+    -->
+    <changeSet id="20260715120000-1" author="jhipster">
+        <addColumn tableName="patient_profile">
+            <column name="file_number" type="varchar(40)">
+                <constraints nullable="true" />
+            </column>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

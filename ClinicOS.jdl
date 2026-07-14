@@ -105,6 +105,7 @@ entity PatientProfile {
   birthYear Integer min(1900) max(2030)
   gender String maxlength(10)
   clientId UUID unique
+  fileNumber String maxlength(40)
 }
 
 /* ================== SCHEDULING & QUEUE ================== */

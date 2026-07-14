@@ -50,7 +50,8 @@ public class PatientProfileAsserts {
             .satisfies(a -> assertThat(a.getFullName()).as("check fullName").isEqualTo(expected.getFullName()))
             .satisfies(a -> assertThat(a.getBirthYear()).as("check birthYear").isEqualTo(expected.getBirthYear()))
             .satisfies(a -> assertThat(a.getGender()).as("check gender").isEqualTo(expected.getGender()))
-            .satisfies(a -> assertThat(a.getClientId()).as("check clientId").isEqualTo(expected.getClientId()));
+            .satisfies(a -> assertThat(a.getClientId()).as("check clientId").isEqualTo(expected.getClientId()))
+            .satisfies(a -> assertThat(a.getFileNumber()).as("check fileNumber").isEqualTo(expected.getFileNumber()));
     }
 
     /**

@@ -87,8 +87,10 @@ Desk step 1. Any active member.
 {
   "accountId": 12, "phone": "201001234567", "isBlocked": false, "blockReason": null,
   "profiles": [
-    { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F", "clientId": null },
-    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "clientId": null }
+    { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F",
+      "fileNumber": "1204", "clientId": null },
+    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+      "fileNumber": null, "clientId": null }
   ]
 }
 // 404 — no such patient in this clinic ⇒ show quick-create
@@ -100,6 +102,7 @@ Quick-create. OWNER/RECEPTIONIST. The **account is found-or-created**, then the 
 adding a second child is just another POST with the **same phone, different name**.
 ```jsonc
 { "phone": "01001234567", "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "fileNumber": "1205",        // optional: the clinic's own file/registry number (رقم الملف)
   "clientId": "3f2b…-uuid" }   // optional, see §5 offline
 ```
 Returns the **whole family** (same shape as the GET), so you can immediately render the "لمين الحجز؟" picker.
@@ -111,7 +114,7 @@ call** — no per-row fetch.
 ```jsonc
 // 200
 [{
-  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
   "accountId": 12, "phone": "201001234567", "isBlocked": false,
   "completedVisits": 2,        // DONE visits
   "noShowCount": 3,            // FR-26 → render the badge: "٣ غياب"
@@ -128,7 +131,7 @@ Any active member. Identity + **visit history** + counts, **per profile** (not p
 ```jsonc
 // 200
 {
-  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M",
+  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
   "accountId": 12, "phone": "201001234567", "isBlocked": false, "blockReason": null,
   "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30",
   "visits": [                                  // newest first

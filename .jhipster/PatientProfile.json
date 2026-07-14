@@ -29,6 +29,12 @@
       "fieldName": "clientId",
       "fieldType": "UUID",
       "fieldValidateRules": ["unique"]
+    },
+    {
+      "fieldName": "fileNumber",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "40"
     }
   ],
   "jpaMetamodelFiltering": true,
@@ -51,5 +57,6 @@
       "relationshipValidateRules": "required"
     }
   ],
-  "service": "serviceClass"
+  "service": "serviceClass",
+  "skipDbChangelog": true
 }

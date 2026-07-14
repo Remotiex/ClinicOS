@@ -73,6 +73,22 @@ public class PatientProfile implements Serializable {
     @Column(name = "client_id", length = 36, unique = true)
     private UUID clientId;
 
+    @Size(max = 40)
+    @Column(name = "file_number", length = 40)
+    @org.springframework.data.elasticsearch.annotations.MultiField(
+        mainField = @org.springframework.data.elasticsearch.annotations.Field(
+            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
+        ),
+        otherFields = {
+            @org.springframework.data.elasticsearch.annotations.InnerField(
+                suffix = "keyword",
+                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
+                ignoreAbove = 256
+            ),
+        }
+    )
+    private String fileNumber;
+
     @ManyToOne(optional = false)
     @NotNull
     private Clinic clinic;
@@ -149,6 +165,19 @@ public class PatientProfile implements Serializable {
         this.clientId = clientId;
     }
 
+    public String getFileNumber() {
+        return this.fileNumber;
+    }
+
+    public PatientProfile fileNumber(String fileNumber) {
+        this.setFileNumber(fileNumber);
+        return this;
+    }
+
+    public void setFileNumber(String fileNumber) {
+        this.fileNumber = fileNumber;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -203,6 +232,7 @@ public class PatientProfile implements Serializable {
             ", birthYear=" + getBirthYear() +
             ", gender='" + getGender() + "'" +
             ", clientId='" + getClientId() + "'" +
+            ", fileNumber='" + getFileNumber() + "'" +
             "}";
     }
 }

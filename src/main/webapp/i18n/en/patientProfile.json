@@ -23,6 +23,7 @@
       "birthYear": "Birth Year",
       "gender": "Gender",
       "clientId": "Client Id",
+      "fileNumber": "File Number",
       "clinic": "Clinic",
       "account": "Account"
     }

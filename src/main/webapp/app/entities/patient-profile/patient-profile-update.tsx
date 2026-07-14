@@ -145,6 +145,16 @@ export const PatientProfileUpdate = () => {
                 validate={{}}
               />
               <ValidatedField
+                label={translate('clinicosApp.patientProfile.fileNumber')}
+                id="patient-profile-fileNumber"
+                name="fileNumber"
+                data-cy="fileNumber"
+                type="text"
+                validate={{
+                  maxLength: { value: 40, message: translate('entity.validation.maxlength', { max: 40 }) },
+                }}
+              />
+              <ValidatedField
                 id="patient-profile-clinic"
                 name="clinic"
                 data-cy="clinic"

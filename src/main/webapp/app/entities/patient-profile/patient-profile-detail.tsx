@@ -57,6 +57,12 @@ export const PatientProfileDetail = () => {
           </dt>
           <dd>{patientProfileEntity.clientId}</dd>
           <dt>
+            <span id="fileNumber">
+              <Translate contentKey="clinicosApp.patientProfile.fileNumber">File Number</Translate>
+            </span>
+          </dt>
+          <dd>{patientProfileEntity.fileNumber}</dd>
+          <dt>
             <Translate contentKey="clinicosApp.patientProfile.clinic">Clinic</Translate>
           </dt>
           <dd>{patientProfileEntity.clinic ? patientProfileEntity.clinic.name : ''}</dd>

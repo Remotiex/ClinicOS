@@ -193,6 +193,10 @@ export const PatientProfile = () => {
                   <Translate contentKey="clinicosApp.patientProfile.clientId">Client Id</Translate>{' '}
                   <FontAwesomeIcon icon={getSortIconByFieldName('clientId')} />
                 </th>
+                <th className="hand" onClick={sort('fileNumber')}>
+                  <Translate contentKey="clinicosApp.patientProfile.fileNumber">File Number</Translate>{' '}
+                  <FontAwesomeIcon icon={getSortIconByFieldName('fileNumber')} />
+                </th>
                 <th>
                   <Translate contentKey="clinicosApp.patientProfile.clinic">Clinic</Translate> <FontAwesomeIcon icon="sort" />
                 </th>
@@ -214,6 +218,7 @@ export const PatientProfile = () => {
                   <td>{patientProfile.birthYear}</td>
                   <td>{patientProfile.gender}</td>
                   <td>{patientProfile.clientId}</td>
+                  <td>{patientProfile.fileNumber}</td>
                   <td>
                     {patientProfile.clinic ? <Link to={`/clinic/${patientProfile.clinic.id}`}>{patientProfile.clinic.name}</Link> : ''}
                   </td>

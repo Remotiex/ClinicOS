@@ -1,11 +1,22 @@
 package com.remotiex.clinicos.service.ex.dto;
 
+import com.remotiex.clinicos.domain.enumeration.BookingMode;
 import com.remotiex.clinicos.domain.enumeration.ShiftStatus;
 import java.time.LocalDate;
 
 /**
- * A dated shift occurrence. {@code issued} = numbers already handed out ({@code nextQueueNumber - 1});
- * {@code remaining} = capacity left (may go negative with overbooks, which is intentional).
+ * A dated shift occurrence.
+ *
+ * <p><b>{@code bookingMode} changes how the seats work — branch your UI on it:</b>
+ * <ul>
+ *   <li><b>NUMBER</b> — the server hands out a sequential نمرة. {@code booked} = numbers issued
+ *       ({@code nextQueueNumber - 1}). Numbers are <i>burnt</i>: a cancellation does not give the seat
+ *       back (the waitlist, fast-follow, is what re-fills it).</li>
+ *   <li><b>SLOTS</b> — the patient picks a time. {@code booked} = live bookings, so a cancellation
+ *       <i>does</i> free the slot and {@code remaining} goes back up. {@code nextQueueNumber} is
+ *       meaningless here — ignore it.</li>
+ * </ul>
+ * {@code remaining} may go negative in NUMBER mode via overbooking, which is intentional.
  */
 public record ShiftInstanceDtoEx(
     Long id,
@@ -17,7 +28,10 @@ public record ShiftInstanceDtoEx(
     String endTime,
     Integer capacity,
     ShiftStatus status,
+    BookingMode bookingMode,
     Integer nextQueueNumber,
-    Integer issued,
-    Integer remaining
+    Integer booked,
+    Integer remaining,
+    /** SLOTS only: minutes per appointment (window ÷ capacity). Null for NUMBER shifts. */
+    Integer slotMinutes
 ) {}

@@ -22,6 +22,13 @@ public class CreateBookingVM {
      */
     private Long parentBookingId;
 
+    /**
+     * FR-03 SLOTS shifts only: the 1-based appointment slot the patient chose
+     * (see {@code GET /shift-instances/{id}/slots}). REQUIRED for a slotted shift, and rejected for a
+     * number-based one. For NUMBER shifts the server assigns the نمرة itself — never send one.
+     */
+    private Integer slotIndex;
+
     /** Defaults to RECEPTIONIST. */
     private BookingSource source;
 
@@ -64,6 +71,14 @@ public class CreateBookingVM {
 
     public void setParentBookingId(Long parentBookingId) {
         this.parentBookingId = parentBookingId;
+    }
+
+    public Integer getSlotIndex() {
+        return slotIndex;
+    }
+
+    public void setSlotIndex(Integer slotIndex) {
+        this.slotIndex = slotIndex;
     }
 
     public BookingSource getSource() {

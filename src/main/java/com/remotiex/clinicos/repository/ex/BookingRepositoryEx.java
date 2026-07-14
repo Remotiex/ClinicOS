@@ -32,8 +32,32 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
     @Query("select coalesce(max(b.queuePosition), 0) from Booking b where b.shiftInstance.id = :shiftInstanceId")
     Integer maxQueuePosition(@Param("shiftInstanceId") Long shiftInstanceId);
 
+    // --- SLOTS mode (FR-03) ---
+
+    /** Live bookings per shift — for SLOTS, a cancellation frees the slot, so seats are COUNTED, not burnt. */
+    @Query(
+        "select b.shiftInstance.id as shiftInstanceId, count(b) as total from Booking b " +
+            "where b.shiftInstance.id in :shiftInstanceIds and b.state in :states " +
+            "group by b.shiftInstance.id"
+    )
+    List<ShiftBookingCount> countLiveByShiftInstanceIds(
+        @Param("shiftInstanceIds") Collection<Long> shiftInstanceIds,
+        @Param("states") Collection<BookingState> states
+    );
+
+    /** Who holds each slot right now (cancelled bookings have released theirs ⇒ queueNumber is null). */
+    @EntityGraph(attributePaths = "profile")
+    List<Booking> findByShiftInstance_IdAndQueueNumberIsNotNullAndStateIn(Long shiftInstanceId, Collection<BookingState> states);
+
+    interface ShiftBookingCount {
+        Long getShiftInstanceId();
+        long getTotal();
+    }
+
     /** Lowest position still waiting — a returning patient is inserted just before it (priority next). */
-    @Query("select min(b.queuePosition) from Booking b where b.shiftInstance.id = :shiftInstanceId and b.state = :state and b.isSkipped = false")
+    @Query(
+        "select min(b.queuePosition) from Booking b where b.shiftInstance.id = :shiftInstanceId and b.state = :state and b.isSkipped = false"
+    )
     Integer minQueuePositionInState(@Param("shiftInstanceId") Long shiftInstanceId, @Param("state") BookingState state);
 
     // --- Patient record: visit history + the no-show badge (FR-26, FR-40) ---
@@ -46,14 +70,16 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
 
     long countByClinic_IdAndProfile_Id(Long clinicId, Long profileId);
 
-    @Query("select max(b.shiftInstance.date) from Booking b where b.clinic.id = :clinicId and b.profile.id = :profileId and b.state = :state")
+    @Query(
+        "select max(b.shiftInstance.date) from Booking b where b.clinic.id = :clinicId and b.profile.id = :profileId and b.state = :state"
+    )
     LocalDate lastVisitDate(@Param("clinicId") Long clinicId, @Param("profileId") Long profileId, @Param("state") BookingState state);
 
     /** Grouped aggregates for a page of search results — avoids an N+1 per row. */
     @Query(
         "select b.profile.id as profileId, count(b) as total from Booking b " +
-        "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
-        "group by b.profile.id"
+            "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
+            "group by b.profile.id"
     )
     List<ProfileStateCount> countByProfileAndState(
         @Param("clinicId") Long clinicId,
@@ -63,15 +89,15 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
 
     @Query(
         "select b.profile.id as profileId, count(b) as total from Booking b " +
-        "where b.clinic.id = :clinicId and b.profile.id in :profileIds " +
-        "group by b.profile.id"
+            "where b.clinic.id = :clinicId and b.profile.id in :profileIds " +
+            "group by b.profile.id"
     )
     List<ProfileStateCount> countByProfile(@Param("clinicId") Long clinicId, @Param("profileIds") Collection<Long> profileIds);
 
     @Query(
         "select b.profile.id as profileId, max(b.shiftInstance.date) as lastVisit from Booking b " +
-        "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
-        "group by b.profile.id"
+            "where b.clinic.id = :clinicId and b.profile.id in :profileIds and b.state = :state " +
+            "group by b.profile.id"
     )
     List<ProfileLastVisit> lastVisitByProfile(
         @Param("clinicId") Long clinicId,

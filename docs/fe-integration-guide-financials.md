@@ -44,6 +44,25 @@ A visit's cost is a list of **lines**. The line for the visit type (كشف/اس�
 automatically when you book with a `visitTypeServiceId` — **the price is frozen at that moment**, so a
 later price-list change never rewrites an open bill (and you can quote the price at booking, FR-57).
 
+### ⚠️ Every chargeable thing must be its OWN line. This is not cosmetic.
+
+The clinic/doctor split is computed **per line**, from each line's `ServiceKind`. Different kinds split
+differently — most importantly, the **file-opening fee (فتح ملف) is 100% clinic** (it pays for admin),
+while a كشف might be 60% doctor.
+
+**So: never fold one charge into another's price.**
+
+| ✅ Do this | ❌ Never this |
+|---|---|
+| line 1: `KASHF` 400<br>line 2: `FILE_FEE` 50 | one `KASHF` line at 450 |
+| → doctor 240, clinic 210 | → doctor **270** — he just took 60% of the admin fee |
+
+That second row is a real money bug (FR-64: the file fee *"must never silently ride inside the كشف
+split"*). The server cannot detect it — from its side, a 450 KASHF line **is** a 450 كشف. **Only the FE
+can prevent it**, by adding the fee as a separate line from a `FILE_FEE` service in the price list.
+
+Same rule for a procedure added mid-visit: its own line, its own kind, its own split (FR-44).
+
 ### `GET /bookings/{bookingId}/bill` — the checkout screen
 ```jsonc
 {
@@ -91,13 +110,22 @@ Owner/Receptionist. **One call does three things atomically:** posts the ledger,
 ```
 You may pay **less than the total** — the rest stays as `balance`. Partial payments are normal.
 
-**What the server posted** (doctor on 60%):
+**What the server posted.** The split is computed **per line**, from the compensation agreement
+**effective on the visit date** (never today's — changing a percentage next month can't rewrite last
+month's settlement).
+
+Bill = كشف 400 + فتح ملف 50, paid 450, doctor on 60%:
 ```
-CLINIC_CASH      +400
-CLINIC_REVENUE   −160
+  كشف      400 × 60%  = 240 → doctor
+  فتح ملف   50 ×  0%  =   0 → doctor     (100% clinic — FR-64)
+
+CLINIC_CASH      +450
+CLINIC_REVENUE   −210
 DOCTOR_PAYABLE   −240      ← negative = the clinic owes the doctor
 ```
-The split comes from the compensation agreement **effective on the visit date** — never today's.
+A **partial payment** is spread across the lines pro-rata, so each kind keeps its own rate. Owners can
+override a rate per kind via the agreement's `paramsJson`:
+`{"doctor_pct": 60, "by_kind": {"procedure": 70, "file_fee": 50}}`.
 
 ### `PUT /payments/{paymentId}` — edit or **void** (FR-59)
 ```jsonc
@@ -203,6 +231,10 @@ clinic totals or another doctor's money.
 }
 ```
 
+**A doctor with no earnings yet returns `200`, not an error.** Before his first payment he has no ledger
+account, so you get a zeroed report — `net: 0`, `direction: "SETTLED"`, `byKind: []`, `entries: []`.
+Render "لا يوجد مستحقات"; **do not treat it as a failure**.
+
 **Render `direction` + `amountOwed`, never the raw sign.**
 - `CLINIC_OWES_DOCTOR` → "ليك عند العيادة ٢٬٥٠٠"
 - `DOCTOR_OWES_CLINIC` → "العيادة ليها عندك ٦٠٠"
@@ -269,7 +301,26 @@ gives `400 alreadyclosed` (this is what stops rent being accrued twice).
 
 ---
 
-## 8. Offline
+## 8. Timezone — render everything in **Africa/Cairo** ⚠️
+
+The server buckets money by the **clinic's** day (`Africa/Cairo`), but stores timestamps as **UTC
+instants**. If the FE renders those instants in device-local or UTC time, the UI will contradict the
+server:
+
+> A payment at **01:00 Cairo on 14 Jul** is stored as `2026-07-13T22:00Z`.
+> Rendered in UTC it reads **13 Jul** — but the server counts it in the **14 Jul** day-close.
+> The dispute pack would visibly disagree with the totals it's supposed to explain.
+
+**Rules:**
+- Format **every** `Instant` (`entries[].at`, `deliveredAt`, …) in **`Africa/Cairo`** — not UTC, not the
+  device's zone. A receptionist's phone set to another timezone must still see the clinic's day.
+- Compute **"today"** (for day-close, the shift calendar, default date pickers) in **`Africa/Cairo`**.
+- `LocalDate` fields (`date`, `from`, `to`, `effectiveFrom`, …) are plain `YYYY-MM-DD` **clinic-local
+  dates** — send and read them as-is, never via a UTC conversion.
+
+---
+
+## 9. Offline
 
 `POST /payments` and `POST /lines` take a **`clientId`** UUID you generate on the device. Replaying the
 same `clientId` returns the original record — a payment sent twice because the network flapped will
@@ -277,7 +328,7 @@ same `clientId` returns the original record — a payment sent twice because the
 
 ---
 
-## 9. Known limits in this phase (be honest in the UI)
+## 10. Known limits in this phase (be honest in the UI)
 
 - **No SMS/WhatsApp transport is wired yet.** The aggregator hasn't been picked. Receipts, receipt rows,
   message rows and metering are all created correctly and the message is **QUEUED** — but nothing

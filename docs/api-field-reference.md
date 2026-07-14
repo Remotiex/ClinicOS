@@ -95,6 +95,9 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `invalidprofile`, `invalidservice` | booking — id not in this clinic |
 | `invalidparent`, `parentprofilemismatch` | booking — استشارة parent (FR-04) |
 | `illegaltransition` | queue — illegal state change |
+| `slotrequired`, `slotnotsupported`, `invalidslot` | booking — SLOTS vs NUMBER mode mismatch |
+| `overbooknotsupportedforslots` | booking — a slot holds exactly one patient |
+| `notslotted`, `shiftnotslottable` | `/slots` on a NUMBER shift · capacity too high to slot the window |
 | `notcheckedin`, `notskipped` | queue — skip/return preconditions |
 | `visitclosed`, `alreadypaid` | bill lines |
 | `visitnotbillable`, `selfcollected` | payment |
@@ -102,7 +105,17 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `alreadyclosed` | day-close (a day closes once) |
 
 **Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
-waitlist); wrong role / not a member is **`403`**; unknown id is **`404`**.
+waitlist); a **slot just taken** is also **`409`** (re-fetch `/slots`); wrong role / not a member is
+**`403`**; unknown id is **`404`**.
+
+### ⚠️ Fields whose meaning depends on `bookingMode`
+| Field | NUMBER | SLOTS |
+|---|---|---|
+| `Booking.queueNumber` | the نمرة (sequential) | the **slot index** → render as a **time** |
+| | never null | **null once cancelled** (the slot is released) |
+| `ShiftInstance.booked` | **seats taken** — cancel/no-show **frees** one, so this can go **down** | **seats taken** — cancel **frees** the slot |
+| `ShiftInstance.nextQueueNumber` | next نمرة. **May exceed `capacity`** (numbers are never reused, so cancellations push it past the cap). **Never infer fullness from it** — ask `remaining`. | **meaningless — ignore** |
+| `ShiftInstance.slotMinutes` | `null` | minutes per appointment |
 
 ---
 
@@ -140,7 +153,16 @@ PatientRecordDtoEx   { profileId, fullName, birthYear, gender, accountId, phone,
                        state, queueNumber } ] }
 
 ShiftInstanceDtoEx   { id, templateId, doctorMemberId, doctorName, date, startTime, endTime,
-                       capacity, status, nextQueueNumber, issued, remaining }
+                       capacity, status,
+                       bookingMode,        // NUMBER | SLOTS  ← branch the UI on this
+                       nextQueueNumber,    // NUMBER only; meaningless for SLOTS.
+                                           //   a ticket number, NOT a seat count — may exceed capacity
+                       booked,             // ⚠️ RENAMED from "issued" (2026-07-14).
+                                           //   SEATS taken, not numbers issued — goes DOWN on cancel
+                       remaining,          // capacity - booked. THE ONLY "can I book?" field.
+                                           //   goes UP on cancel; negative possible via overbook
+                       slotMinutes }       // SLOTS only (window / capacity); null for NUMBER
+SlotDtoEx            { slotIndex, startTime, endTime, taken, bookingId, patientName }
 BookingDtoEx         { bookingId, shiftInstanceId, state, queueNumber, queuePosition, isSkipped,
                        isOverbook, source, cancellationReason, profileId, patientName, patientPhone,
                        visitTypeServiceId, visitTypeName, parentBookingId, clientId }

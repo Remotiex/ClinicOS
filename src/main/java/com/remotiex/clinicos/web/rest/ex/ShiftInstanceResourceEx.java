@@ -5,6 +5,7 @@ import com.remotiex.clinicos.service.ex.QueueServiceEx;
 import com.remotiex.clinicos.service.ex.ShiftInstanceServiceEx;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SlotDtoEx;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -61,6 +62,17 @@ public class ShiftInstanceResourceEx {
     @GetMapping("/{shiftInstanceId}")
     public ShiftInstanceDtoEx get(@PathVariable Long clinicId, @PathVariable Long shiftInstanceId) {
         return shiftInstanceService.getInstance(clinicId, shiftInstanceId);
+    }
+
+    /**
+     * FR-03: the appointment slots of a time-slotted shift, and which are free.
+     *
+     * <p>Only valid when the shift's {@code bookingMode} is {@code SLOTS} — a number-based shift has no
+     * slots and returns {@code 400 notslotted}.
+     */
+    @GetMapping("/{shiftInstanceId}/slots")
+    public List<SlotDtoEx> slots(@PathVariable Long clinicId, @PathVariable Long shiftInstanceId) {
+        return shiftInstanceService.slots(clinicId, shiftInstanceId);
     }
 
     /** The live queue screen: everyone in this shift, in serving order. */

@@ -3,8 +3,10 @@ package com.remotiex.clinicos.service.ex;
 import com.remotiex.clinicos.domain.Booking;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.enumeration.ActorKind;
+import com.remotiex.clinicos.domain.enumeration.BookingMode;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.search.BookingSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
@@ -12,6 +14,7 @@ import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.CancelBookingVM;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -57,7 +60,14 @@ public class QueueServiceEx {
         this.afterCommit = afterCommit;
     }
 
-    /** The queue screen: today's shift, in serving order (position, then number). */
+    /**
+     * The queue screen, in TRUE SERVING ORDER. Render it as returned — do not re-sort on the client.
+     *
+     * <p>Ordering is by state first (whoever is in the room, then whoever is waiting, then whoever has
+     * not arrived, then the closed rows), and only then by position/number. A single numeric sort cannot
+     * express this: a checked-in patient must outrank a not-yet-arrived one even when their number is
+     * higher — which is precisely what ARRIVAL_ORDER means.
+     */
     @Transactional(readOnly = true)
     public List<BookingDtoEx> getQueue(Long clinicId, Long shiftInstanceId) {
         tenant.requireMember(clinicId);
@@ -65,12 +75,59 @@ public class QueueServiceEx {
             .findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(shiftInstanceId)
             .stream()
             .filter(b -> b.getClinic() != null && clinicId.equals(b.getClinic().getId()))
+            .sorted(SERVING_ORDER)
             .map(OpsMapperEx::from)
             .toList();
     }
 
+    /** In the room → waiting (by position) → not yet arrived (by number) → pending → closed. */
+    private static final Comparator<Booking> SERVING_ORDER = Comparator.comparingInt(QueueServiceEx::stateRank)
+        .thenComparing(b -> b.getQueuePosition() == null ? Integer.MAX_VALUE : b.getQueuePosition())
+        .thenComparing(b -> b.getQueueNumber() == null ? Integer.MAX_VALUE : b.getQueueNumber());
+
+    private static int stateRank(Booking b) {
+        return switch (b.getState()) {
+            case IN_ROOM -> 0;
+            case CHECKED_IN -> 1;
+            case CONFIRMED -> 2;
+            case PENDING_PAYMENT, PENDING_APPROVAL -> 3;
+            default -> 4; // SERVED / DONE / NO_SHOW / CANCELLED_* / REJECTED / EXPIRED
+        };
+    }
+
+    /**
+     * Check-in — and this is where FR-12's queue policy actually bites.
+     *
+     * <ul>
+     *   <li><b>STRICT_NUMBER</b> — serve strictly by نمرة. Arriving early buys you nothing; the position
+     *       stays equal to the number.</li>
+     *   <li><b>ARRIVAL_ORDER</b> — serve by who actually turned up. The arriving patient is appended to
+     *       the back of the line, so the queue reflects check-in reality rather than booking order.
+     *       Number 12 arriving before number 3 is seen first.</li>
+     * </ul>
+     *
+     * The نمرة never changes either way — only the position does.
+     */
     public BookingDtoEx checkIn(Long clinicId, Long bookingId) {
-        return transition(clinicId, bookingId, BookingState.CHECKED_IN, "check-in", DESK);
+        ClinicMember actor = tenant.requireMember(clinicId, DESK);
+        Booking booking = load(clinicId, bookingId);
+        BookingState from = booking.getState();
+        BookingStateMachineEx.assertTransition(from, BookingState.CHECKED_IN);
+
+        booking.setState(BookingState.CHECKED_IN);
+        if (queuePolicyOf(booking) == QueuePolicy.ARRIVAL_ORDER) {
+            Integer max = bookingRepositoryEx.maxQueuePosition(booking.getShiftInstance().getId());
+            booking.setQueuePosition((max == null ? 0 : max) + 1);
+        }
+        bookingRepositoryEx.save(booking);
+        events.record(booking, from, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "check-in");
+        afterCommit.run(() -> bookingSearchRepository.index(booking));
+        return OpsMapperEx.from(booking);
+    }
+
+    private static QueuePolicy queuePolicyOf(Booking booking) {
+        QueuePolicy policy = booking.getClinic() != null ? booking.getClinic().getQueuePolicy() : null;
+        return policy != null ? policy : QueuePolicy.STRICT_NUMBER;
     }
 
     /** The doctor (or desk) calls the next patient in. */
@@ -99,8 +156,18 @@ public class QueueServiceEx {
         BookingState from = booking.getState();
         booking.setState(target);
         booking.setCancellationReason(vm.getReason());
+
+        // FR-24: a cancellation "frees the number". On a SLOTS shift that is literal — the 11:30 must be
+        // re-offerable. The slot lives in queueNumber, and unique(shift_instance_id, queue_number) would
+        // otherwise keep the cancelled row squatting on it forever, so we release it. The slot is
+        // preserved in the audit trail rather than on the dead booking.
+        String released = "";
+        if (BookingServiceEx.bookingModeOf(booking.getShiftInstance()) == BookingMode.SLOTS && booking.getQueueNumber() != null) {
+            released = " (released slot " + booking.getQueueNumber() + ")";
+            booking.setQueueNumber(null);
+        }
         bookingRepositoryEx.save(booking);
-        events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), vm.getReason());
+        events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), vm.getReason() + released);
         afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }

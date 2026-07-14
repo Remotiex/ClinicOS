@@ -56,4 +56,32 @@ public final class BookingStateMachineEx {
     public static Set<BookingState> liveStates() {
         return EnumSet.of(PENDING_PAYMENT, PENDING_APPROVAL, CONFIRMED, CHECKED_IN, IN_ROOM, SERVED);
     }
+
+    /**
+     * States in which a booking <b>consumes a seat</b> against the shift's capacity.
+     *
+     * <p>This is deliberately NOT {@link #liveStates()}. It adds {@code DONE}, because a patient who
+     * has been seen and paid still took one of the doctor's slots — if DONE freed a seat, capacity
+     * would silently regrow as the shift progressed and a 20-patient shift could serve 40.
+     *
+     * <p>Everything absent from this set <b>returns the seat to the shift</b>: the four cancel-ish
+     * terminals ({@code CANCELLED_PATIENT, CANCELLED_CLINIC, REJECTED, EXPIRED}) and {@code NO_SHOW}.
+     * That is exactly FR-42's list of events that free a number for the waitlist.
+     *
+     * <p>Note what is NOT returned: the <b>number</b>. Numbers come off a monotonic counter and are
+     * never reused, so the patient who cancelled نمرة 7 does not hand ٧ to the next caller — they get
+     * the next fresh number. Seats are counted; numbers are spent. See
+     * {@code ShiftInstanceRepositoryEx#claimQueueNumberWithinCapacity}.
+     */
+    public static Set<BookingState> seatConsumingStates() {
+        return EnumSet.of(PENDING_PAYMENT, PENDING_APPROVAL, CONFIRMED, CHECKED_IN, IN_ROOM, SERVED, DONE);
+    }
+
+    /** The same set as {@link #seatConsumingStates()}, as names — for binding into native queries. */
+    public static Set<String> seatConsumingStateNames() {
+        return seatConsumingStates()
+            .stream()
+            .map(Enum::name)
+            .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+    }
 }

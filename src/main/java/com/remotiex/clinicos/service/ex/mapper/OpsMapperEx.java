@@ -8,10 +8,12 @@ import com.remotiex.clinicos.domain.ServiceItem;
 import com.remotiex.clinicos.domain.ShiftInstance;
 import com.remotiex.clinicos.domain.ShiftTemplate;
 import com.remotiex.clinicos.domain.UserProfile;
+import com.remotiex.clinicos.domain.enumeration.BookingMode;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx.ProfileDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
+import com.remotiex.clinicos.service.ex.util.SlotUtilEx;
 import java.util.List;
 
 /**
@@ -36,13 +38,34 @@ public final class OpsMapperEx {
         );
     }
 
-    public static ShiftInstanceDtoEx from(ShiftInstance si) {
+    /**
+     * @param mode            from the shift's template (ad-hoc instances default to NUMBER).
+     * @param occupiedSeats   bookings in {@code BookingStateMachineEx.seatConsumingStates()}.
+     *
+     * <p>{@code booked} counts <b>seats</b> in BOTH modes — it is no longer {@code nextQueueNumber - 1}
+     * for NUMBER shifts. That old formula counted numbers <i>issued</i>, so it never went down when a
+     * patient cancelled and it disagreed with the capacity rule the booking endpoint actually enforces.
+     * Consequences the FE must expect: {@code booked} can now decrease (and {@code remaining} increase)
+     * without anything being deleted, and {@code nextQueueNumber} may exceed {@code capacity} on a shift
+     * that still has room. Only {@code remaining} answers "can I book?".
+     */
+    public static ShiftInstanceDtoEx from(ShiftInstance si, BookingMode mode, long occupiedSeats) {
         ClinicMember doc = si.getDoctorMember();
         UserProfile prof = doc != null ? doc.getUserProfile() : null;
         ShiftTemplate tpl = si.getTemplate();
         int next = si.getNextQueueNumber() != null ? si.getNextQueueNumber() : 1;
         int capacity = si.getCapacity() != null ? si.getCapacity() : 0;
-        int issued = next - 1;
+
+        int booked = (int) occupiedSeats;
+        Integer slotMinutes = null;
+        if (mode == BookingMode.SLOTS) {
+            try {
+                slotMinutes = SlotUtilEx.slotMinutes(si.getStartTime(), si.getEndTime(), si.getCapacity());
+            } catch (RuntimeException notSlottable) {
+                slotMinutes = null; // misconfigured shift; the slots endpoint reports why
+            }
+        }
+
         return new ShiftInstanceDtoEx(
             si.getId(),
             tpl != null ? tpl.getId() : null,
@@ -53,9 +76,11 @@ public final class OpsMapperEx {
             si.getEndTime(),
             si.getCapacity(),
             si.getStatus(),
+            mode,
             next,
-            issued,
-            capacity - issued
+            booked,
+            capacity - booked,
+            slotMinutes
         );
     }
 

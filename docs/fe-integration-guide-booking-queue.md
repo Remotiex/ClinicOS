@@ -25,7 +25,10 @@ It's idempotent; calling it repeatedly is free.
 - **`queueNumber`** — the patient's نمرة. Assigned **once**, **never changes**. It's what the patient is told.
 - **`queuePosition`** — the *serving order*. **Mutable.** Skip/return reorder this, not the number.
 
-**Sort the queue screen by `queuePosition`.** If you sort by `queueNumber`, skip/return will look broken.
+**Render the queue in the order the server returns it. Do NOT re-sort it client-side.**
+The serving order is *state-aware* — someone who has checked in outranks someone who hasn't arrived,
+even if their number is higher. A single numeric sort cannot express that (and it's exactly what
+`ARRIVAL_ORDER` means). `queuePosition` is the tiebreaker *within* the waiting group, not a global key.
 
 ### 1.3 The clinical flow never waits for money
 `IN_ROOM → SERVED` is triggered by **"next" alone**. `SERVED` means *"the patient left the room; the
@@ -145,16 +148,29 @@ This is a **thin record**, not an EMR. It exists to power three things:
 ### 3.2 Shift instances — the day & week calendars
 
 #### `GET /shift-instances?date=2026-07-15`  ·  `GET /shift-instances?from=2026-07-12&to=2026-07-18`
-Any active member. **Materializes** the dates on demand. No params → today.
+Any active member. **Materializes** the dates on demand. No params → today (the **clinic's** today).
+
+> ⚠️ **Compute "today" in `Africa/Cairo`, not the device's timezone.** At 01:00 Cairo a phone set to UTC
+> would compute "today" as *yesterday* and show the wrong shifts. Dates on the wire are plain
+> `YYYY-MM-DD` clinic-local dates — never derive them via a UTC conversion.
+
+> 🔴 **BREAKING (2026-07-14):** `issued` was **renamed to `booked`**, and `bookingMode` + `slotMinutes`
+> were added. Update your model.
+
 ```jsonc
 [{
   "id": 88, "templateId": 5,
   "doctorMemberId": 3, "doctorName": "Dr. Sara",
   "date": "2026-07-15", "startTime": "11:00", "endTime": "14:00",
   "capacity": 20, "status": "SCHEDULED",
-  "nextQueueNumber": 6,   // the number the NEXT booking will get
-  "issued": 5,            // numbers handed out so far
-  "remaining": 15         // capacity - issued  (can go NEGATIVE with overbooks — that's intentional)
+  "bookingMode": "NUMBER",   // ← NUMBER | SLOTS. BRANCH YOUR UI ON THIS. See §3.5
+  "nextQueueNumber": 6,      // NUMBER only — the نمرة the next booking gets. Ignore for SLOTS.
+                             //   a ticket number, NOT a seat count: it MAY EXCEED capacity.
+                             //   never test fullness with it — see the box below §3.4
+  "booked": 5,               // SEATS taken (was called "issued"). Goes DOWN when someone cancels.
+  "remaining": 15,           // capacity - booked. ← the ONLY field that answers "can I book?"
+                             //   goes UP on cancellation; can go NEGATIVE via overbook
+  "slotMinutes": null        // SLOTS only: minutes per appointment. Null for NUMBER.
 }]
 ```
 `status`: `SCHEDULED | OPEN | CLOSED | CANCELLED`. Booking into `CLOSED`/`CANCELLED` → `400 shiftnotopen`.
@@ -253,6 +269,88 @@ Render skipped patients distinctly (greyed / a "رجع" button) — they're stil
 
 ---
 
+### 3.5 Booking modes & queue policy — **two settings that change the whole desk UI**
+
+Two independent knobs. Read both before building the queue or booking screens.
+
+| Setting | Where | Values | What it changes |
+|---|---|---|---|
+| **`bookingMode`** | per **shift** (from its template) — on `ShiftInstanceDto` | `NUMBER` · `SLOTS` | *What the patient gets:* a **نمرة** or an **appointment time** |
+| **`queuePolicy`** | per **clinic** — on clinic settings | `STRICT_NUMBER` · `ARRIVAL_ORDER` | *Who gets seen first* once people arrive |
+
+---
+
+#### `bookingMode: NUMBER` — the نمرة (default)
+The server assigns the next sequential number. **Never send `slotIndex`** (→ `400 slotnotsupported`).
+Overbooking is allowed (`isOverbook: true`), which is why `remaining` can go negative.
+
+> 🔴 **CHANGED (2026-07-14) — the number is spent, but the seat is not.**
+> Previously a cancellation permanently burnt its seat: a cap-20 shift with one cancellation held 19
+> patients and could **never** take a 20th again. That was a bug — it is fixed.
+>
+> Now a cancellation or no-show **hands the seat back**. The cancelled patient's نمرة, however, is *not*
+> recycled — numbers come off a one-way counter, so nobody ever inherits ticket ٧ and the next caller
+> gets a fresh number. Two things follow, and both will bite a UI that assumes the old behaviour:
+>
+> 1. **`booked` can go DOWN and `remaining` can go UP** with nothing deleted. Don't treat them as
+>    monotonic, don't cache them across a cancellation, and don't recompute them client-side from a
+>    booking list — re-read the shift.
+> 2. **`nextQueueNumber` can be LARGER than `capacity`** on a shift that still has free seats. A cap-20
+>    shift with 3 cancellations legitimately issues نمرة ٢١، ٢٢، ٢٣. If you gate the Book button on
+>    `nextQueueNumber > capacity`, you will wrongly show "full" on a shift with room. **Gate on
+>    `remaining > 0`.** That is the only field that answers "can I book?".
+
+#### `bookingMode: SLOTS` — a fixed appointment time (FR-03)
+The patient **picks a time**. Slots are derived from the shift itself — **window ÷ capacity** — so
+"11:00–14:00, capacity 20" = twenty **9-minute** slots. There is no separate slot-duration setting; to
+change slot length, change the shift's capacity or hours.
+
+**`GET /shift-instances/{id}/slots`** — any active member. `400 notslotted` on a NUMBER shift.
+```jsonc
+// 200
+[
+  { "slotIndex": 1, "startTime": "11:00", "endTime": "11:09",
+    "taken": false, "bookingId": null, "patientName": null },
+  { "slotIndex": 2, "startTime": "11:09", "endTime": "11:18",
+    "taken": true,  "bookingId": 512,  "patientName": "منى حسن" }
+]
+```
+Then book with the chosen index:
+```jsonc
+POST /bookings  { "shiftInstanceId": 88, "profileId": 31, "slotIndex": 2, ... }
+```
+The chosen `slotIndex` comes back as the booking's **`queueNumber`** — same field, different meaning.
+Render it as the **time** (`slotMinutes` lets you compute it, or just re-read `/slots`).
+
+**Rules that differ from NUMBER mode:**
+- `slotIndex` is **required** (→ `400 slotrequired` if missing) and must be `1..capacity` (→ `400 invalidslot`).
+- **Overbooking is impossible** (→ `400 overbooknotsupportedforslots`) — a slot holds exactly one patient.
+- **Two receptionists racing for 11:09 → exactly one wins**; the loser gets **`409`**. Re-fetch `/slots`
+  and let them pick again. (Guaranteed by a DB unique index, not by hope.)
+- **Cancelling RELEASES the slot** (FR-24 "frees the number") — the time becomes `taken: false` and is
+  re-bookable. ⚠️ **The cancelled booking's `queueNumber` becomes `null`** — don't assume it's non-null on
+  a cancelled slot booking. (The released slot is preserved in the audit trail.)
+
+---
+
+#### `queuePolicy: STRICT_NUMBER` (default)
+Serve strictly by نمرة. Arriving early buys nothing — number 3 is seen before number 12 regardless of
+who walked in first.
+
+#### `queuePolicy: ARRIVAL_ORDER` (FR-12)
+Serve by **who actually turned up**. Check-in appends the patient to the back of the line, so number 12
+arriving before number 3 **is seen first**. The **نمرة never changes** — only the serving order does.
+
+> **This is why you must not re-sort the queue.** The server returns true serving order:
+> **in the room → waiting (by position) → not yet arrived (by number) → closed.**
+> Sorting client-side by `queuePosition` or `queueNumber` will silently break `ARRIVAL_ORDER`, because a
+> checked-in patient must outrank a not-yet-arrived one *whatever* their numbers are.
+
+**Nothing else changes:** skip/return, check-in/call/serve/done all behave identically under both
+policies. The policy only decides the position a patient gets **at check-in**.
+
+---
+
 ## 4. The desk flow (the ≤15s booking, FR-05)
 
 ```
@@ -322,6 +420,13 @@ Wrong role → `403`. Read the caller's role per clinic from `GET /api/ex/me` �
 | `400` | `duplicatebooking` | Confirm → retry with `allowDuplicate: true` |
 | `400` | `illegaltransition` | Bug in your button logic — re-read state from the queue |
 | `400` | `shiftnotopen` | Shift is CLOSED/CANCELLED |
+| `409` | *(slot taken)* | Someone just took that slot — re-fetch `/slots` and pick again |
+| `400` | `slotrequired` | SLOTS shift but no `slotIndex` sent |
+| `400` | `slotnotsupported` | NUMBER shift but a `slotIndex` was sent |
+| `400` | `invalidslot` | `slotIndex` outside `1..capacity` |
+| `400` | `overbooknotsupportedforslots` | Can't overbook a time-slotted shift |
+| `400` | `notslotted` | Asked for `/slots` on a NUMBER shift |
+| `400` | `shiftnotslottable` | Capacity too high to slot the window (owner must fix the shift) |
 | `400` | `invalidprofile` / `invalidservice` | The id isn't in this clinic |
 | `400` | `invalidparent` | `parentBookingId` isn't in this clinic |
 | `400` | `parentprofilemismatch` | The parent كشف belongs to a **different patient** |

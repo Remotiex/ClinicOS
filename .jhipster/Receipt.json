@@ -44,6 +44,7 @@
       "fieldType": "Instant"
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "Receipt",
   "pagination": "pagination",

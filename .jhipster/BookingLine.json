@@ -30,6 +30,7 @@
       "fieldValidateRules": ["unique"]
     }
   ],
+  "incrementalChangelog": false,
   "name": "BookingLine",
   "pagination": "pagination",
   "relationships": [

@@ -29,6 +29,7 @@
       "fieldValidateRules": ["unique"]
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "Payment",
   "pagination": "pagination",

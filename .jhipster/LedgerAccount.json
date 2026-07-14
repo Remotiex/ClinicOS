@@ -12,6 +12,7 @@
       "fieldValues": "CLINIC_CASH,CLINIC_REVENUE,DOCTOR_PAYABLE,PATIENT_CREDIT,RENT_INCOME"
     }
   ],
+  "incrementalChangelog": false,
   "name": "LedgerAccount",
   "relationships": [
     {

@@ -44,6 +44,7 @@
     ],
     "gitCompany": "",
     "iaCTools": ["bicep", "terraform"],
+    "incrementalChangelog": true,
     "jhiPrefix": "jhi",
     "jhipsterVersion": "9.1.0",
     "jwtSecretKey": "NDU1NmNmY2VmNzI4MjJkNTIyMGU0ZjU4YTE4NzZiZjg1ZmY5ZTA0NjA1ODgxMWM3YjE0ZTg1NzU2MmNjYWU3ZjczMjZlZmY1ZDFlNWUzNDBkM2I5ZDM4NjUxYWYzNDczNjU1OTBlNTZhMDY1NGY3MTQ4ZmQ4ZTk4YTE0YmNlN2I=",

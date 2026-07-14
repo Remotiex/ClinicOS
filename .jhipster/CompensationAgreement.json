@@ -32,6 +32,7 @@
       "fieldType": "LocalDate"
     }
   ],
+  "incrementalChangelog": false,
   "name": "CompensationAgreement",
   "relationships": [
     {

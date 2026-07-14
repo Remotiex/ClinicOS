@@ -28,6 +28,7 @@
       "fieldValidateRules": ["unique"]
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "LedgerTransaction",
   "pagination": "pagination",

@@ -51,6 +51,7 @@
       "fieldValidateRules": ["unique"]
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "Booking",
   "pagination": "pagination",

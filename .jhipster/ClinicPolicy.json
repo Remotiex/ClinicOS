@@ -23,6 +23,7 @@
       "fieldValidateRules": ["required"]
     }
   ],
+  "incrementalChangelog": false,
   "name": "ClinicPolicy",
   "relationships": [
     {

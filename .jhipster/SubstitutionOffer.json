@@ -21,6 +21,7 @@
       "fieldType": "Instant"
     }
   ],
+  "incrementalChangelog": false,
   "name": "SubstitutionOffer",
   "relationships": [
     {

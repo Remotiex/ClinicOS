@@ -47,6 +47,7 @@
       "fieldValidateRulesMin": "0"
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "ClinicMessage",
   "pagination": "pagination",

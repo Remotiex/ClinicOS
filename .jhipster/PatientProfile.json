@@ -37,6 +37,7 @@
       "fieldValidateRulesMaxlength": "40"
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "PatientProfile",
   "pagination": "pagination",

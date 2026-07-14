@@ -19,6 +19,7 @@
       "fieldValues": "ACTIVE,DEACTIVATED"
     }
   ],
+  "incrementalChangelog": false,
   "name": "ClinicMember",
   "relationships": [
     {

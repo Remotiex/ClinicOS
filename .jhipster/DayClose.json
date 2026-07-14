@@ -32,6 +32,7 @@
       "fieldValidateRulesMaxlength": "255"
     }
   ],
+  "incrementalChangelog": false,
   "name": "DayClose",
   "relationships": [
     {

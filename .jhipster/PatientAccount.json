@@ -24,6 +24,7 @@
       "fieldValidateRulesMaxlength": "255"
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "PatientAccount",
   "pagination": "pagination",

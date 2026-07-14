@@ -25,6 +25,7 @@
       "fieldValues": "OPEN,RESOLVED_ADJUSTED,DISMISSED"
     }
   ],
+  "incrementalChangelog": false,
   "name": "PaymentComplaint",
   "relationships": [
     {

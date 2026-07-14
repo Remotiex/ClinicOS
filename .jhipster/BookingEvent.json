@@ -39,6 +39,7 @@
       "fieldValidateRules": ["required"]
     }
   ],
+  "incrementalChangelog": false,
   "name": "BookingEvent",
   "pagination": "pagination",
   "relationships": [

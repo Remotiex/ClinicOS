@@ -22,6 +22,7 @@
       "fieldType": "Instant"
     }
   ],
+  "incrementalChangelog": false,
   "name": "WaitlistEntry",
   "pagination": "pagination",
   "relationships": [

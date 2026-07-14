@@ -17,6 +17,7 @@
       "fieldValidateRulesMaxlength": "255"
     }
   ],
+  "incrementalChangelog": false,
   "jpaMetamodelFiltering": true,
   "name": "LedgerEntry",
   "pagination": "pagination",

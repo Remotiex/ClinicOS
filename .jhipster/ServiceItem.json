@@ -42,6 +42,7 @@
       "fieldValidateRules": ["required"]
     }
   ],
+  "incrementalChangelog": false,
   "name": "ServiceItem",
   "relationships": [
     {

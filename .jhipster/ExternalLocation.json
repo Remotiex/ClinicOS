@@ -18,6 +18,7 @@
       "fieldValidateRulesMaxlength": "120"
     }
   ],
+  "incrementalChangelog": false,
   "name": "ExternalLocation",
   "relationships": [
     {

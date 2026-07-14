@@ -5,6 +5,7 @@ import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -66,6 +67,31 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
 
     interface KindTotal {
         TransactionKind getKind();
+        BigDecimal getTotal();
+    }
+
+    /**
+     * Owner dashboard (F1: FR-51) — per-doctor daily clinic share. CLINIC_REVENUE entries are negative
+     * when the clinic earns (same convention as everywhere else); negate the totals in Java, not JPQL.
+     */
+    @Query(
+        "select t.booking.shiftInstance.doctorMember.id as doctorMemberId, t.booking.shiftInstance.date as date, " +
+            "coalesce(sum(e.amount), 0) as total from LedgerEntry e join e.transaction t join e.account a " +
+            "where e.clinic.id = :clinicId and a.type = :type " +
+            "and t.booking is not null and t.booking.shiftInstance.date between :from and :to " +
+            "and t.booking.shiftInstance.doctorMember is not null " +
+            "group by t.booking.shiftInstance.doctorMember.id, t.booking.shiftInstance.date"
+    )
+    List<DoctorDayTotal> clinicShareByDoctorAndDate(
+        @Param("clinicId") Long clinicId,
+        @Param("type") LedgerAccountType type,
+        @Param("from") LocalDate from,
+        @Param("to") LocalDate to
+    );
+
+    interface DoctorDayTotal {
+        Long getDoctorMemberId();
+        LocalDate getDate();
         BigDecimal getTotal();
     }
 }

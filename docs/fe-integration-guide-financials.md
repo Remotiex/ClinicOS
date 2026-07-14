@@ -253,7 +253,59 @@ Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` and returns the refreshed set
 
 ---
 
-## 6. End of day (FR-20)
+## 6. Owner dashboard (F1: FR-22, FR-51)
+
+### `GET /clinics/{clinicId}/dashboard?from=2026-07-01&to=2026-07-14`
+**Owner only** — `403` for DOCTOR/RECEPTIONIST. This is the clinic P&L layer, strictly more sensitive
+than a single doctor's own settlement (§5); it's one call for the whole owner home screen.
+
+```jsonc
+{
+  "from": "2026-07-14", "to": "2026-07-14",
+  "clinicRevenue": 160.00,          // the clinic's OWN earned share for the period (−CLINIC_REVENUE movement)
+  "visits": 1, "noShows": 0,
+  "noShowRate": 0.0000,             // noShows / (visits + noShows), 0 if nothing happened yet
+  "byDoctor": [
+    { "doctorMemberId": 5, "doctorName": "Dr Ahmed",
+      "days": [                     // dense — one entry per day in [from, to], zero-filled
+        { "date": "2026-07-14", "visits": 1, "gross": 400.00, "clinicShare": 160.00 }
+      ] }
+  ],
+  "rentsDue": [                     // SHIFT_RENT doctors only — STANDING balance, NOT period-filtered
+    { "doctorMemberId": 8, "doctorName": "Dr Sara", "balance": 500.00 }  // + doctor owes clinic, − clinic owes doctor
+  ],
+  "collectionByMethod": [ { "method": "CASH", "total": 400.00 } ],
+  "dayCloseDiscrepancies": [ { "date": "2026-07-13", "expectedCash": 5500.00, "countedCash": 5400.00, "discrepancy": -100.00 } ],
+  "overrideCount": 0,               // OWNER_OVERRIDE transactions in the period — count only, no dollar total
+  "pendingComplaints": 3,           // OPEN complaints RIGHT NOW — not period-filtered, they need action today
+  "complaintsByReceptionist": [ { "userProfileId": 12, "fullName": "Mona", "complaintCount": 2 } ]
+}
+```
+
+**Read carefully — three different anchoring rules in one payload:**
+- Everything **visit-shaped** (`visits`, `noShows`, `byDoctor`, `collectionByMethod`,
+  `complaintsByReceptionist`) is bucketed by the **visit's shift date** — i.e. `[from, to]` are
+  clinic-local calendar days, same as `day-close`.
+- `clinicRevenue` and `overrideCount` are clinic-wide **ledger** totals for the period (same
+  Cairo-day-boundary rule as §8 below).
+- **`rentsDue` and `pendingComplaints` ignore `from`/`to` entirely.** They're "what's true right now,"
+  not period totals — a rent balance and an open complaint both need action regardless of when they
+  originated. Don't put a date-range empty-state on these two.
+
+**`byDoctor` is a daily trend, not a single total** — a doctor with literally zero activity all period
+is simply **absent** from the array (not a zero row), but a doctor who worked even one day gets a full
+zero-filled `days[]` across the whole range, so you can plot a line chart with no gaps.
+
+**`collectionByMethod` stands in for FR-51's "prepaid vs. desk cash."** Prepayment (the public booking
+link, FR-32–39) isn't built yet — see §10 — so this shows the CASH/INSTAPAY/WALLET/CARD_POS mix
+instead, which is the real, available "how is money coming in" answer today. When prepay ships, expect
+a `prepaid` figure to be added alongside this, not a reshape.
+
+`from > to` → `400 invalidrange`.
+
+---
+
+## 7. End of day (FR-20)
 
 ### `GET /day-close/preview?date=2026-07-13` — **S-07: see the discrepancy BEFORE closing**
 Owner/Receptionist. **Writes nothing** — no rent accrues, no shift closes, no row is created. Safe to
@@ -289,7 +341,7 @@ gives `400 alreadyclosed` (this is what stops rent being accrued twice).
 
 ---
 
-## 7. Roles
+## 8. Roles
 
 | | Owner | Receptionist | Doctor |
 |---|:--:|:--:|:--:|
@@ -298,10 +350,11 @@ gives `400 alreadyclosed` (this is what stops rent being accrued twice).
 | **Complaints (list/resolve)** | ✅ | **❌ never** | ❌ |
 | Settlement — own | ✅ | ❌ | ✅ |
 | Settlement — any doctor · payout | ✅ | ❌ | ❌ |
+| **Owner dashboard** | ✅ | ❌ | ❌ |
 
 ---
 
-## 8. Timezone — render everything in **Africa/Cairo** ⚠️
+## 9. Timezone — render everything in **Africa/Cairo** ⚠️
 
 The server buckets money by the **clinic's** day (`Africa/Cairo`), but stores timestamps as **UTC
 instants**. If the FE renders those instants in device-local or UTC time, the UI will contradict the
@@ -320,7 +373,7 @@ server:
 
 ---
 
-## 9. Offline
+## 10. Offline
 
 `POST /payments` and `POST /lines` take a **`clientId`** UUID you generate on the device. Replaying the
 same `clientId` returns the original record — a payment sent twice because the network flapped will
@@ -328,14 +381,15 @@ same `clientId` returns the original record — a payment sent twice because the
 
 ---
 
-## 10. Known limits in this phase (be honest in the UI)
+## 11. Known limits in this phase (be honest in the UI)
 
 - **No SMS/WhatsApp transport is wired yet.** The aggregator hasn't been picked. Receipts, receipt rows,
   message rows and metering are all created correctly and the message is **QUEUED** — but nothing
   physically leaves the building yet. When the aggregator lands it's a drop-in, and the queued messages
   can be replayed. **The invariant (receptionist cannot skip a receipt) is already enforced.**
 - **Prepayments / refunds / no-show forfeits** — the ledger kinds exist, the flows come with the public
-  booking link (fast-follow).
+  booking link (fast-follow). The owner dashboard's `collectionByMethod` (§6) is the pilot stand-in for
+  "prepaid vs. desk cash" until then.
 - **SALARY / HYBRID** compensation → `400 unsupportedcompmodel`. Pilot is PERCENTAGE + SHIFT_RENT.
 - **PDF export** of the settlement report / dispute pack isn't generated server-side — the JSON above
   has everything needed to render and share it from the client.

@@ -37,4 +37,8 @@ public interface ClinicMemberRepositoryEx extends JpaRepository<ClinicMember, Lo
     List<ClinicMember> findByClinic_IdAndRoleInOrderByIdAsc(Long clinicId, Collection<MemberRole> roles);
 
     boolean existsByIdAndClinic_IdAndRole(Long id, Long clinicId, MemberRole role);
+
+    /** Resolve a batch of member ids to display names — tenant-constrained so a bare id can't cross clinics. */
+    @EntityGraph(attributePaths = "userProfile")
+    List<ClinicMember> findByIdInAndClinic_Id(Collection<Long> ids, Long clinicId);
 }

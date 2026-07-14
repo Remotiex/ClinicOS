@@ -114,4 +114,30 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
         Long getProfileId();
         LocalDate getLastVisit();
     }
+
+    // --- Owner dashboard (F1: FR-22, FR-51) — bucketed by shiftInstance.date (already clinic-local) ---
+
+    /** Clinic-wide visit/no-show counts for the dashboard's headline no-show rate. */
+    long countByClinic_IdAndStateAndShiftInstance_DateBetween(Long clinicId, BookingState state, LocalDate from, LocalDate to);
+
+    /** Per-doctor daily visit counts (state=DONE) for the per-doctor trend series. */
+    @Query(
+        "select b.shiftInstance.doctorMember.id as doctorMemberId, b.shiftInstance.date as date, count(b) as total " +
+            "from Booking b " +
+            "where b.clinic.id = :clinicId and b.state = :state and b.shiftInstance.date between :from and :to " +
+            "and b.shiftInstance.doctorMember is not null " +
+            "group by b.shiftInstance.doctorMember.id, b.shiftInstance.date"
+    )
+    List<DoctorDayCount> visitsByDoctorAndDate(
+        @Param("clinicId") Long clinicId,
+        @Param("state") BookingState state,
+        @Param("from") LocalDate from,
+        @Param("to") LocalDate to
+    );
+
+    interface DoctorDayCount {
+        Long getDoctorMemberId();
+        LocalDate getDate();
+        long getTotal();
+    }
 }

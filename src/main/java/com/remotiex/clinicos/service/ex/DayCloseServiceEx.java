@@ -25,7 +25,6 @@ import com.remotiex.clinicos.web.rest.ex.vm.DayCloseVM;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -63,6 +62,7 @@ public class DayCloseServiceEx {
     private final LedgerPostingServiceEx ledger;
     private final CompensationAllocatorEx allocator;
     private final AuditLogRecorderEx audit;
+    private final ClinicClockEx clock;
     private final DayCloseSearchRepository dayCloseSearchRepository;
     private final AfterCommitExecutorEx afterCommit;
 
@@ -76,6 +76,7 @@ public class DayCloseServiceEx {
         LedgerPostingServiceEx ledger,
         CompensationAllocatorEx allocator,
         AuditLogRecorderEx audit,
+        ClinicClockEx clock,
         DayCloseSearchRepository dayCloseSearchRepository,
         AfterCommitExecutorEx afterCommit
     ) {
@@ -88,6 +89,7 @@ public class DayCloseServiceEx {
         this.ledger = ledger;
         this.allocator = allocator;
         this.audit = audit;
+        this.clock = clock;
         this.dayCloseSearchRepository = dayCloseSearchRepository;
         this.afterCommit = afterCommit;
     }
@@ -189,8 +191,9 @@ public class DayCloseServiceEx {
 
     /** The day's CLINIC_CASH movement, from the ledger. Used identically by preview and close. */
     private BigDecimal expectedCash(Long clinicId, LocalDate date) {
-        Instant from = date.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant to = date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        // Clinic-local day, NOT UTC — see ClinicClockEx. Cash taken at 01:00 Cairo belongs to THIS day.
+        Instant from = clock.startOfDay(date);
+        Instant to = clock.endOfDayExclusive(date);
         return entryRepositoryEx.movementOfTypeInPeriod(clinicId, LedgerAccountType.CLINIC_CASH, from, to);
     }
 

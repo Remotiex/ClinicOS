@@ -20,7 +20,6 @@ import com.remotiex.clinicos.web.rest.ex.vm.PayoutVM;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -50,6 +49,7 @@ public class SettlementServiceEx {
     private final LedgerAccountProvisionerEx accounts;
     private final LedgerPostingServiceEx ledger;
     private final AuditLogRecorderEx audit;
+    private final ClinicClockEx clock;
 
     public SettlementServiceEx(
         TenantContextEx tenant,
@@ -58,7 +58,8 @@ public class SettlementServiceEx {
         LedgerEntryRepositoryEx entryRepositoryEx,
         LedgerAccountProvisionerEx accounts,
         LedgerPostingServiceEx ledger,
-        AuditLogRecorderEx audit
+        AuditLogRecorderEx audit,
+        ClinicClockEx clock
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -67,6 +68,7 @@ public class SettlementServiceEx {
         this.accounts = accounts;
         this.ledger = ledger;
         this.audit = audit;
+        this.clock = clock;
     }
 
     /**
@@ -103,8 +105,10 @@ public class SettlementServiceEx {
         }
         LedgerAccount payable = maybePayable.orElseThrow();
 
-        Instant fromAt = from.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant toAt = to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        // Clinic-local period boundaries — in UTC, a payment at 01:00 Cairo on the 1st would fall
+        // into the PREVIOUS month's settlement.
+        Instant fromAt = clock.startOfDay(from);
+        Instant toAt = clock.endOfDayExclusive(to);
 
         List<SettlementEntryDtoEx> entries = entryRepositoryEx
             .entriesInPeriod(clinicId, payable.getId(), fromAt, toAt)
@@ -166,7 +170,7 @@ public class SettlementServiceEx {
         );
 
         audit.record(clinic, owner.getUserProfile(), "Settlement", doctorMemberId, "PAYOUT", null, "amount=" + vm.getAmount());
-        LocalDate today = LocalDate.now();
+        LocalDate today = clock.today();
         return report(clinicId, doctorMemberId, today.minusMonths(1), today);
     }
 

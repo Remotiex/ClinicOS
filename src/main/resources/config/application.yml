@@ -228,3 +228,12 @@ jhipster:
 # ===================================================================
 
 # application:
+
+# ===================================================================
+# ClinicOS application-specific properties
+# ===================================================================
+clinicos:
+  # The clinic wall-clock timezone. EVERY day boundary (day-close cash reconciliation, settlement
+  # periods, "today") is computed in this zone — see ClinicClockEx. Ledger instants stay UTC.
+  # Egypt-only pilot ⇒ one app-wide zone. Per-clinic timezones would replace this with a Clinic column.
+  timezone: Africa/Cairo

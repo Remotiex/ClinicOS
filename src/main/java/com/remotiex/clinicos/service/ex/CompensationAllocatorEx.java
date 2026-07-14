@@ -2,26 +2,48 @@ package com.remotiex.clinicos.service.ex;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.remotiex.clinicos.domain.BookingLine;
 import com.remotiex.clinicos.domain.CompensationAgreement;
+import com.remotiex.clinicos.domain.ServiceItem;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
+import com.remotiex.clinicos.domain.enumeration.ServiceKind;
 import com.remotiex.clinicos.repository.ex.CompensationAgreementRepositoryEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 
 /**
- * Splits a collected amount between clinic and doctor.
+ * Splits collected money between clinic and doctor.
+ *
+ * <p><b>Allocation is PER LINE, not on the lump total.</b> Each billed service carries its own split
+ * rule, so the money is divided line by line and the shares summed. Three spec rules make this
+ * mandatory — a single percentage applied to the whole payment violates all of them:
+ * <ul>
+ *   <li><b>FR-18</b> — the percentage may differ <i>per visit type</i>: {@code {"by_kind":{"procedure":70}}}.</li>
+ *   <li><b>FR-64</b> — the first-visit fee (فتح ملف) has its own rule and
+ *       <i>"must never silently ride inside the كشف split"</i>. It pays for admin, so it defaults to
+ *       <b>100% clinic</b> unless {@code by_kind} explicitly says otherwise.</li>
+ *   <li><b>FR-44</b> — mid-visit additions "split per their own compensation rule".</li>
+ * </ul>
  *
  * <p><b>Allocation happens at posting time, from the agreement effective on the VISIT DATE</b> — never
- * today's agreement. Changing an agreement later must never rewrite history.
+ * today's. Changing an agreement later must never rewrite history.
  *
- * <p>Pilot supports PERCENTAGE and SHIFT_RENT. SALARY/HYBRID are schema-ready but not billable yet, so
- * they fail loudly rather than silently mis-splitting someone's money.
+ * <p>Pilot supports PERCENTAGE and SHIFT_RENT. SALARY/HYBRID are schema-ready but not billable, so they
+ * fail loudly rather than silently mis-splitting someone's money.
  */
 @Service
 public class CompensationAllocatorEx {
+
+    /** FR-64: the file-opening fee pays for admin, so by default none of it is the doctor's. */
+    private static final BigDecimal FILE_FEE_DEFAULT_DOCTOR_PCT = BigDecimal.ZERO;
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+    private static final int MONEY_SCALE = 2;
 
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
     private final ObjectMapper objectMapper;
@@ -31,20 +53,22 @@ public class CompensationAllocatorEx {
         this.objectMapper = objectMapper;
     }
 
-    /** How one collected amount divides. {@code clinicShare + doctorShare == amount}, always. */
+    /** How one collected amount divides. {@code clinicShare + doctorShare == amount}, exactly, always. */
     public record Split(BigDecimal clinicShare, BigDecimal doctorShare, CompModel model, CompensationAgreement agreement) {}
 
     /**
-     * @param visitDate the date the visit happened — this is what selects the agreement.
+     * @param amount the money actually being posted — may be a PARTIAL payment or a balance-due
+     *               remainder, so it is spread across the lines pro-rata by their net value.
+     * @param lines  the visit's billed lines. Empty ⇒ falls back to the base percentage on the whole
+     *               amount (nothing to allocate against).
      */
-    public Split split(Long clinicId, Long doctorMemberId, LocalDate visitDate, BigDecimal amount) {
+    public Split split(Long clinicId, Long doctorMemberId, LocalDate visitDate, BigDecimal amount, List<BookingLine> lines) {
         CompensationAgreement agreement = effectiveOn(clinicId, doctorMemberId, visitDate);
 
         BigDecimal doctorShare = switch (agreement.getModel()) {
-            // Doctor takes a percentage; the clinic keeps the rest.
-            case PERCENTAGE -> percentageOf(amount, doctorPct(agreement));
-            // Renting doctor: the visit money is 100% his. The clinic earns rent separately
-            // (SHIFT_RENT_ACCRUAL), which is what makes the settlement bidirectional (FR-53).
+            case PERCENTAGE -> doctorShareByLine(agreement, amount, lines);
+            // Renting doctor: the visit money is 100% his, whatever the service. The clinic earns
+            // rent separately (SHIFT_RENT_ACCRUAL) — that is what makes settlement bidirectional (FR-53).
             case SHIFT_RENT -> amount;
             case SALARY, HYBRID -> throw new BadRequestAlertException(
                 "Compensation model " + agreement.getModel() + " is not billable yet (pilot ships PERCENTAGE + SHIFT_RENT)",
@@ -53,8 +77,70 @@ public class CompensationAllocatorEx {
             );
         };
 
+        // The clinic absorbs any rounding drift, so the two shares ALWAYS sum to the posted amount
+        // exactly — the ledger's sum-to-zero invariant depends on it.
         BigDecimal clinicShare = amount.subtract(doctorShare);
         return new Split(clinicShare, doctorShare, agreement.getModel(), agreement);
+    }
+
+    /**
+     * Spread {@code amount} across the lines pro-rata by net value, applying each line's own percentage.
+     *
+     * <p>Worked example — كشف 400 (doctor 60%) + فتح ملف 50 (file fee), paid 450:
+     * <pre>
+     *   كشف     : 400 × 60% = 240   → doctor
+     *   فتح ملف :  50 ×  0% =   0   → doctor   (100% clinic, FR-64)
+     *   ------------------------------------
+     *   doctor 240 · clinic 210
+     * </pre>
+     * The old lump-sum code gave the doctor 60% of 450 = <b>270</b>, i.e. 60% of the file fee — exactly
+     * what FR-64 forbids.
+     */
+    private BigDecimal doctorShareByLine(CompensationAgreement agreement, BigDecimal amount, List<BookingLine> lines) {
+        BigDecimal basePct = doctorPct(agreement);
+        BigDecimal totalNet =
+            lines == null ? BigDecimal.ZERO : lines.stream().map(CompensationAllocatorEx::net).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Nothing to allocate against (no lines, or a fully-discounted bill): fall back to the base rate.
+        if (lines == null || lines.isEmpty() || totalNet.compareTo(BigDecimal.ZERO) == 0) {
+            return pctOf(amount, basePct);
+        }
+
+        BigDecimal doctorShare = BigDecimal.ZERO;
+        for (BookingLine line : lines) {
+            BigDecimal lineNet = net(line);
+            if (lineNet.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+            // This line's slice of the money actually paid (handles partial payments).
+            BigDecimal lineAmount = amount.multiply(lineNet).divide(totalNet, MONEY_SCALE, RoundingMode.HALF_UP);
+            doctorShare = doctorShare.add(pctOf(lineAmount, doctorPctFor(agreement, kindOf(line))));
+        }
+        return doctorShare;
+    }
+
+    /**
+     * The doctor's percentage for one service kind:
+     * <ol>
+     *   <li>an explicit {@code by_kind} entry wins (FR-18, e.g. {@code {"procedure": 70}});</li>
+     *   <li>otherwise FILE_FEE is <b>0%</b> — it must never ride inside the كشف split (FR-64);</li>
+     *   <li>otherwise the base {@code doctor_pct}.</li>
+     * </ol>
+     */
+    BigDecimal doctorPctFor(CompensationAgreement agreement, ServiceKind kind) {
+        JsonNode byKind = parse(agreement).get("by_kind");
+        if (kind != null && byKind != null && byKind.isObject()) {
+            // Tolerate "procedure" / "PROCEDURE" / "file_fee" — humans write these by hand.
+            String key = kind.name().toLowerCase(Locale.ROOT);
+            JsonNode override = byKind.has(key) ? byKind.get(key) : byKind.get(kind.name());
+            if (override != null && override.isNumber()) {
+                return override.decimalValue();
+            }
+        }
+        if (kind == ServiceKind.FILE_FEE) {
+            return FILE_FEE_DEFAULT_DOCTOR_PCT;
+        }
+        return doctorPct(agreement);
     }
 
     /** The agreement in force on the visit date: effectiveFrom <= date <= effectiveTo (open-ended ok). */
@@ -74,10 +160,9 @@ public class CompensationAllocatorEx {
             );
     }
 
-    /** {@code {"doctor_pct": 60}} — percent of the collected amount that goes to the doctor. */
+    /** {@code {"doctor_pct": 60}} — the doctor's default share, before any by_kind override. */
     private BigDecimal doctorPct(CompensationAgreement agreement) {
-        JsonNode params = parse(agreement);
-        JsonNode pct = params.get("doctor_pct");
+        JsonNode pct = parse(agreement).get("doctor_pct");
         if (pct == null || !pct.isNumber()) {
             throw new BadRequestAlertException("PERCENTAGE agreement is missing doctor_pct", "compensation", "badparams");
         }
@@ -86,8 +171,7 @@ public class CompensationAllocatorEx {
 
     /** {@code {"rent_per_shift": 500}} — what the doctor owes the clinic per shift. */
     public BigDecimal rentPerShift(CompensationAgreement agreement) {
-        JsonNode params = parse(agreement);
-        JsonNode rent = params.get("rent_per_shift");
+        JsonNode rent = parse(agreement).get("rent_per_shift");
         if (rent == null || !rent.isNumber()) {
             throw new BadRequestAlertException("SHIFT_RENT agreement is missing rent_per_shift", "compensation", "badparams");
         }
@@ -102,7 +186,19 @@ public class CompensationAllocatorEx {
         }
     }
 
-    private static BigDecimal percentageOf(BigDecimal amount, BigDecimal pct) {
-        return amount.multiply(pct).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    private static ServiceKind kindOf(BookingLine line) {
+        ServiceItem service = line.getServiceItem();
+        return service != null ? service.getKind() : null;
+    }
+
+    /** What the patient actually pays for this line: price − discount. */
+    private static BigDecimal net(BookingLine line) {
+        BigDecimal price = line.getPriceAtTime() != null ? line.getPriceAtTime() : BigDecimal.ZERO;
+        BigDecimal discount = line.getDiscount() != null ? line.getDiscount() : BigDecimal.ZERO;
+        return price.subtract(discount);
+    }
+
+    private static BigDecimal pctOf(BigDecimal amount, BigDecimal pct) {
+        return amount.multiply(pct).divide(HUNDRED, MONEY_SCALE, RoundingMode.HALF_UP);
     }
 }

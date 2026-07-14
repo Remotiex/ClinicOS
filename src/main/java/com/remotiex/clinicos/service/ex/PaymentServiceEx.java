@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.Booking;
+import com.remotiex.clinicos.domain.BookingLine;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.LedgerAccount;
@@ -14,6 +15,7 @@ import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
+import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
@@ -54,6 +56,7 @@ public class PaymentServiceEx {
 
     private final TenantContextEx tenant;
     private final BookingRepositoryEx bookingRepositoryEx;
+    private final BookingLineRepositoryEx bookingLineRepositoryEx;
     private final PaymentRepositoryEx paymentRepositoryEx;
     private final ReceiptRepositoryEx receiptRepositoryEx;
     private final LedgerPostingServiceEx ledger;
@@ -67,6 +70,7 @@ public class PaymentServiceEx {
     public PaymentServiceEx(
         TenantContextEx tenant,
         BookingRepositoryEx bookingRepositoryEx,
+        BookingLineRepositoryEx bookingLineRepositoryEx,
         PaymentRepositoryEx paymentRepositoryEx,
         ReceiptRepositoryEx receiptRepositoryEx,
         LedgerPostingServiceEx ledger,
@@ -79,6 +83,7 @@ public class PaymentServiceEx {
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
+        this.bookingLineRepositoryEx = bookingLineRepositoryEx;
         this.paymentRepositoryEx = paymentRepositoryEx;
         this.receiptRepositoryEx = receiptRepositoryEx;
         this.ledger = ledger;
@@ -250,12 +255,17 @@ public class PaymentServiceEx {
         return accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_CASH);
     }
 
-    /** The split for this visit, from the agreement effective on the visit date. */
+    /**
+     * The split for this visit, from the agreement effective on the VISIT DATE, allocated PER LINE.
+     *
+     * <p>The lines matter: a كشف and a فتح ملف on the same bill do NOT share one percentage (FR-18/64).
+     */
     Split splitFor(Long clinicId, Booking booking, BigDecimal amount) {
         ShiftInstance shift = booking.getShiftInstance();
         ClinicMember doctor = shift.getDoctorMember();
         LocalDate visitDate = shift.getDate();
-        return allocator.split(clinicId, doctor.getId(), visitDate, amount);
+        List<BookingLine> lines = bookingLineRepositoryEx.findByBooking_IdOrderByIdAsc(booking.getId());
+        return allocator.split(clinicId, doctor.getId(), visitDate, amount, lines);
     }
 
     /**

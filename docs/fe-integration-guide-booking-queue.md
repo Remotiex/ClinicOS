@@ -126,6 +126,24 @@ call** — no per-row fetch.
 > ⇒ the file-opening fee (فتح ملف) applies (FR-64). Prior no-shows/cancellations do **not** count as a
 > completed visit. Use this to prompt the receptionist.
 
+#### `GET /patients/list?page=0&size=20&sort=fullName,asc` — **browse all patients, paginated**
+Any active member. Clinic-scoped. For a plain "all patients" screen with **no query typed yet** —
+`search` requires a `q` and caps at 25 rows; this pages through everyone. Same row shape as `search`
+(reuse the row component), wrapped in a standard Spring Data page. Default sort `fullName` asc, default
+page size 20.
+```jsonc
+// 200
+{
+  "content": [
+    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
+      "accountId": 12, "phone": "201001234567", "isBlocked": false,
+      "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30" }
+  ],
+  "totalElements": 47, "totalPages": 3, "number": 0, "size": 20, "numberOfElements": 20,
+  "first": true, "last": false
+}
+```
+
 #### `GET /patients/profiles/{profileId}` — **the patient record** (FR-40)
 Any active member. Identity + **visit history** + counts, **per profile** (not per phone).
 ```jsonc
@@ -457,6 +475,10 @@ curl -s -H "Authorization: Bearer $T" \
   "localhost:8889/api/ex/clinics/$C/patients/search?q=%D9%8A%D9%88%D8%B3%D9%81" | jq
 curl -s -H "Authorization: Bearer $T" \
   "localhost:8889/api/ex/clinics/$C/patients/profiles/$P" | jq
+
+# 2c. browse all patients, paginated (no query typed yet)
+curl -s -H "Authorization: Bearer $T" \
+  "localhost:8889/api/ex/clinics/$C/patients/list?page=0&size=20" | jq
 
 curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"phone":"01001234567","fullName":"يوسف حسن","birthYear":2019}' \

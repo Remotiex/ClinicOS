@@ -29,7 +29,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,6 +89,18 @@ public class PatientServiceEx {
         }
         int size = Math.min(limit != null && limit > 0 ? limit : MAX_SEARCH_RESULTS, MAX_SEARCH_RESULTS);
         List<PatientProfile> profiles = patientProfileRepositoryEx.searchInClinic(clinicId, q.trim(), PageRequest.of(0, size));
+        return toSearchRows(clinicId, profiles);
+    }
+
+    /** Browse every patient in the clinic, paginated — for a list screen with no query typed yet. */
+    @Transactional(readOnly = true)
+    public Page<PatientSearchRowDtoEx> list(Long clinicId, Pageable pageable) {
+        tenant.requireMember(clinicId);
+        Page<PatientProfile> page = patientProfileRepositoryEx.findByClinic_Id(clinicId, pageable);
+        return new PageImpl<>(toSearchRows(clinicId, page.getContent()), pageable, page.getTotalElements());
+    }
+
+    private List<PatientSearchRowDtoEx> toSearchRows(Long clinicId, List<PatientProfile> profiles) {
         if (profiles.isEmpty()) {
             return List.of();
         }

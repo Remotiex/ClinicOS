@@ -7,6 +7,10 @@ import com.remotiex.clinicos.service.ex.dto.PatientSearchRowDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.CreatePatientVM;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +35,10 @@ public class PatientResourceEx {
     /** Desk step 1. {@code 404} = no such patient in this clinic ⇒ show quick-create. */
     @GetMapping
     public ResponseEntity<PatientDtoEx> lookup(@PathVariable Long clinicId, @RequestParam String phone) {
-        return patientService.lookupByPhone(clinicId, phone).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        return patientService
+            .lookupByPhone(clinicId, phone)
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /** Quick-create a profile; the account (phone) is found-or-created. Returns the whole family. */
@@ -51,6 +58,18 @@ public class PatientResourceEx {
         @RequestParam(required = false) Integer limit
     ) {
         return patientService.search(clinicId, q, limit);
+    }
+
+    /**
+     * S-05 "browse all" — every patient in the clinic, paginated, no query typed yet. Same row shape
+     * as {@code /search} so the FE can reuse one list-row component for both.
+     */
+    @GetMapping("/list")
+    public Page<PatientSearchRowDtoEx> list(
+        @PathVariable Long clinicId,
+        @ParameterObject @PageableDefault(sort = "fullName") Pageable pageable
+    ) {
+        return patientService.list(clinicId, pageable);
     }
 
     /** The patient record (FR-40): identity + visit history + no-show counts, per PROFILE. */

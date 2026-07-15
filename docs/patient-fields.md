@@ -62,8 +62,34 @@ show up next to the digital record, not a system-generated ID.
 | DTO | Returned by | Has `fileNumber`? |
 |---|---|---|
 | `PatientDtoEx` (→ `ProfileDtoEx[]`) | `GET /patients?phone=`, `POST /patients` | ✅ |
-| `PatientSearchRowDtoEx` | `GET /patients/search?q=` | ✅ |
+| `PatientSearchRowDtoEx` | `GET /patients/search?q=`, `GET /patients/list` | ✅ |
 | `PatientRecordDtoEx` | `GET /patients/profiles/{profileId}` | ✅ |
+
+### `GET /patients/list` — paginated browse (added 2026-07-15)
+
+There was no way to page through **every** patient in a clinic — `search` requires a query and caps out
+at 25 rows, and `lookup` needs an exact phone. `list` is for a plain "all patients" screen (e.g. an
+alphabetical browse with no query typed yet). Any active clinic member.
+
+```
+GET /api/ex/clinics/{clinicId}/patients/list?page=0&size=20&sort=fullName,asc
+```
+
+Standard Spring Data pagination — `page` / `size` / `sort` query params, default sort `fullName` asc,
+default `size=20`. Returns a `Page<PatientSearchRowDtoEx>` (embedded JSON, not `Link` headers):
+
+```jsonc
+{
+  "content": [ { "profileId": 31, "fullName": "يوسف حسن", "fileNumber": "1205", /* …same shape as
+                 PatientSearchRowDtoEx… */ } ],
+  "totalElements": 3, "totalPages": 1, "number": 0, "size": 20, "numberOfElements": 3,
+  "first": true, "last": true
+}
+```
+
+Each row carries the same no-show badge / completed-visit counts as `search` — same row component can
+render both screens. Tenant-checked and rejects like every other endpoint here: `401` unauthenticated,
+`403` not a member of `{clinicId}`.
 
 All three are clinic-scoped and require an ACTIVE `ClinicMember` (any role) for the target clinic — see
 `clinic-multitenancy`. None of them expose fields beyond what's listed above and in

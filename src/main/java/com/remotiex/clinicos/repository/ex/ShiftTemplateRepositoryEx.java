@@ -17,4 +17,6 @@ public interface ShiftTemplateRepositoryEx extends JpaRepository<ShiftTemplate, 
     List<ShiftTemplate> findByClinic_IdAndDoctorMember_IdOrderByWeekdayAscStartTimeAsc(Long clinicId, Long doctorMemberId);
 
     Optional<ShiftTemplate> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
+    boolean existsByClinic_Id(Long clinicId);
 }

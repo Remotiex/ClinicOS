@@ -16,4 +16,9 @@ public interface CompensationAgreementRepositoryEx extends JpaRepository<Compens
 
     /** The currently-open agreement (no end date) for a doctor, if any. */
     Optional<CompensationAgreement> findOneByClinic_IdAndDoctorMember_IdAndEffectiveToIsNull(Long clinicId, Long doctorMemberId);
+
+    /** Every doctor's currently-open agreement in a clinic — the "live" comp state to copy/report on. */
+    List<CompensationAgreement> findByClinic_IdAndEffectiveToIsNull(Long clinicId);
+
+    boolean existsByClinic_Id(Long clinicId);
 }

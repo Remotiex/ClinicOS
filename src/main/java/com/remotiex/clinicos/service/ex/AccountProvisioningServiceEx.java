@@ -11,9 +11,11 @@ import com.remotiex.clinicos.security.AuthoritiesConstants;
 import com.remotiex.clinicos.service.ex.util.PhoneUtilEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import tech.jhipster.security.RandomUtil;
 
 /**
  * Creates a login-capable account: a JHipster {@link User} (login = canonical phone, temp password,
@@ -79,4 +81,26 @@ public class AccountProvisioningServiceEx {
         afterCommit.run(() -> userProfileSearchRepository.index(profile));
         return profile;
     }
+
+    /**
+     * A person can hold roles at many clinics under one account (FR-55). When onboarding a phone
+     * number that already has an account (e.g. a doctor who already works at another clinic the
+     * caller manages), attach that existing profile instead of rejecting the phone as a duplicate.
+     *
+     * @return the resolved {@link UserProfile} plus a generated temp password when a new account was
+     *     created ({@code tempPassword} is {@code null} when an existing account was attached — it
+     *     already has one).
+     */
+    public ProvisionOrAttachResult provisionOrAttach(String fullName, String rawPhone) {
+        String login = PhoneUtilEx.normalizeEgyptianMobile(rawPhone);
+        Optional<UserProfile> existing = userProfileRepositoryEx.findOneByPhone(login);
+        if (existing.isPresent()) {
+            return new ProvisionOrAttachResult(existing.get(), null, false);
+        }
+        String tempPassword = RandomUtil.generatePassword();
+        UserProfile profile = provision(fullName, login, tempPassword);
+        return new ProvisionOrAttachResult(profile, tempPassword, true);
+    }
+
+    public record ProvisionOrAttachResult(UserProfile profile, String tempPassword, boolean created) {}
 }

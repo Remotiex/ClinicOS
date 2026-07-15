@@ -17,4 +17,6 @@ public interface ServiceItemRepositoryEx extends JpaRepository<ServiceItem, Long
     List<ServiceItem> findByClinic_IdAndDoctorMember_IdOrderByIdAsc(Long clinicId, Long doctorMemberId);
 
     Optional<ServiceItem> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
+    boolean existsByClinic_Id(Long clinicId);
 }

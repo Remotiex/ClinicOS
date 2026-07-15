@@ -256,8 +256,67 @@ Staff then sign in with **their phone + the temp password** via `POST /api/ex/au
 | GET | `/shifts?doctorMemberId=` | member | — |
 | PUT | `/shifts/{shiftId}` | owner | same body |
 
+### Copy clinic (branch templating)
+| Method | Path | Role | Body |
+|---|---|---|---|
+| POST | `/{targetClinicId}/copy-from/{sourceClinicId}` | owner of **both** clinics | `{ sections?: ["DETAILS","POLICY","STAFF","SERVICES","SHIFTS","COMPENSATION"] }` (omit/empty = all) |
+
+Seeds a freshly created **empty** clinic from another clinic the same owner already runs — e.g. a
+second branch that should start with the same price list, shifts, and staff instead of manual re-entry.
+**Not a merge:** every requested section returns `409` if the target clinic already has data there, so
+a retried/duplicate request can't double-insert rows — always copy into a brand-new clinic. Sections
+are processed in a fixed order **server-side** (STAFF, then SERVICES/SHIFTS/COMPENSATION) no matter
+what order is sent, because those three key off the doctor's membership **at the target clinic**.
+
+- **DETAILS** copies only `specialty / confirmationMode / queuePolicy / firstVisitFeeScope /
+  pendingTtlMinutes / noShowAutoHours` — **never** `name / address / phone / whatsappNumber`, which
+  are location-specific and already entered when the target clinic was created.
+- **STAFF** — for each **ACTIVE** doctor/receptionist at the source clinic: if their phone has no
+  account yet, creates one and returns a generated `tempPassword` (`status: "CREATED"`) — show it to
+  the owner **once**, it can't be retrieved again afterwards. If the phone already has an account
+  (e.g. a doctor who already works at the owner's other clinic), attaches that existing account as a
+  member of the target clinic instead (`status: "ATTACHED_EXISTING_USER"`, `tempPassword: null`).
+  OWNER is never copied — the target clinic already has one from its own creation.
+- **SERVICES / SHIFTS / COMPENSATION** are doctor-scoped: a row is counted in `skipped` if its doctor
+  wasn't part of the copied STAFF (STAFF section unchecked, or that source member wasn't ACTIVE).
+  **COMPENSATION copies only each doctor's currently-open agreement**, not the full history, with
+  `effectiveFrom` reset to today — old closed date ranges belong to the source clinic's timeline, not
+  the new one's.
+
+**Request**
+```jsonc
+{ "sections": ["DETAILS", "POLICY", "STAFF", "SERVICES", "SHIFTS", "COMPENSATION"] }
+```
+
+**Response — `200`** (a section not requested comes back `null`)
+```jsonc
+{
+  "details": { "copied": true },
+  "policy": { "copied": true },
+  "staff": [
+    { "sourceMemberId": 12, "newMemberId": 45, "fullName": "Dr. Omar Khaled", "phone": "201001234567",
+      "status": "CREATED", "tempPassword": "aB3xQ9zK" },
+    { "sourceMemberId": 13, "newMemberId": 46, "fullName": "Mona Adel", "phone": "201009876543",
+      "status": "ATTACHED_EXISTING_USER", "tempPassword": null }
+  ],
+  "services": { "copied": 5, "skipped": 1 },
+  "shifts": { "copied": 12, "skipped": 2 },
+  "compensation": { "copied": 3, "skipped": 0 }
+}
+```
+
+**Errors**
+| Status | Meaning |
+|---|---|
+| `400 samesource` | `targetClinicId` equals `sourceClinicId` |
+| `403` | caller isn't OWNER of the source clinic, the target clinic, or both |
+| `404` | either clinic id doesn't exist — or, for POLICY, the source clinic has no active policy |
+| `409` | the target clinic already has data in a requested section — copy into an empty clinic |
+
 **Typical concierge flow:** signup → `PUT /settings` (+ `/policy`) → `POST /staff` (doctors) →
-`POST /services` → `POST /doctors/{id}/compensation` → `POST /shifts`.
+`POST /services` → `POST /doctors/{id}/compensation` → `POST /shifts`. For a second branch under the
+same owner: `POST /api/ex/clinics` (new empty clinic) → `POST /{newClinicId}/copy-from/{firstClinicId}`
+instead of repeating setup by hand.
 
 ---
 

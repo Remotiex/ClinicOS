@@ -104,9 +104,12 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `alreadyresolved`, `missingamount` | complaint resolve |
 | `alreadyclosed` | day-close (a day closes once) |
 
+| `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
+
 **Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
 waitlist); a **slot just taken** is also **`409`** (re-fetch `/slots`); wrong role / not a member is
-**`403`**; unknown id is **`404`**.
+**`403`**; unknown id is **`404`**; **copy clinic into a target section that already has data** is
+also **`409`** (copy into an empty clinic — it's not a merge).
 
 ### ⚠️ Fields whose meaning depends on `bookingMode`
 | Field | NUMBER | SLOTS |
@@ -142,15 +145,32 @@ CompensationDtoEx    { id, doctorMemberId, model, paramsJson, collectionBy, effe
 ShiftTemplateDtoEx   { id, doctorMemberId, doctorName, weekday, startTime, endTime, capacity,
                        bookingMode, active }
 
+CopyClinicResultEx   { details: CopySectionResultEx|null, policy: CopySectionResultEx|null,
+                       staff: [CopyStaffRowEx]|null,       // null when that section wasn't requested
+                       services: CopyCountResultEx|null, shifts: CopyCountResultEx|null,
+                       compensation: CopyCountResultEx|null }
+CopySectionResultEx { copied }                              // boolean — DETAILS / POLICY
+CopyCountResultEx   { copied, skipped }                      // ints — SERVICES / SHIFTS / COMPENSATION
+CopyStaffRowEx      { sourceMemberId, newMemberId, fullName, phone,
+                       status,          // CREATED | ATTACHED_EXISTING_USER
+                       tempPassword }   // set only when status is CREATED, else null
+
 PatientDtoEx         { accountId, phone, isBlocked, blockReason, profiles: [
   ProfileDtoEx       { profileId, fullName, birthYear, gender, fileNumber, clientId } ] }
-PatientSearchRowDtoEx{ profileId, fullName, birthYear, gender, fileNumber, accountId, phone, isBlocked,
-                       completedVisits, noShowCount, totalBookings, lastVisitDate }
+                       // returned by GET /patients?phone=, POST /patients, PUT .../profiles/{id} response uses PatientRecordDtoEx instead
+PatientAccountRowDtoEx{ accountId, phone, isBlocked, profiles: [
+  ProfileRowDtoEx    { profileId, fullName, birthYear, gender, fileNumber,
+                       completedVisits, noShowCount, totalBookings, lastVisitDate } ] }
+                       // 🔴 BREAKING (2026-07-15): replaces the old flat PatientSearchRowDtoEx.
+                       //   GET /patients/search and GET /patients/list BOTH return this now — an
+                       //   ACCOUNT with its family PROFILES nested underneath, not one row per profile.
+                       //   A search hit surfaces the WHOLE family, not just the matching profile.
 PatientRecordDtoEx   { profileId, fullName, birthYear, gender, fileNumber, accountId, phone, isBlocked,
                        blockReason, completedVisits, noShowCount, totalBookings, lastVisitDate,
                        visits: [
   VisitDtoEx         { bookingId, date, doctorName, visitTypeName, visitTypeServiceId,
                        state, queueNumber } ] }
+                       // returned by GET .../profiles/{id} AND (new) PUT .../profiles/{id}
                        // fileNumber: the clinic's own patient file/registry number (رقم الملف).
                        //   Optional, clinic-assigned, no uniqueness enforced. See patient-fields.md.
 
@@ -218,6 +238,10 @@ TransactionKind   VISIT_PAYMENT | PREPAYMENT | PREPAYMENT_APPLIED | REFUND | NO_
 LedgerAccountType CLINIC_CASH | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
 ComplaintStatus   OPEN | RESOLVED_ADJUSTED | DISMISSED
 ReceiptDelivery   SMS | WHATSAPP_API          ← no tap-to-send value exists, by design
+
+// Copy-clinic request/response only (not JDL entity enums)
+CopyClinicVM.Section   DETAILS | POLICY | STAFF | SERVICES | SHIFTS | COMPENSATION
+CopyStaffRowEx.Status  CREATED | ATTACHED_EXISTING_USER
 ```
 
 ---

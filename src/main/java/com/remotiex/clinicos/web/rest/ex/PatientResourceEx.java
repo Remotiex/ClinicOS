@@ -1,10 +1,11 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.PatientServiceEx;
+import com.remotiex.clinicos.service.ex.dto.PatientAccountRowDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientRecordDtoEx;
-import com.remotiex.clinicos.service.ex.dto.PatientSearchRowDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.CreatePatientVM;
+import com.remotiex.clinicos.web.rest.ex.vm.UpdatePatientProfileVM;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
@@ -16,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -48,11 +50,11 @@ public class PatientResourceEx {
     }
 
     /**
-     * S-05 search by NAME or phone. Each row carries the no-show badge counts, so the results list
-     * renders in one call.
+     * S-05 search: matches an account's phone OR any profile on it by name. A hit returns the WHOLE
+     * family (accounts with their profiles nested underneath), not just the profile that matched.
      */
     @GetMapping("/search")
-    public List<PatientSearchRowDtoEx> search(
+    public List<PatientAccountRowDtoEx> search(
         @PathVariable Long clinicId,
         @RequestParam String q,
         @RequestParam(required = false) Integer limit
@@ -61,13 +63,13 @@ public class PatientResourceEx {
     }
 
     /**
-     * S-05 "browse all" — every patient in the clinic, paginated, no query typed yet. Same row shape
-     * as {@code /search} so the FE can reuse one list-row component for both.
+     * S-05 "browse all" — every account (family) in the clinic, paginated, no query typed yet. Same
+     * account/profile shape as {@code /search} so the FE can reuse one list component for both.
      */
     @GetMapping("/list")
-    public Page<PatientSearchRowDtoEx> list(
+    public Page<PatientAccountRowDtoEx> list(
         @PathVariable Long clinicId,
-        @ParameterObject @PageableDefault(sort = "fullName") Pageable pageable
+        @ParameterObject @PageableDefault(sort = "phone") Pageable pageable
     ) {
         return patientService.list(clinicId, pageable);
     }
@@ -76,5 +78,15 @@ public class PatientResourceEx {
     @GetMapping("/profiles/{profileId}")
     public PatientRecordDtoEx getRecord(@PathVariable Long clinicId, @PathVariable Long profileId) {
         return patientService.getRecord(clinicId, profileId);
+    }
+
+    /** Edit a profile's own fields. Does not move it to a different account/phone. */
+    @PutMapping("/profiles/{profileId}")
+    public PatientRecordDtoEx updateProfile(
+        @PathVariable Long clinicId,
+        @PathVariable Long profileId,
+        @Valid @RequestBody UpdatePatientProfileVM vm
+    ) {
+        return patientService.updateProfile(clinicId, profileId, vm);
     }
 }

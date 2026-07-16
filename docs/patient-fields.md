@@ -1,8 +1,9 @@
 # Patient Fields — what the backend can save
 
 For the FE (Expo app) team. Single source of truth for **every field on a patient** the backend
-persists, which surface can write it, and its constraints. For endpoint flows (when to call what) see
-`fe-integration-guide-booking-queue.md` §3.1; for the raw DTO shapes see `api-field-reference.md`.
+persists, which surface can write it, its constraints, and how patients are listed/searched/edited.
+For endpoint flows (when to call what) see `fe-integration-guide-booking-queue.md` §3.1; for the raw
+DTO shapes see `api-field-reference.md`.
 
 ## The two entities
 
@@ -15,6 +16,10 @@ A "patient" is really two things (FR-41 family profiles):
 Both are **clinic-scoped** — a patient's identity never crosses clinics, even for the same phone number
 (Egypt PDPL 151/2020; see the `clinic-multitenancy` rules). There is no cross-clinic patient search.
 
+**Every list/search/lookup endpoint returns ACCOUNTS with their PROFILES nested underneath** — an
+account is the unit you page/search over; the family living on it comes along with it. There is no
+endpoint that returns a flat list of profiles detached from their account.
+
 ## `PatientAccount` fields
 
 | Field | Type | Required | Constraints | Set by |
@@ -26,19 +31,20 @@ Both are **clinic-scoped** — a patient's identity never crosses clinics, even 
 **The client API never creates or edits a `PatientAccount` directly.** It's always found-or-created as
 a side effect of `POST /patients` (a quick-create profile post): if the phone already has an account in
 this clinic, that account is reused (and the new profile is attached to it); otherwise one is created
-with `isBlocked=false`. There is currently no client-facing way to block a patient or set a
-`blockReason` — that's an owner/admin action (FR-39), done through the generated admin CRUD
-(`/api/patient-accounts`), not the `Ex` API.
+with `isBlocked=false`. There is currently no client-facing way to block a patient, set a
+`blockReason`, or move a profile to a **different** account/phone (that would mean merging two
+families — not built) — those go through the generated admin CRUD (`/api/patient-accounts`), not the
+`Ex` API.
 
 ## `PatientProfile` fields
 
 | Field | Type | Required | Constraints | Set by |
 |---|---|---|---|---|
-| `fullName` | String | ✅ | max 120 chars | Client API |
-| `birthYear` | Integer | optional | 1900–2030 | Client API |
-| `gender` | String | optional | max 10 chars, **free text**, not an enum (send whatever the UI collects, e.g. `"F"` / `"M"`) | Client API |
-| `fileNumber` | String | optional | max 40 chars. **No uniqueness constraint** — see below. | Client API |
-| `clientId` | UUID | optional | globally unique if present; offline idempotency key (§5 of the booking-queue guide) — replaying the same `clientId` returns the existing profile instead of creating a duplicate | Client API (device-generated) |
+| `fullName` | String | ✅ | max 120 chars | Client API (create + edit) |
+| `birthYear` | Integer | optional | 1900–2030 | Client API (create + edit) |
+| `gender` | String | optional | max 10 chars, **free text**, not an enum (send whatever the UI collects, e.g. `"F"` / `"M"`) | Client API (create + edit) |
+| `fileNumber` | String | optional | max 40 chars. **No uniqueness constraint** — see below. | Client API (create + edit) |
+| `clientId` | UUID | optional | globally unique if present; offline idempotency key (§5 of the booking-queue guide) — replaying the same `clientId` returns the existing profile instead of creating a duplicate | Client API (device-generated, **create only** — can't be changed by the edit endpoint) |
 
 ### `fileNumber` — the clinic's own patient file/registry number
 
@@ -53,73 +59,86 @@ show up next to the digital record, not a system-generated ID.
   (a pre-existing paper backlog may not be cleanly numbered). If a clinic wants "no duplicates" enforced
   in the UI, that validation currently belongs on the **FE** (e.g. warn-on-duplicate in the create form),
   not the server.
-- **Not searched.** `GET /patients/search?q=` matches name or phone only; it does **not** match on
-  `fileNumber` yet. If product wants "search by file number" that's a follow-up, not assumed here.
-- Column: `patient_profile.file_number varchar(40) NULL`.
+- **Searched, but only via a profile-name/phone match** — see the search behavior below. There's no way
+  to search *by* file number yet; if product wants that, it's a follow-up, not assumed here.
+- Column: `patient_profile.file_number varchar(40) NULL`. Editable after creation — see below.
 
-## Where each field is visible (read side)
+## Endpoints — read, search, list, edit
 
-| DTO | Returned by | Has `fileNumber`? |
+| Endpoint | Returns | Who |
 |---|---|---|
-| `PatientDtoEx` (→ `ProfileDtoEx[]`) | `GET /patients?phone=`, `POST /patients` | ✅ |
-| `PatientSearchRowDtoEx` | `GET /patients/search?q=`, `GET /patients/list` | ✅ |
-| `PatientRecordDtoEx` | `GET /patients/profiles/{profileId}` | ✅ |
+| `GET /patients?phone=` | one account + its profiles (`PatientDtoEx`) or `404` | any active member |
+| `POST /patients` | account found-or-created, profile added; whole family (`PatientDtoEx`) | OWNER/RECEPTIONIST |
+| `GET /patients/search?q=&limit=` | matching accounts, each with **all** its profiles nested (`PatientAccountRowDtoEx[]`, max 25) | any active member |
+| `GET /patients/list?page=&size=&sort=` | every account, paginated, same nested shape (`Page<PatientAccountRowDtoEx>`) | any active member |
+| `GET /patients/profiles/{profileId}` | one profile's identity + visit history (`PatientRecordDtoEx`) | any active member |
+| `PUT /patients/profiles/{profileId}` | edits one profile's own fields, returns `PatientRecordDtoEx` | OWNER/RECEPTIONIST |
 
-### `GET /patients/list` — paginated browse (added 2026-07-15)
+### Search and list return ACCOUNTS with profiles nested — not a flat profile list
 
-There was no way to page through **every** patient in a clinic — `search` requires a query and caps out
-at 25 rows, and `lookup` needs an exact phone. `list` is for a plain "all patients" screen (e.g. an
-alphabetical browse with no query typed yet). Any active clinic member.
-
-```
-GET /api/ex/clinics/{clinicId}/patients/list?page=0&size=20&sort=fullName,asc
-```
-
-Standard Spring Data pagination — `page` / `size` / `sort` query params, default sort `fullName` asc,
-default `size=20`. Returns a `Page<PatientSearchRowDtoEx>` (embedded JSON, not `Link` headers):
+`PatientAccountRowDtoEx` (added 2026-07-15, replacing the old flat `PatientSearchRowDtoEx`):
 
 ```jsonc
 {
-  "content": [ { "profileId": 31, "fullName": "يوسف حسن", "fileNumber": "1205", /* …same shape as
-                 PatientSearchRowDtoEx… */ } ],
-  "totalElements": 3, "totalPages": 1, "number": 0, "size": 20, "numberOfElements": 3,
-  "first": true, "last": true
+  "accountId": 12, "phone": "201001234567", "isBlocked": false,
+  "profiles": [
+    { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F", "fileNumber": "1204",
+      "completedVisits": 4, "noShowCount": 0, "totalBookings": 4, "lastVisitDate": "2026-07-01" },
+    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
+      "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30" }
+  ]
 }
 ```
 
-Each row carries the same no-show badge / completed-visit counts as `search` — same row component can
-render both screens. Tenant-checked and rejects like every other endpoint here: `401` unauthenticated,
-`403` not a member of `{clinicId}`.
+**Search matches at the account level, then returns the whole family.** `GET /patients/search?q=يوسف`
+matches because *one* profile's name matches — but the response includes **both** يوسف and his mother
+منى, exactly as if you'd looked her account up by phone. This mirrors how the exact-phone lookup
+(`GET /patients?phone=`) already behaves: a hit is never "just the one person," it's "here's the
+account and everyone on it," so the receptionist can pick the right family member from one screen.
+Matching rule: an account matches if its own `phone` contains `q`, OR any profile on it has a `fullName`
+containing `q` (case-insensitive).
 
-All three are clinic-scoped and require an ACTIVE `ClinicMember` (any role) for the target clinic — see
-`clinic-multitenancy`. None of them expose fields beyond what's listed above and in
-`api-field-reference.md`; there is no hidden/internal patient data.
+`GET /patients/list` is the same shape, paginated, with **no query** — for a plain "browse everyone"
+screen. `search` requires `q` and caps at 25 **accounts**; `list` pages through all of them (default
+sort `phone` asc, default page size 20). **Pagination counts accounts, not profiles** — a family of 3
+occupies one page slot, not three:
+
+```jsonc
+{
+  "content": [ /* PatientAccountRowDtoEx[] */ ],
+  "totalElements": 30, "totalPages": 2, "number": 0, "size": 20, "numberOfElements": 20,
+  "first": true, "last": false
+}
+```
+
+Both are tenant-checked and reject like every other endpoint here: `401` unauthenticated, `403` not a
+member of `{clinicId}`.
+
+### Editing a profile
+
+```jsonc
+// PUT /api/ex/clinics/{clinicId}/patients/profiles/{profileId}
+{ "fullName": "يوسف حسن", "birthYear": 2020, "gender": "M", "fileNumber": "1205" }
+```
+
+- Edits **that one profile's own fields only** — `fullName`, `birthYear`, `gender`, `fileNumber`.
+- **Cannot move a profile to a different account/phone.** There's no "this number was wrong, it's
+  actually a different family" operation — that's a merge, not an edit, and isn't built.
+- `fullName` is required (same rule as create). The other three are nullable — send an explicit `null`
+  to clear a previously-set value, e.g. clearing a wrong `fileNumber`.
+- `clientId` (the offline idempotency key) is **not** editable — it's set once at creation.
+- OWNER/RECEPTIONIST only, same as create. `404` if `profileId` doesn't belong to `{clinicId}`.
+- Returns the updated `PatientRecordDtoEx` (same shape as the `GET` record) — replace your cached copy
+  with the response instead of re-fetching.
 
 ## Two API surfaces — same fields, different rules
 
 Per this repo's split (see root `CLAUDE.md`):
 
 1. **Client API** (`/api/ex/clinics/{clinicId}/patients`, what the Expo app calls) — single-tenant,
-   scoped to the caller's clinic membership. Can create/read; **cannot** block a patient or set
-   `blockReason`. This is the surface documented above and in the booking-queue guide.
+   scoped to the caller's clinic membership. Can create/read/edit profile fields; **cannot** block a
+   patient, set `blockReason`, or move a profile to a different account. This is the surface documented
+   above and in the booking-queue guide.
 2. **Super-admin dashboard** (generated CRUD at `/api/patient-accounts` / `/api/patient-profiles`) —
    cross-tenant, `ROLE_ADMIN` only, every field editable including `isBlocked`/`blockReason`. Not for
    the Expo app; internal concierge/support tooling only.
-
-## Sending `fileNumber` from the client
-
-```jsonc
-// POST /api/ex/clinics/{clinicId}/patients
-{
-  "phone": "01001234567",
-  "fullName": "يوسف حسن",
-  "birthYear": 2019,
-  "gender": "M",
-  "fileNumber": "1205",        // optional — omit or send null if the clinic hasn't assigned one
-  "clientId": "3f2b…-uuid"     // optional, offline idempotency
-}
-```
-
-There is currently **no update endpoint** for an existing profile in the client API (only quick-create
-+ read). If a clinic needs to attach a `fileNumber` to a patient created before this field existed, that
-has to go through the admin dashboard until an edit endpoint is built.

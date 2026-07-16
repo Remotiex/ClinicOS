@@ -108,41 +108,56 @@ adding a second child is just another POST with the **same phone, different name
 Returns the **whole family** (same shape as the GET), so you can immediately render the "لمين الحجز؟" picker.
 
 #### `GET /patients/search?q=منى&limit=25`  — **S-05 search by name or phone**
-Any active member. Clinic-scoped. `q` matches **name (partial, case-insensitive) OR phone**. Default/max
-25 results. Each row already carries the **no-show badge** counts, so the results list renders in **one
-call** — no per-row fetch.
+Any active member. Clinic-scoped. `q` matches an account's **own phone**, OR **any profile on that
+account by name** (partial, case-insensitive). Default/max 25 **accounts**. A hit returns the **whole
+family nested underneath the account** — not just the profile that matched — same as the exact-phone
+lookup. Each profile already carries the **no-show badge** counts, so the results render in **one call**.
+
+> 🔴 **BREAKING (2026-07-15):** this used to return a flat list of one row per matching **profile**.
+> It now returns accounts with `profiles[]` nested. If you searched "يوسف" you used to get one row; now
+> you get his account with **both** him and his mother inside `profiles[]`.
+
 ```jsonc
 // 200
 [{
-  "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
   "accountId": 12, "phone": "201001234567", "isBlocked": false,
-  "completedVisits": 2,        // DONE visits
-  "noShowCount": 3,            // FR-26 → render the badge: "٣ غياب"
-  "totalBookings": 5,          // → "no-showed 3 of last 5"
-  "lastVisitDate": "2026-06-30"
+  "profiles": [
+    { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F", "fileNumber": "1204",
+      "completedVisits": 4, "noShowCount": 0, "totalBookings": 4, "lastVisitDate": "2026-07-01" },
+    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
+      "completedVisits": 2,        // DONE visits
+      "noShowCount": 3,            // FR-26 → render the badge: "٣ غياب"
+      "totalBookings": 5,          // → "no-showed 3 of last 5"
+      "lastVisitDate": "2026-06-30" }
+  ]
 }]
 ```
-> **`completedVisits == 0` means this profile has never completed a visit** ⇒ it's a **first visit**
+> **`completedVisits == 0` on a profile means it has never completed a visit** ⇒ it's a **first visit**
 > ⇒ the file-opening fee (فتح ملف) applies (FR-64). Prior no-shows/cancellations do **not** count as a
-> completed visit. Use this to prompt the receptionist.
+> completed visit. Use this to prompt the receptionist. Check per-profile — a first-time kid can be on
+> the same account as a returning mother.
 
-#### `GET /patients/list?page=0&size=20&sort=fullName,asc` — **browse all patients, paginated**
+#### `GET /patients/list?page=0&size=20&sort=phone,asc` — **browse all patients, paginated**
 Any active member. Clinic-scoped. For a plain "all patients" screen with **no query typed yet** —
-`search` requires a `q` and caps at 25 rows; this pages through everyone. Same row shape as `search`
-(reuse the row component), wrapped in a standard Spring Data page. Default sort `fullName` asc, default
-page size 20.
+`search` requires a `q` and caps at 25; this pages through every **account** (family), same nested
+shape as `search`. Default sort `phone` asc, default page size 20.
 ```jsonc
 // 200
 {
   "content": [
-    { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
-      "accountId": 12, "phone": "201001234567", "isBlocked": false,
-      "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30" }
+    { "accountId": 12, "phone": "201001234567", "isBlocked": false,
+      "profiles": [
+        { "profileId": 30, "fullName": "منى حسن", "birthYear": 1990, "gender": "F", "fileNumber": "1204",
+          "completedVisits": 4, "noShowCount": 0, "totalBookings": 4, "lastVisitDate": "2026-07-01" },
+        { "profileId": 31, "fullName": "يوسف حسن", "birthYear": 2019, "gender": "M", "fileNumber": "1205",
+          "completedVisits": 2, "noShowCount": 3, "totalBookings": 5, "lastVisitDate": "2026-06-30" }
+      ] }
   ],
-  "totalElements": 47, "totalPages": 3, "number": 0, "size": 20, "numberOfElements": 20,
+  "totalElements": 30, "totalPages": 2, "number": 0, "size": 20, "numberOfElements": 20,
   "first": true, "last": false
 }
 ```
+`totalElements`/pagination count **accounts**, not profiles — a family of 3 is one page slot, not three.
 
 #### `GET /patients/profiles/{profileId}` — **the patient record** (FR-40)
 Any active member. Identity + **visit history** + counts, **per profile** (not per phone).
@@ -163,6 +178,16 @@ This is a **thin record**, not an EMR. It exists to power three things:
 1. **Follow-up pricing** — find the patient's last `DONE` كشف to book an استشارة against it (see `parentBookingId` in §3.3).
 2. **First-visit fee detection** — `completedVisits == 0`.
 3. **The no-show badge** — trust signal at the desk.
+
+#### `PUT /patients/profiles/{profileId}` → `200` — **edit a patient's own fields** *(new 2026-07-15)*
+OWNER/RECEPTIONIST. Edits `fullName`/`birthYear`/`gender`/`fileNumber` **on that one profile**. Does
+**not** move the profile to a different phone/account — there is no "merge families" operation.
+`fullName` is required (same as create); the others are nullable — send `null` to clear one.
+```jsonc
+{ "fullName": "يوسف حسن", "birthYear": 2020, "gender": "M", "fileNumber": "1205" }
+```
+Returns the updated `PatientRecordDtoEx` (same shape as the `GET` above) — replace your cached record
+with the response, no need to re-fetch. `404` if `profileId` isn't in this clinic.
 
 ---
 
@@ -421,8 +446,8 @@ Persist `clientId` with the queued mutation so a retry after an app restart stil
 
 | | Owner | Receptionist | Doctor |
 |---|:--:|:--:|:--:|
-| Look up / **search** patients · **view patient record** · view shifts · view queue | ✅ | ✅ | ✅ |
-| Create patient profile · Book · Check-in · Skip/Return · Cancel · No-show · Done | ✅ | ✅ | ❌ |
+| Look up / **search** patients · **browse patient list** · **view patient record** · view shifts · view queue | ✅ | ✅ | ✅ |
+| Create patient profile · **edit patient profile** · Book · Check-in · Skip/Return · Cancel · No-show · Done | ✅ | ✅ | ❌ |
 | Call in · Serve (advance the queue) | ✅ | ✅ | ✅ |
 
 Wrong role → `403`. Read the caller's role per clinic from `GET /api/ex/me` → `memberships[].role`.
@@ -479,6 +504,11 @@ curl -s -H "Authorization: Bearer $T" \
 # 2c. browse all patients, paginated (no query typed yet)
 curl -s -H "Authorization: Bearer $T" \
   "localhost:8889/api/ex/clinics/$C/patients/list?page=0&size=20" | jq
+
+# 2d. edit a profile's fields
+curl -s -X PUT -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
+  -d '{"fullName":"يوسف حسن","birthYear":2020,"gender":"M","fileNumber":"1205"}' \
+  "localhost:8889/api/ex/clinics/$C/patients/profiles/$P" | jq
 
 curl -s -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
   -d '{"phone":"01001234567","fullName":"يوسف حسن","birthYear":2019}' \

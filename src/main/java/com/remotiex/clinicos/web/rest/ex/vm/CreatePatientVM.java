@@ -21,7 +21,7 @@ public class CreatePatientVM {
 
     private Integer birthYear;
 
-    @Size(max = 20)
+    @Size(max = 10)
     private String gender;
 
     /** The clinic's own patient file/registry number (e.g. "رقم الملف"). Optional, clinic-assigned. */

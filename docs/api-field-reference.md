@@ -25,8 +25,8 @@ is right** — and the guide is a bug, please report it.
 | `BookingDtoEx` | **`bookingId`** |
 | `PaymentDtoEx` | **`paymentId`** |
 | `StaffDtoEx` | **`memberId`** |
-| `PatientDtoEx` | **`accountId`** (profiles inside use **`profileId`**) |
-| `PatientRecordDtoEx` / `PatientSearchRowDtoEx` | **`profileId`** |
+| `PatientDtoEx` / `PatientAccountRowDtoEx` | **`accountId`** (profiles inside use **`profileId`**) |
+| `PatientRecordDtoEx` | **`profileId`** |
 | `SettlementEntryDtoEx` | **`entryId`** |
 | `CompensationDtoEx` | **`id`** (+ `doctorMemberId`) |
 

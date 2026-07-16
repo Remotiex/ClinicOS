@@ -214,7 +214,7 @@ public class OwnerDashboardServiceEx {
         for (ClinicMember doctor : clinicMemberRepositoryEx.findByClinic_IdAndRoleInOrderByIdAsc(clinicId, List.of(MemberRole.DOCTOR))) {
             Optional<CompensationAgreement> agreement =
                 compensationAgreementRepositoryEx.findOneByClinic_IdAndDoctorMember_IdAndEffectiveToIsNull(clinicId, doctor.getId());
-            if (agreement.isEmpty() || agreement.get().getModel() != CompModel.SHIFT_RENT) {
+            if (agreement.isEmpty() || agreement.orElseThrow().getModel() != CompModel.SHIFT_RENT) {
                 continue;
             }
             Optional<LedgerAccount> payable = accounts.findDoctorAccount(clinicId, LedgerAccountType.DOCTOR_PAYABLE, doctor.getId());

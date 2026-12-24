@@ -1,9 +1,0 @@
-{
-  "clinicosApp": {
-    "QueuePolicy": {
-      "null": "",
-      "STRICT_NUMBER": "STRICT_NUMBER",
-      "ARRIVAL_ORDER": "ARRIVAL_ORDER"
-    }
-  }
-}

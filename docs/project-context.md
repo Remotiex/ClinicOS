@@ -37,7 +37,7 @@ A SaaS platform for **small private clinics in Egypt** handling three pillars: *
 
 ## 4. Tech stack (DECIDED)
 
-- **Backend**: Spring Boot + **JHipster** (kicked off from ClinicOS.jdl), monolith, JWT, Maven. Generated React client kept as internal back-office/concierge tool.
+- **Backend**: Spring Boot + **JHipster** (kicked off from ClinicOS.jdl), monolith, JWT, Maven. React admin app kept as internal back-office/concierge tool (custom pages under `/ex`; the generated entity screens, REST, services and DTOs were removed, see `.yo-resolve`).
 - **DB**: **MySQL** (team standard). ⚠️ Consequences vs. original Postgres design:
   1. **No RLS** → tenancy in app layer: Hibernate `@Filter("clinicFilter")` on every clinic-scoped entity, enabled per-request from JWT memberships. Do this BEFORE business logic.
   2. **Ledger sum=0** → service-layer invariant: single `@Transactional` posting method is the only ledger write path.

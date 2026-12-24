@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "FR-56/59: versioned, numbered, system-sent (never tap-to-send).",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "receiptNo",
@@ -45,7 +44,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "Receipt",
   "pagination": "pagination",
   "relationships": [
@@ -76,5 +74,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

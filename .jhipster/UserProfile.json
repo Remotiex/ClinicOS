@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "Domain profile linked to JHipster's built-in User (OTP phone login).",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "phone",
@@ -31,5 +30,5 @@
       "relationshipWithBuiltInEntity": true
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

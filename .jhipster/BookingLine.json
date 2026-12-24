@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "A line on a visit (FR-44 mid-visit additions). Price frozen at add time.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "priceAtTime",
@@ -62,5 +61,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

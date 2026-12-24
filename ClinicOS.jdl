@@ -402,7 +402,8 @@ relationship ManyToOne {
 
 /* ==================== GENERATION OPTIONS ==================== */
 
-dto * with mapstruct
-service * with serviceClass
-filter Booking, PatientProfile, PatientAccount, LedgerTransaction, LedgerEntry, Payment, Receipt, ClinicMessage, AuditLog, ShiftInstance
+// Only the entity, its repository, search repository and changelogs are generated. Everything above
+// them is hand-written (`Ex`), so no DTOs, services, filters or client screens are requested here.
+// JHipster has no option to skip just the REST resource: those files are skipped in .yo-resolve.
+skipClient *
 paginate Booking, BookingEvent, BookingLine, LedgerTransaction, LedgerEntry, Payment, Receipt, ClinicMessage, AuditLog, PatientProfile, PatientAccount, WaitlistEntry with pagination

@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "FR-58: visible to OWNER role only — enforce in service layer.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "claimedAmount",
@@ -55,5 +54,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

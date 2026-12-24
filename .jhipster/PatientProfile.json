@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "The person (FR-41 family profiles). History/no-shows are per profile.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "fullName",
@@ -38,7 +37,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "PatientProfile",
   "pagination": "pagination",
   "relationships": [
@@ -58,6 +56,6 @@
       "relationshipValidateRules": "required"
     }
   ],
-  "service": "serviceClass",
+  "skipClient": true,
   "skipDbChangelog": true
 }

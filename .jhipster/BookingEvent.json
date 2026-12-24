@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "Append-only transition log — the booking audit trail.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "fromState",
@@ -64,5 +63,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

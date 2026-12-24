@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "Booking = visit: one row through the whole state machine.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "state",
@@ -52,7 +51,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "Booking",
   "pagination": "pagination",
   "relationships": [
@@ -105,5 +103,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

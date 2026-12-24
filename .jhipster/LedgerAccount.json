@@ -3,7 +3,6 @@
     "changelogDate": "20260707113652"
   },
   "applications": ["clinicos"],
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "type",
@@ -36,5 +35,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

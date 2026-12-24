@@ -3,7 +3,6 @@
     "changelogDate": "20260707113703"
   },
   "applications": ["clinicos"],
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "entityName",
@@ -38,7 +37,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "AuditLog",
   "pagination": "pagination",
   "relationships": [
@@ -55,5 +53,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

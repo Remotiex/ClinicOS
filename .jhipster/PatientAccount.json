@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "The phone: OTP, blocking, policy acceptance. Unique per (clinic, phone) — add composite index post-gen.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "phone",
@@ -25,7 +24,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "PatientAccount",
   "pagination": "pagination",
   "relationships": [
@@ -38,5 +36,5 @@
       "relationshipValidateRules": "required"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

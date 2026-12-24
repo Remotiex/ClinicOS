@@ -1,6 +1,5 @@
 import { ReducersMapObject } from '@reduxjs/toolkit';
 
-import entitiesReducers from 'app/entities/reducers';
 import exReducers from 'app/ex/reducers'; // Ex: custom (non-generated) reducers
 import activate from 'app/modules/account/activate/activate.reducer';
 import password from 'app/modules/account/password/password.reducer';
@@ -30,7 +29,6 @@ const rootReducer: ReducersMapObject = {
   settings,
   loadingBar,
   /* jhipster-needle-add-reducer-combine - JHipster will add reducer here */
-  ...entitiesReducers,
   ...exReducers,
 };
 

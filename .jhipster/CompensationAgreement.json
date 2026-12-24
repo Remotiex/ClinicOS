@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "Time-sliced; the agreement effective on the visit date drives posting-time allocation. paramsJson carries model params.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "model",
@@ -51,5 +50,5 @@
       "relationshipValidateRules": "required"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

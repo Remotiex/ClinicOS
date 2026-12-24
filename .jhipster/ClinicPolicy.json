@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "FR-34: versioned policy card; bookings reference the accepted version.",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "version",
@@ -35,5 +34,5 @@
       "relationshipValidateRules": "required"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

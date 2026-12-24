@@ -1,9 +1,0 @@
-{
-  "clinicosApp": {
-    "ConfirmationMode": {
-      "null": "",
-      "AUTO": "AUTO",
-      "APPROVAL": "APPROVAL"
-    }
-  }
-}

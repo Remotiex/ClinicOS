@@ -3,7 +3,6 @@
     "changelogDate": "20260707113653"
   },
   "applications": ["clinicos"],
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "kind",
@@ -29,7 +28,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "LedgerTransaction",
   "pagination": "pagination",
   "relationships": [
@@ -65,5 +63,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

@@ -4,7 +4,6 @@
   },
   "applications": ["clinicos"],
   "documentation": "Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).",
-  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "date",
@@ -43,7 +42,6 @@
     }
   ],
   "incrementalChangelog": false,
-  "jpaMetamodelFiltering": true,
   "name": "ShiftInstance",
   "relationships": [
     {
@@ -74,5 +72,5 @@
       "relationshipType": "many-to-one"
     }
   ],
-  "service": "serviceClass"
+  "skipClient": true
 }

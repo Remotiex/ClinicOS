@@ -1,9 +1,0 @@
-{
-  "clinicosApp": {
-    "BookingMode": {
-      "null": "",
-      "NUMBER": "NUMBER",
-      "SLOTS": "SLOTS"
-    }
-  }
-}

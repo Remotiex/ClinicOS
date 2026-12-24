@@ -17,6 +17,7 @@ import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
+import com.remotiex.clinicos.repository.ex.LedgerEntryRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
 import com.remotiex.clinicos.service.ex.CompensationAllocatorEx.Split;
@@ -58,6 +59,8 @@ public class PaymentServiceEx {
     private final BookingLineRepositoryEx bookingLineRepositoryEx;
     private final PaymentRepositoryEx paymentRepositoryEx;
     private final ReceiptRepositoryEx receiptRepositoryEx;
+    private final LedgerEntryRepositoryEx entryRepositoryEx;
+    private final BillingServiceEx billing;
     private final LedgerPostingServiceEx ledger;
     private final LedgerAccountProvisionerEx accounts;
     private final CompensationAllocatorEx allocator;
@@ -70,6 +73,8 @@ public class PaymentServiceEx {
         BookingLineRepositoryEx bookingLineRepositoryEx,
         PaymentRepositoryEx paymentRepositoryEx,
         ReceiptRepositoryEx receiptRepositoryEx,
+        LedgerEntryRepositoryEx entryRepositoryEx,
+        BillingServiceEx billing,
         LedgerPostingServiceEx ledger,
         LedgerAccountProvisionerEx accounts,
         CompensationAllocatorEx allocator,
@@ -81,6 +86,8 @@ public class PaymentServiceEx {
         this.bookingLineRepositoryEx = bookingLineRepositoryEx;
         this.paymentRepositoryEx = paymentRepositoryEx;
         this.receiptRepositoryEx = receiptRepositoryEx;
+        this.entryRepositoryEx = entryRepositoryEx;
+        this.billing = billing;
         this.ledger = ledger;
         this.accounts = accounts;
         this.allocator = allocator;
@@ -103,16 +110,12 @@ public class PaymentServiceEx {
             throw new BadRequestAlertException("Cannot take payment for a " + booking.getState() + " visit", "payment", "visitnotbillable");
         }
 
-        Split split = splitFor(clinicId, booking, vm.getAmount());
-        guardSelfCollected(split);
-
         Clinic clinic = booking.getClinic();
-        LedgerTransaction tx = postAllocation(
+        LedgerTransaction tx = postCollected(
             clinic,
             booking,
-            split,
-            cashAccount(clinic),
             vm.getAmount(),
+            paymentRepositoryEx.totalPaidForBooking(bookingId).add(vm.getAmount()),
             TransactionKind.VISIT_PAYMENT,
             actor.getUserProfile(),
             null,
@@ -172,14 +175,11 @@ public class PaymentServiceEx {
         // 2. Post the corrected amount (skip entirely when voiding to zero).
         LedgerTransaction corrected = reversal;
         if (correctedAmount.compareTo(BigDecimal.ZERO) > 0) {
-            Split split = splitFor(clinicId, booking, correctedAmount);
-            guardSelfCollected(split);
-            corrected = postAllocation(
+            corrected = postCollected(
                 clinic,
                 booking,
-                split,
-                cashAccount(clinic),
                 correctedAmount,
+                paymentRepositoryEx.totalPaidForBooking(booking.getId()).subtract(before).add(correctedAmount),
                 kind,
                 actor,
                 kind == TransactionKind.OWNER_OVERRIDE ? reason : null,
@@ -209,6 +209,51 @@ public class PaymentServiceEx {
     // --- ledger shaping -------------------------------------------------------------------------
 
     /**
+     * Money received for a visit. If checkout closed the visit with a balance, that balance was already
+     * split with the doctor and booked as the patient's debt, so collecting it only clears the debt:
+     * <pre>
+     *   CLINIC_CASH        +amount
+     *   PATIENT_CREDIT     -settled        (debt booked at checkout that this money pays off)
+     *   CLINIC_REVENUE     -clinicShare    (split of what is left: amount - settled)
+     *   DOCTOR_PAYABLE     -doctorShare
+     * </pre>
+     *
+     * @param totalPaid everything collected for the visit, including this amount
+     */
+    private LedgerTransaction postCollected(
+        Clinic clinic,
+        Booking booking,
+        BigDecimal amount,
+        BigDecimal totalPaid,
+        TransactionKind kind,
+        UserProfile actor,
+        String overrideReason,
+        java.util.UUID clientId
+    ) {
+        BigDecimal settled = debtSettledBy(clinic, booking, amount, totalPaid);
+        Split split = splitFor(clinic.getId(), booking, amount.subtract(settled));
+        guardSelfCollected(split);
+
+        List<PostingLine> lines = new ArrayList<>();
+        lines.add(new PostingLine(cashAccount(clinic), amount, "visit " + booking.getId()));
+        if (settled.signum() > 0) {
+            LedgerAccount debt = accounts.patientAccount(clinic, LedgerAccountType.PATIENT_CREDIT, booking.getAccount());
+            lines.add(new PostingLine(debt, settled.negate(), "balance paid, visit " + booking.getId()));
+        }
+        return postSplit(clinic, booking, split, lines, kind, actor, overrideReason, clientId);
+    }
+
+    /** The part of {@code amount} that pays off booked debt, leaving no more debt than the bill still has open. */
+    private BigDecimal debtSettledBy(Clinic clinic, Booking booking, BigDecimal amount, BigDecimal totalPaid) {
+        BigDecimal debt = entryRepositoryEx.balanceForBooking(clinic.getId(), booking.getId(), LedgerAccountType.PATIENT_CREDIT);
+        if (debt.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal stillOwed = billing.totalDue(booking.getId()).subtract(totalPaid).max(BigDecimal.ZERO);
+        return debt.subtract(stillOwed).max(BigDecimal.ZERO).min(amount);
+    }
+
+    /**
      * The canonical visit posting:
      * <pre>
      *   &lt;debit account&gt;  +amount        (CLINIC_CASH when collected, PATIENT_CREDIT when owed)
@@ -228,9 +273,23 @@ public class PaymentServiceEx {
         String overrideReason,
         java.util.UUID clientId
     ) {
-        ClinicMember doctor = booking.getShiftInstance().getDoctorMember();
         List<PostingLine> lines = new ArrayList<>();
         lines.add(new PostingLine(debitAccount, amount, "visit " + booking.getId()));
+        return postSplit(clinic, booking, split, lines, kind, actor, overrideReason, clientId);
+    }
+
+    /** Completes a posting with the clinic's and the doctor's shares. */
+    private LedgerTransaction postSplit(
+        Clinic clinic,
+        Booking booking,
+        Split split,
+        List<PostingLine> lines,
+        TransactionKind kind,
+        UserProfile actor,
+        String overrideReason,
+        java.util.UUID clientId
+    ) {
+        ClinicMember doctor = booking.getShiftInstance().getDoctorMember();
         addIfNonZero(lines, accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_REVENUE), split.clinicShare().negate(), "clinic share");
         addIfNonZero(
             lines,

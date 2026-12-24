@@ -127,6 +127,10 @@ A **partial payment** is spread across the lines pro-rata, so each kind keeps it
 override a rate per kind via the agreement's `paramsJson`:
 `{"doctor_pct": 60, "by_kind": {"procedure": 70, "file_fee": 50}}`.
 
+**Paying after `DONE`.** Checkout already split the unpaid balance and booked it as the patient's debt,
+so a later payment only clears that debt; the doctor is not credited twice. A 300 balance paid later:
+`CLINIC_CASH +300`, `PATIENT_CREDIT −300`. Correcting a payment follows the same rule.
+
 ### `PUT /payments/{paymentId}` — edit or **void** (FR-59)
 ```jsonc
 { "amount": 500.00, "reason": "wrong amount entered" }   // amount: 0 ⇒ VOID

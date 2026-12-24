@@ -26,6 +26,17 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
     @Query("select coalesce(sum(e.amount), 0) from LedgerEntry e where e.clinic.id = :clinicId and e.account.id = :accountId")
     BigDecimal balanceOf(@Param("clinicId") Long clinicId, @Param("accountId") Long accountId);
 
+    /** One visit's balance on accounts of a type, e.g. what the patient still owes for it (PATIENT_CREDIT). */
+    @Query(
+        "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t join e.account a " +
+            "where e.clinic.id = :clinicId and t.booking.id = :bookingId and a.type = :type"
+    )
+    BigDecimal balanceForBooking(
+        @Param("clinicId") Long clinicId,
+        @Param("bookingId") Long bookingId,
+        @Param("type") LedgerAccountType type
+    );
+
     /** Settlement report: entries on a doctor's payable account over a period, newest last. */
     @EntityGraph(attributePaths = { "transaction" })
     @Query(

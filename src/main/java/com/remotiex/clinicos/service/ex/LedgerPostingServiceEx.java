@@ -10,8 +10,6 @@ import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.LedgerEntryRepositoryEx;
 import com.remotiex.clinicos.repository.ex.LedgerTransactionRepositoryEx;
-import com.remotiex.clinicos.repository.search.LedgerEntrySearchRepository;
-import com.remotiex.clinicos.repository.search.LedgerTransactionSearchRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,22 +39,10 @@ public class LedgerPostingServiceEx {
 
     private final LedgerTransactionRepositoryEx transactionRepositoryEx;
     private final LedgerEntryRepositoryEx entryRepositoryEx;
-    private final LedgerTransactionSearchRepository transactionSearchRepository;
-    private final LedgerEntrySearchRepository entrySearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
-    public LedgerPostingServiceEx(
-        LedgerTransactionRepositoryEx transactionRepositoryEx,
-        LedgerEntryRepositoryEx entryRepositoryEx,
-        LedgerTransactionSearchRepository transactionSearchRepository,
-        LedgerEntrySearchRepository entrySearchRepository,
-        AfterCommitExecutorEx afterCommit
-    ) {
+    public LedgerPostingServiceEx(LedgerTransactionRepositoryEx transactionRepositoryEx, LedgerEntryRepositoryEx entryRepositoryEx) {
         this.transactionRepositoryEx = transactionRepositoryEx;
         this.entryRepositoryEx = entryRepositoryEx;
-        this.transactionSearchRepository = transactionSearchRepository;
-        this.entrySearchRepository = entrySearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /** One signed line of a posting. Positive = debit, negative = credit; they must sum to zero. */
@@ -101,11 +87,6 @@ public class LedgerPostingServiceEx {
             entries.add(entry);
         }
 
-        afterCommit.run(() -> {
-            transactionSearchRepository.index(tx);
-            entries.forEach(entrySearchRepository::index);
-        });
-
         LOG.debug("Posted {} tx {} with {} entries", req.kind(), tx.getId(), entries.size());
         return tx;
     }
@@ -144,10 +125,6 @@ public class LedgerPostingServiceEx {
             entries.add(entry);
         }
 
-        afterCommit.run(() -> {
-            transactionSearchRepository.index(reversal);
-            entries.forEach(entrySearchRepository::index);
-        });
         return reversal;
     }
 

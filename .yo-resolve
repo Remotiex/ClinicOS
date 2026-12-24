@@ -1,6 +1,6 @@
 # Generated entity layers this project removed on purpose. JHipster skips every path listed here,
-# so importing ClinicOS.jdl does not bring them back. Entity classes, repositories, search
-# repositories and Liquibase files are not listed: those are still generated.
+# so importing ClinicOS.jdl does not bring them back. Entity classes, repositories
+# and Liquibase files are not listed: those are still generated.
 # ClinicOS.jdl and .jhipster/*.json already ask for no services, DTOs, filters or screens. JHipster has no
 # such option for REST resources, so add each NEW entity's name to the web/rest and Asserts lines below.
 src/main/webapp/app/entities/** skip

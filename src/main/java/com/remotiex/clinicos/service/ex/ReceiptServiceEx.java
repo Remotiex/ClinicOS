@@ -12,8 +12,6 @@ import com.remotiex.clinicos.domain.enumeration.ReceiptDelivery;
 import com.remotiex.clinicos.repository.ClinicMessageRepository;
 import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
-import com.remotiex.clinicos.repository.search.ClinicMessageSearchRepository;
-import com.remotiex.clinicos.repository.search.ReceiptSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.PublicReceiptDtoEx;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -45,29 +43,20 @@ public class ReceiptServiceEx {
     private final ReceiptRepositoryEx receiptRepositoryEx;
     private final BookingLineRepositoryEx bookingLineRepositoryEx;
     private final ClinicMessageRepository clinicMessageRepository;
-    private final ReceiptSearchRepository receiptSearchRepository;
-    private final ClinicMessageSearchRepository clinicMessageSearchRepository;
     private final MessageSenderEx messageSender;
-    private final AfterCommitExecutorEx afterCommit;
     private final ObjectMapper objectMapper;
 
     public ReceiptServiceEx(
         ReceiptRepositoryEx receiptRepositoryEx,
         BookingLineRepositoryEx bookingLineRepositoryEx,
         ClinicMessageRepository clinicMessageRepository,
-        ReceiptSearchRepository receiptSearchRepository,
-        ClinicMessageSearchRepository clinicMessageSearchRepository,
         MessageSenderEx messageSender,
-        AfterCommitExecutorEx afterCommit,
         ObjectMapper objectMapper
     ) {
         this.receiptRepositoryEx = receiptRepositoryEx;
         this.bookingLineRepositoryEx = bookingLineRepositoryEx;
         this.clinicMessageRepository = clinicMessageRepository;
-        this.receiptSearchRepository = receiptSearchRepository;
-        this.clinicMessageSearchRepository = clinicMessageSearchRepository;
         this.messageSender = messageSender;
-        this.afterCommit = afterCommit;
         this.objectMapper = objectMapper;
     }
 
@@ -132,7 +121,6 @@ public class ReceiptServiceEx {
             .deliveredAt(Instant.now())
             .message(message);
         receiptRepositoryEx.save(receipt);
-        afterCommit.run(() -> receiptSearchRepository.index(receipt));
         return receipt;
     }
 
@@ -159,7 +147,6 @@ public class ReceiptServiceEx {
         // payment — the receipt row and the queued message survive for retry either way.
         messageSender.send(message);
         clinicMessageRepository.save(message);
-        afterCommit.run(() -> clinicMessageSearchRepository.index(message));
         return message;
     }
 

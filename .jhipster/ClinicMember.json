@@ -38,5 +38,6 @@
       "relationshipValidateRules": "required"
     }
   ],
+  "searchEngine": "no",
   "skipClient": true
 }

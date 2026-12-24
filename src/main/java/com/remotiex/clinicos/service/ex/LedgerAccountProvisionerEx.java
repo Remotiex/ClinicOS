@@ -6,7 +6,6 @@ import com.remotiex.clinicos.domain.LedgerAccount;
 import com.remotiex.clinicos.domain.PatientAccount;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.repository.ex.LedgerAccountRepositoryEx;
-import com.remotiex.clinicos.repository.search.LedgerAccountSearchRepository;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
@@ -18,17 +17,9 @@ import org.springframework.stereotype.Service;
 public class LedgerAccountProvisionerEx {
 
     private final LedgerAccountRepositoryEx ledgerAccountRepositoryEx;
-    private final LedgerAccountSearchRepository ledgerAccountSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
-    public LedgerAccountProvisionerEx(
-        LedgerAccountRepositoryEx ledgerAccountRepositoryEx,
-        LedgerAccountSearchRepository ledgerAccountSearchRepository,
-        AfterCommitExecutorEx afterCommit
-    ) {
+    public LedgerAccountProvisionerEx(LedgerAccountRepositoryEx ledgerAccountRepositoryEx) {
         this.ledgerAccountRepositoryEx = ledgerAccountRepositoryEx;
-        this.ledgerAccountSearchRepository = ledgerAccountSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /** Clinic-level: CLINIC_CASH, CLINIC_REVENUE, RENT_INCOME. */
@@ -73,7 +64,6 @@ public class LedgerAccountProvisionerEx {
 
     private LedgerAccount create(LedgerAccount account) {
         ledgerAccountRepositoryEx.save(account);
-        afterCommit.run(() -> ledgerAccountSearchRepository.index(account));
         return account;
     }
 }

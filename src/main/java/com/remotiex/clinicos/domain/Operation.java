@@ -19,7 +19,6 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "operation")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-@org.springframework.data.elasticsearch.annotations.Document(indexName = "operation")
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class Operation implements Serializable {
 
@@ -29,52 +28,22 @@ public class Operation implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Long)
     private Long id;
 
     @NotNull
     @Column(name = "starts_at", nullable = false)
-    @org.springframework.data.elasticsearch.annotations.Field(
-        type = org.springframework.data.elasticsearch.annotations.FieldType.Date,
-        format = org.springframework.data.elasticsearch.annotations.DateFormat.date_time
-    )
     private Instant startsAt;
 
     @Min(value = 5)
     @Column(name = "duration_min")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Integer)
     private Integer durationMin;
 
     @Size(max = 120)
     @Column(name = "operation_type", length = 120)
-    @org.springframework.data.elasticsearch.annotations.MultiField(
-        mainField = @org.springframework.data.elasticsearch.annotations.Field(
-            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
-        ),
-        otherFields = {
-            @org.springframework.data.elasticsearch.annotations.InnerField(
-                suffix = "keyword",
-                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
-                ignoreAbove = 256
-            ),
-        }
-    )
     private String operationType;
 
     @Size(max = 120)
     @Column(name = "patient_name", length = 120)
-    @org.springframework.data.elasticsearch.annotations.MultiField(
-        mainField = @org.springframework.data.elasticsearch.annotations.Field(
-            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
-        ),
-        otherFields = {
-            @org.springframework.data.elasticsearch.annotations.InnerField(
-                suffix = "keyword",
-                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
-                ignoreAbove = 256
-            ),
-        }
-    )
     private String patientName;
 
     @DecimalMin(value = "0")
@@ -83,18 +52,6 @@ public class Operation implements Serializable {
 
     @Lob
     @Column(name = "notes")
-    @org.springframework.data.elasticsearch.annotations.MultiField(
-        mainField = @org.springframework.data.elasticsearch.annotations.Field(
-            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
-        ),
-        otherFields = {
-            @org.springframework.data.elasticsearch.annotations.InnerField(
-                suffix = "keyword",
-                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
-                ignoreAbove = 256
-            ),
-        }
-    )
     private String notes;
 
     @JdbcTypeCode(SqlTypes.VARCHAR)

@@ -5,14 +5,9 @@ services:
     extends:
       file: ./mysql.yml
       service: mysql
-  elasticsearch:
-    extends:
-      file: ./elasticsearch.yml
-      service: elasticsearch
   redis:
     extends:
       file: ./redis.yml
       service: redis
 volumes:
   mysql-data:
-  elasticsearch-data:

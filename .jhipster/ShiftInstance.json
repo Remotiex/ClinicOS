@@ -72,5 +72,6 @@
       "relationshipType": "many-to-one"
     }
   ],
+  "searchEngine": "no",
   "skipClient": true
 }

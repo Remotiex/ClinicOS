@@ -14,8 +14,6 @@ import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PatientAccountRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PatientProfileRepositoryEx;
-import com.remotiex.clinicos.repository.search.PatientAccountSearchRepository;
-import com.remotiex.clinicos.repository.search.PatientProfileSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.PatientAccountRowDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientAccountRowDtoEx.ProfileRowDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
@@ -55,28 +53,19 @@ public class PatientServiceEx {
     private final PatientAccountRepositoryEx patientAccountRepositoryEx;
     private final PatientProfileRepositoryEx patientProfileRepositoryEx;
     private final BookingRepositoryEx bookingRepositoryEx;
-    private final PatientAccountSearchRepository patientAccountSearchRepository;
-    private final PatientProfileSearchRepository patientProfileSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public PatientServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         PatientAccountRepositoryEx patientAccountRepositoryEx,
         PatientProfileRepositoryEx patientProfileRepositoryEx,
-        BookingRepositoryEx bookingRepositoryEx,
-        PatientAccountSearchRepository patientAccountSearchRepository,
-        PatientProfileSearchRepository patientProfileSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        BookingRepositoryEx bookingRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.patientAccountRepositoryEx = patientAccountRepositoryEx;
         this.patientProfileRepositoryEx = patientProfileRepositoryEx;
         this.bookingRepositoryEx = bookingRepositoryEx;
-        this.patientAccountSearchRepository = patientAccountSearchRepository;
-        this.patientProfileSearchRepository = patientProfileSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /**
@@ -199,7 +188,6 @@ public class PatientServiceEx {
         profile.setGender(vm.getGender());
         profile.setFileNumber(vm.getFileNumber());
         patientProfileRepositoryEx.save(profile);
-        afterCommit.run(() -> patientProfileSearchRepository.index(profile));
 
         return getRecord(clinicId, profileId);
     }
@@ -291,7 +279,6 @@ public class PatientServiceEx {
         PatientAccount account = patientAccountRepositoryEx.findOneByClinic_IdAndPhone(clinicId, phone).orElseGet(() -> {
             PatientAccount created = new PatientAccount().clinic(clinic).phone(phone).isBlocked(false);
             patientAccountRepositoryEx.save(created);
-            afterCommit.run(() -> patientAccountSearchRepository.index(created));
             return created;
         });
 
@@ -304,7 +291,6 @@ public class PatientServiceEx {
             .fileNumber(vm.getFileNumber())
             .clientId(vm.getClientId());
         patientProfileRepositoryEx.save(profile);
-        afterCommit.run(() -> patientProfileSearchRepository.index(profile));
 
         return OpsMapperEx.from(account, patientProfileRepositoryEx.findByAccount_IdOrderByIdAsc(account.getId()));
     }

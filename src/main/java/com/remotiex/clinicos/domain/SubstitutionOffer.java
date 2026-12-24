@@ -17,7 +17,6 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 @Entity
 @Table(name = "substitution_offer")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-@org.springframework.data.elasticsearch.annotations.Document(indexName = "substitutionoffer")
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class SubstitutionOffer implements Serializable {
 
@@ -27,7 +26,6 @@ public class SubstitutionOffer implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Long)
     private Long id;
 
     @Column(name = "price_delta", precision = 21, scale = 2)
@@ -36,14 +34,9 @@ public class SubstitutionOffer implements Serializable {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "response", nullable = false)
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword)
     private SubstitutionResponse response;
 
     @Column(name = "responded_at")
-    @org.springframework.data.elasticsearch.annotations.Field(
-        type = org.springframework.data.elasticsearch.annotations.FieldType.Date,
-        format = org.springframework.data.elasticsearch.annotations.DateFormat.date_time
-    )
     private Instant respondedAt;
 
     @ManyToOne(optional = false)

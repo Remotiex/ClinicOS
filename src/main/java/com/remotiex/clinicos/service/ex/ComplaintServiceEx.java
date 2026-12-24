@@ -8,7 +8,6 @@ import com.remotiex.clinicos.domain.enumeration.ComplaintStatus;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.PaymentComplaintRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
-import com.remotiex.clinicos.repository.search.PaymentComplaintSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ComplaintDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.OpenComplaintVM;
@@ -33,27 +32,21 @@ public class ComplaintServiceEx {
     private final TenantContextEx tenant;
     private final ReceiptRepositoryEx receiptRepositoryEx;
     private final PaymentComplaintRepositoryEx complaintRepositoryEx;
-    private final PaymentComplaintSearchRepository complaintSearchRepository;
     private final PaymentServiceEx payments;
     private final AuditLogRecorderEx audit;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ComplaintServiceEx(
         TenantContextEx tenant,
         ReceiptRepositoryEx receiptRepositoryEx,
         PaymentComplaintRepositoryEx complaintRepositoryEx,
-        PaymentComplaintSearchRepository complaintSearchRepository,
         PaymentServiceEx payments,
-        AuditLogRecorderEx audit,
-        AfterCommitExecutorEx afterCommit
+        AuditLogRecorderEx audit
     ) {
         this.tenant = tenant;
         this.receiptRepositoryEx = receiptRepositoryEx;
         this.complaintRepositoryEx = complaintRepositoryEx;
-        this.complaintSearchRepository = complaintSearchRepository;
         this.payments = payments;
         this.audit = audit;
-        this.afterCommit = afterCommit;
     }
 
     /** PUBLIC — the patient taps "المبلغ غير صحيح" on their receipt. No authentication. */
@@ -69,7 +62,6 @@ public class ComplaintServiceEx {
             .note(vm.getNote())
             .status(ComplaintStatus.OPEN);
         complaintRepositoryEx.save(complaint);
-        afterCommit.run(() -> complaintSearchRepository.index(complaint));
         return toDto(complaint);
     }
 
@@ -115,7 +107,6 @@ public class ComplaintServiceEx {
 
         complaint.setResolvedBy(owner.getUserProfile());
         complaintRepositoryEx.save(complaint);
-        afterCommit.run(() -> complaintSearchRepository.index(complaint));
 
         audit.record(
             complaint.getClinic(),

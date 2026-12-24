@@ -220,7 +220,6 @@ Worse than not having the feature: the owner sets it, and the system quietly doe
 | **X2** | `visits[].amount` on the patient record | Now that payments exist, it's a small join. Flagged in the booking-queue guide. 📱 |
 | **X3** | Doctor's free-text note per visit | FR-40. Not exposed. |
 | **X4** | Settlement PDF | Currently client-rendered from JSON (`entries[]` **is** the dispute pack). Confirm that's acceptable with the FE. |
-| **X5** | Elasticsearch reindex of pre-existing rows | New writes index correctly; anything created before indexing existed won't be searchable. |
 
 ---
 

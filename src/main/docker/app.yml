@@ -13,7 +13,6 @@ services:
       - SPRING_LIQUIBASE_URL=jdbc:mysql://mysql:3306/clinicos?useUnicode=true&characterEncoding=utf8&useSSL=false&useLegacyDatetimeCode=false&createDatabaseIfNotExist=true
       - JHIPSTER_CACHE_REDIS_SERVER=redis://redis:6379
       - JHIPSTER_CACHE_REDIS_CLUSTER=false
-      - SPRING_ELASTICSEARCH_URIS=http://elasticsearch:9200
     ports:
       - 127.0.0.1:8889:8889
     healthcheck:
@@ -28,20 +27,13 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-      elasticsearch:
-        condition: service_healthy
   mysql:
     extends:
       file: ./mysql.yml
       service: mysql
-  elasticsearch:
-    extends:
-      file: ./elasticsearch.yml
-      service: elasticsearch
   redis:
     extends:
       file: ./redis.yml
       service: redis
 volumes:
   mysql-data:
-  elasticsearch-data:

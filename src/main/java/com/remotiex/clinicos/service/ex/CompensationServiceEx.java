@@ -7,7 +7,6 @@ import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.CompensationAgreementRepositoryEx;
-import com.remotiex.clinicos.repository.search.CompensationAgreementSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.CompensationDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -31,23 +30,17 @@ public class CompensationServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
-    private final CompensationAgreementSearchRepository compensationSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public CompensationServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        CompensationAgreementRepositoryEx compensationRepositoryEx,
-        CompensationAgreementSearchRepository compensationSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        CompensationAgreementRepositoryEx compensationRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
         this.compensationRepositoryEx = compensationRepositoryEx;
-        this.compensationSearchRepository = compensationSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public CompensationDtoEx create(Long clinicId, Long doctorMemberId, CompensationVM vm) {
@@ -58,14 +51,12 @@ public class CompensationServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
         // Close the currently-open agreement the day before the new one starts.
-        compensationRepositoryEx
-            .findOneByClinic_IdAndDoctorMember_IdAndEffectiveToIsNull(clinicId, doctorMemberId)
-            .ifPresent(open -> {
-                if (open.getEffectiveTo() == null) {
-                    open.setEffectiveTo(vm.getEffectiveFrom().minusDays(1));
-                    compensationRepositoryEx.save(open);
-                }
-            });
+        compensationRepositoryEx.findOneByClinic_IdAndDoctorMember_IdAndEffectiveToIsNull(clinicId, doctorMemberId).ifPresent(open -> {
+            if (open.getEffectiveTo() == null) {
+                open.setEffectiveTo(vm.getEffectiveFrom().minusDays(1));
+                compensationRepositoryEx.save(open);
+            }
+        });
 
         CompensationAgreement agreement = new CompensationAgreement()
             .clinic(clinic)
@@ -76,7 +67,6 @@ public class CompensationServiceEx {
             .effectiveFrom(vm.getEffectiveFrom())
             .effectiveTo(vm.getEffectiveTo());
         compensationRepositoryEx.save(agreement);
-        afterCommit.run(() -> compensationSearchRepository.index(agreement));
         return toDto(agreement);
     }
 

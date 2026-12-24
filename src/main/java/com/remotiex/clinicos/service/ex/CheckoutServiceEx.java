@@ -9,7 +9,6 @@ import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
-import com.remotiex.clinicos.repository.search.BookingSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
@@ -40,8 +39,6 @@ public class CheckoutServiceEx {
     private final PaymentServiceEx payments;
     private final LedgerAccountProvisionerEx accounts;
     private final BookingEventRecorderEx events;
-    private final BookingSearchRepository bookingSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public CheckoutServiceEx(
         TenantContextEx tenant,
@@ -50,9 +47,7 @@ public class CheckoutServiceEx {
         BillingServiceEx billing,
         PaymentServiceEx payments,
         LedgerAccountProvisionerEx accounts,
-        BookingEventRecorderEx events,
-        BookingSearchRepository bookingSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        BookingEventRecorderEx events
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
@@ -61,8 +56,6 @@ public class CheckoutServiceEx {
         this.payments = payments;
         this.accounts = accounts;
         this.events = events;
-        this.bookingSearchRepository = bookingSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public BookingDtoEx checkout(Long clinicId, Long bookingId) {
@@ -105,7 +98,6 @@ public class CheckoutServiceEx {
             actor.getUserProfile(),
             balance.compareTo(BigDecimal.ZERO) > 0 ? "checkout with balance due " + balance : "checkout"
         );
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 }

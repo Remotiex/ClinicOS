@@ -34,7 +34,7 @@ Two surfaces (always think in both):
 
 ### `POST /api/ex/onboarding`  (public)
 Creates, atomically: the owner account (`User` + `UserProfile`), the `Clinic`, and the owner
-`ClinicMember(OWNER, ACTIVE)`. Also indexes the clinic into Elasticsearch.
+`ClinicMember(OWNER, ACTIVE)`.
 
 **Request body**
 ```jsonc
@@ -181,8 +181,8 @@ A super-admin page listing/searching onboarded clinics.
   in the navbar (shown only to admins) → *Clinics*.
 - **Login:** the seeded platform admin — `admin` / `admin` in dev (login field is `admin`, not a phone).
 - **Endpoint it calls:** `GET /api/admin/ex/clinics?query=<optional>` (under `/api/admin/**`, so
-  `ROLE_ADMIN`-only). With `query`, results come from **Elasticsearch**; without it, from the DB
-  (newest first). Each row includes the clinic + its OWNER's name/phone.
+  `ROLE_ADMIN`-only). `query` matches any part of the clinic's name, slug, specialty,
+  address, phone or WhatsApp number; results are newest first. Each row includes the clinic + its OWNER's name/phone.
 
 ```jsonc
 // GET /api/admin/ex/clinics  → 200
@@ -320,18 +320,9 @@ instead of repeating setup by hand.
 
 ---
 
-## 5. Elasticsearch
+## 5. End-to-end test checklist (for when the Expo FE is ready)
 
-On signup the backend indexes `Clinic`, `UserProfile`, and `ClinicMember` into ES **after the DB
-transaction commits** (the index call is async and re-reads by id, so it must run post-commit). The
-admin search (`?query=`) reads from the `clinic` index. ES must be running (see the Docker compose
-services on their non-default ports).
-
----
-
-## 6. End-to-end test checklist (for when the Expo FE is ready)
-
-1. Start infra: MySQL + Elasticsearch + Redis (Docker), then `./mvnw` (backend on `:8080`).
+1. Start infra: MySQL + Redis (Docker), then `./mvnw` (backend on `:8080`).
 2. **Signup**: `POST /api/ex/onboarding` → expect `201` + `login`.
 3. **Duplicate**: repeat same phone → expect `400 phoneexists`.
 4. **Bad phone**: `ownerPhone: "12345"` → expect `400 invalidphone`.

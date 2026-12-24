@@ -8,12 +8,11 @@ import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import com.remotiex.clinicos.repository.ClinicMemberRepository;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
-import com.remotiex.clinicos.repository.search.ClinicMemberSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.StaffDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
+import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.AddStaffVM;
 import com.remotiex.clinicos.web.rest.ex.vm.StaffStatusVM;
-import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,25 +31,19 @@ public class StaffServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepository clinicMemberRepository;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
-    private final ClinicMemberSearchRepository clinicMemberSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public StaffServiceEx(
         TenantContextEx tenant,
         AccountProvisioningServiceEx accountProvisioning,
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepository clinicMemberRepository,
-        ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        ClinicMemberSearchRepository clinicMemberSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ClinicMemberRepositoryEx clinicMemberRepositoryEx
     ) {
         this.tenant = tenant;
         this.accountProvisioning = accountProvisioning;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicMemberRepository = clinicMemberRepository;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
-        this.clinicMemberSearchRepository = clinicMemberSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public StaffDtoEx addStaff(Long clinicId, AddStaffVM vm) {
@@ -63,20 +56,19 @@ public class StaffServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
         UserProfile profile = accountProvisioning.provision(vm.getFullName(), vm.getPhone(), vm.getPassword());
-        ClinicMember member = new ClinicMember()
-            .role(vm.getRole())
-            .status(MemberStatus.ACTIVE)
-            .clinic(clinic)
-            .userProfile(profile);
+        ClinicMember member = new ClinicMember().role(vm.getRole()).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(profile);
         clinicMemberRepository.save(member);
-        afterCommit.run(() -> clinicMemberSearchRepository.index(member));
         return toDto(member);
     }
 
     @Transactional(readOnly = true)
     public List<StaffDtoEx> listStaff(Long clinicId) {
         tenant.requireOwner(clinicId);
-        return clinicMemberRepositoryEx.findByClinic_IdAndRoleInOrderByIdAsc(clinicId, STAFF_ROLES).stream().map(StaffServiceEx::toDto).toList();
+        return clinicMemberRepositoryEx
+            .findByClinic_IdAndRoleInOrderByIdAsc(clinicId, STAFF_ROLES)
+            .stream()
+            .map(StaffServiceEx::toDto)
+            .toList();
     }
 
     public StaffDtoEx setStatus(Long clinicId, Long memberId, StaffStatusVM vm) {
@@ -89,7 +81,6 @@ public class StaffServiceEx {
         }
         member.setStatus(vm.getStatus());
         clinicMemberRepository.save(member);
-        afterCommit.run(() -> clinicMemberSearchRepository.index(member));
         return toDto(member);
     }
 

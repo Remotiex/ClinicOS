@@ -21,7 +21,7 @@ application {
     nodePackageManager npm
     packageName com.remotiex.clinicos
     prodDatabaseType mysql
-    searchEngine elasticsearch
+    searchEngine no
     serverPort 8889
     serviceDiscoveryType false
     testFrameworks []
@@ -402,7 +402,7 @@ relationship ManyToOne {
 
 /* ==================== GENERATION OPTIONS ==================== */
 
-// Only the entity, its repository, search repository and changelogs are generated. Everything above
+// Only the entity, its repository and changelogs are generated. Everything above
 // them is hand-written (`Ex`), so no DTOs, services, filters or client screens are requested here.
 // JHipster has no option to skip just the REST resource: those files are skipped in .yo-resolve.
 skipClient *

@@ -11,7 +11,6 @@ import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftInstanceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
-import com.remotiex.clinicos.repository.search.ShiftInstanceSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SlotDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
@@ -45,26 +44,20 @@ public class ShiftInstanceServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ShiftTemplateRepositoryEx shiftTemplateRepositoryEx;
     private final ShiftInstanceRepositoryEx shiftInstanceRepositoryEx;
-    private final ShiftInstanceSearchRepository shiftInstanceSearchRepository;
     private final BookingRepositoryEx bookingRepositoryEx;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ShiftInstanceServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
         ShiftInstanceRepositoryEx shiftInstanceRepositoryEx,
-        ShiftInstanceSearchRepository shiftInstanceSearchRepository,
-        BookingRepositoryEx bookingRepositoryEx,
-        AfterCommitExecutorEx afterCommit
+        BookingRepositoryEx bookingRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.shiftTemplateRepositoryEx = shiftTemplateRepositoryEx;
         this.shiftInstanceRepositoryEx = shiftInstanceRepositoryEx;
-        this.shiftInstanceSearchRepository = shiftInstanceSearchRepository;
         this.bookingRepositoryEx = bookingRepositoryEx;
-        this.afterCommit = afterCommit;
     }
 
     /** LocalDate → the weekday convention used by ShiftTemplate: 0=Sunday … 6=Saturday. */
@@ -199,7 +192,6 @@ public class ShiftInstanceServiceEx {
                 .status(ShiftStatus.SCHEDULED)
                 .nextQueueNumber(1);
             shiftInstanceRepositoryEx.save(created);
-            afterCommit.run(() -> shiftInstanceSearchRepository.index(created));
             return created;
         });
     }

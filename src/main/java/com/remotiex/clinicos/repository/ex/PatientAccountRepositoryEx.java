@@ -25,8 +25,7 @@ public interface PatientAccountRepositoryEx extends JpaRepository<PatientAccount
      * S-05 search: an account matches if its OWN phone matches, or **any profile on it** matches by
      * name — a hit surfaces the whole family, same as the exact-phone lookup already does.
      *
-     * <p>Deliberately a DB query, not Elasticsearch: the generated ES {@code search()} has no tenant
-     * filter and would return patients from other clinics. At clinic scale a LIKE scan is ample.
+     * <p>Always scoped to one clinic. At clinic scale a LIKE scan is ample.
      */
     @Query(
         "select distinct a from PatientAccount a where a.clinic.id = :clinicId and (" +

@@ -4,8 +4,6 @@ import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicPolicy;
 import com.remotiex.clinicos.repository.ex.ClinicPolicyRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
-import com.remotiex.clinicos.repository.search.ClinicPolicySearchRepository;
-import com.remotiex.clinicos.repository.search.ClinicSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ClinicPolicyDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicSettingsDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
@@ -25,24 +23,15 @@ public class ClinicSettingsServiceEx {
     private final TenantContextEx tenant;
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicPolicyRepositoryEx clinicPolicyRepositoryEx;
-    private final ClinicSearchRepository clinicSearchRepository;
-    private final ClinicPolicySearchRepository clinicPolicySearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ClinicSettingsServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
-        ClinicPolicyRepositoryEx clinicPolicyRepositoryEx,
-        ClinicSearchRepository clinicSearchRepository,
-        ClinicPolicySearchRepository clinicPolicySearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ClinicPolicyRepositoryEx clinicPolicyRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicPolicyRepositoryEx = clinicPolicyRepositoryEx;
-        this.clinicSearchRepository = clinicSearchRepository;
-        this.clinicPolicySearchRepository = clinicPolicySearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +55,6 @@ public class ClinicSettingsServiceEx {
             .pendingTtlMinutes(vm.getPendingTtlMinutes())
             .noShowAutoHours(vm.getNoShowAutoHours());
         clinicRepositoryEx.save(clinic);
-        afterCommit.run(() -> clinicSearchRepository.index(clinic));
         return toDto(clinic);
     }
 
@@ -86,21 +74,20 @@ public class ClinicSettingsServiceEx {
             .map(p -> p.getVersion() + 1)
             .orElse(1);
 
-        clinicPolicyRepositoryEx
-            .findOneByClinic_IdAndActiveIsTrue(clinicId)
-            .ifPresent(current -> {
-                current.setActive(false);
-                clinicPolicyRepositoryEx.save(current);
-            });
+        clinicPolicyRepositoryEx.findOneByClinic_IdAndActiveIsTrue(clinicId).ifPresent(current -> {
+            current.setActive(false);
+            clinicPolicyRepositoryEx.save(current);
+        });
 
         ClinicPolicy policy = new ClinicPolicy().clinic(clinic).version(nextVersion).contentJson(vm.getContentJson()).active(true);
         clinicPolicyRepositoryEx.save(policy);
-        afterCommit.run(() -> clinicPolicySearchRepository.index(policy));
         return toDto(policy);
     }
 
     private Clinic loadClinic(Long clinicId) {
-        return clinicRepositoryEx.findById(clinicId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
+        return clinicRepositoryEx
+            .findById(clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
     }
 
     private static ClinicSettingsDtoEx toDto(Clinic c) {

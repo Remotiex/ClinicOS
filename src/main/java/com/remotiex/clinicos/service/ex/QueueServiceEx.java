@@ -8,7 +8,6 @@ import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
-import com.remotiex.clinicos.repository.search.BookingSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
@@ -42,22 +41,12 @@ public class QueueServiceEx {
 
     private final TenantContextEx tenant;
     private final BookingRepositoryEx bookingRepositoryEx;
-    private final BookingSearchRepository bookingSearchRepository;
     private final BookingEventRecorderEx events;
-    private final AfterCommitExecutorEx afterCommit;
 
-    public QueueServiceEx(
-        TenantContextEx tenant,
-        BookingRepositoryEx bookingRepositoryEx,
-        BookingSearchRepository bookingSearchRepository,
-        BookingEventRecorderEx events,
-        AfterCommitExecutorEx afterCommit
-    ) {
+    public QueueServiceEx(TenantContextEx tenant, BookingRepositoryEx bookingRepositoryEx, BookingEventRecorderEx events) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
-        this.bookingSearchRepository = bookingSearchRepository;
         this.events = events;
-        this.afterCommit = afterCommit;
     }
 
     /**
@@ -121,7 +110,6 @@ public class QueueServiceEx {
         }
         bookingRepositoryEx.save(booking);
         events.record(booking, from, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "check-in");
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 
@@ -168,7 +156,6 @@ public class QueueServiceEx {
         }
         bookingRepositoryEx.save(booking);
         events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), vm.getReason() + released);
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 
@@ -187,7 +174,6 @@ public class QueueServiceEx {
         booking.setQueuePosition((max == null ? 0 : max) + 1);
         bookingRepositoryEx.save(booking);
         events.record(booking, BookingState.CHECKED_IN, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "skip");
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 
@@ -203,7 +189,6 @@ public class QueueServiceEx {
         booking.setQueuePosition((minWaiting == null ? 1 : minWaiting) - 1);
         bookingRepositoryEx.save(booking);
         events.record(booking, BookingState.CHECKED_IN, BookingState.CHECKED_IN, ActorKind.USER, actor.getUserProfile(), "return");
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 
@@ -216,7 +201,6 @@ public class QueueServiceEx {
         booking.setState(target);
         bookingRepositoryEx.save(booking);
         events.record(booking, from, target, ActorKind.USER, actor.getUserProfile(), reason);
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
         return OpsMapperEx.from(booking);
     }
 

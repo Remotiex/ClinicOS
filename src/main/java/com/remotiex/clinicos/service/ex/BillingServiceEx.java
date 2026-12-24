@@ -8,7 +8,6 @@ import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
-import com.remotiex.clinicos.repository.search.BookingLineSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.BillSummaryDtoEx;
 import com.remotiex.clinicos.service.ex.dto.BookingLineDtoEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
@@ -37,25 +36,19 @@ public class BillingServiceEx {
     private final BookingLineRepositoryEx bookingLineRepositoryEx;
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
     private final PaymentRepositoryEx paymentRepositoryEx;
-    private final BookingLineSearchRepository bookingLineSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public BillingServiceEx(
         TenantContextEx tenant,
         BookingRepositoryEx bookingRepositoryEx,
         BookingLineRepositoryEx bookingLineRepositoryEx,
         ServiceItemRepositoryEx serviceItemRepositoryEx,
-        PaymentRepositoryEx paymentRepositoryEx,
-        BookingLineSearchRepository bookingLineSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        PaymentRepositoryEx paymentRepositoryEx
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
         this.bookingLineRepositoryEx = bookingLineRepositoryEx;
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
         this.paymentRepositoryEx = paymentRepositoryEx;
-        this.bookingLineSearchRepository = bookingLineSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /** FR-44: add a service to an open visit. Rejected once the visit is closed. */
@@ -104,7 +97,6 @@ public class BillingServiceEx {
             .addedBy(addedBy)
             .clientId(clientId);
         bookingLineRepositoryEx.save(line);
-        afterCommit.run(() -> bookingLineSearchRepository.index(line));
         return line;
     }
 

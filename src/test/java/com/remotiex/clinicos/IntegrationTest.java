@@ -2,8 +2,6 @@ package com.remotiex.clinicos;
 
 import com.remotiex.clinicos.config.AsyncSyncConfiguration;
 import com.remotiex.clinicos.config.DatabaseTestcontainer;
-import com.remotiex.clinicos.config.ElasticsearchTestConfiguration;
-import com.remotiex.clinicos.config.ElasticsearchTestContainer;
 import com.remotiex.clinicos.config.JacksonConfiguration;
 import com.remotiex.clinicos.config.RedisTestContainer;
 import java.lang.annotation.ElementType;
@@ -24,8 +22,7 @@ import org.springframework.boot.testcontainers.context.ImportTestcontainers;
         JacksonConfiguration.class,
         AsyncSyncConfiguration.class,
         com.remotiex.clinicos.config.JacksonHibernateConfiguration.class,
-        ElasticsearchTestConfiguration.class,
     }
 )
-@ImportTestcontainers({ DatabaseTestcontainer.class, ElasticsearchTestContainer.class, RedisTestContainer.class })
+@ImportTestcontainers({ DatabaseTestcontainer.class, RedisTestContainer.class })
 public @interface IntegrationTest {}

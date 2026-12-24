@@ -6,7 +6,6 @@ import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.ActorKind;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.repository.BookingEventRepository;
-import com.remotiex.clinicos.repository.search.BookingEventSearchRepository;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -19,17 +18,9 @@ import org.springframework.stereotype.Component;
 public class BookingEventRecorderEx {
 
     private final BookingEventRepository bookingEventRepository;
-    private final BookingEventSearchRepository bookingEventSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
-    public BookingEventRecorderEx(
-        BookingEventRepository bookingEventRepository,
-        BookingEventSearchRepository bookingEventSearchRepository,
-        AfterCommitExecutorEx afterCommit
-    ) {
+    public BookingEventRecorderEx(BookingEventRepository bookingEventRepository) {
         this.bookingEventRepository = bookingEventRepository;
-        this.bookingEventSearchRepository = bookingEventSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /**
@@ -47,7 +38,6 @@ public class BookingEventRecorderEx {
             .reason(reason)
             .at(Instant.now());
         bookingEventRepository.save(event);
-        afterCommit.run(() -> bookingEventSearchRepository.index(event));
         return event;
     }
 }

@@ -16,7 +16,6 @@ import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PatientProfileRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftInstanceRepositoryEx;
-import com.remotiex.clinicos.repository.search.BookingSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
@@ -49,10 +48,8 @@ public class BookingServiceEx {
     private final PatientProfileRepositoryEx patientProfileRepositoryEx;
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
     private final BookingRepositoryEx bookingRepositoryEx;
-    private final BookingSearchRepository bookingSearchRepository;
     private final BookingEventRecorderEx events;
     private final BillingServiceEx billing;
-    private final AfterCommitExecutorEx afterCommit;
 
     public BookingServiceEx(
         TenantContextEx tenant,
@@ -60,20 +57,16 @@ public class BookingServiceEx {
         PatientProfileRepositoryEx patientProfileRepositoryEx,
         ServiceItemRepositoryEx serviceItemRepositoryEx,
         BookingRepositoryEx bookingRepositoryEx,
-        BookingSearchRepository bookingSearchRepository,
         BookingEventRecorderEx events,
-        BillingServiceEx billing,
-        AfterCommitExecutorEx afterCommit
+        BillingServiceEx billing
     ) {
         this.tenant = tenant;
         this.shiftInstanceRepositoryEx = shiftInstanceRepositoryEx;
         this.patientProfileRepositoryEx = patientProfileRepositoryEx;
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
         this.bookingRepositoryEx = bookingRepositoryEx;
-        this.bookingSearchRepository = bookingSearchRepository;
         this.events = events;
         this.billing = billing;
-        this.afterCommit = afterCommit;
     }
 
     public BookingDtoEx create(Long clinicId, CreateBookingVM vm) {
@@ -165,7 +158,6 @@ public class BookingServiceEx {
         }
 
         events.record(booking, null, BookingState.CONFIRMED, ActorKind.USER, actor.getUserProfile(), overbook ? "overbook" : "booked");
-        afterCommit.run(() -> bookingSearchRepository.index(booking));
 
         LOG.debug("Booked #{} into shift {} (overbook={})", queueNumber, shift.getId(), overbook);
         return OpsMapperEx.from(booking);

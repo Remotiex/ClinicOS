@@ -16,7 +16,6 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 @Entity
 @Table(name = "service_item")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-@org.springframework.data.elasticsearch.annotations.Document(indexName = "serviceitem")
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class ServiceItem implements Serializable {
 
@@ -26,30 +25,16 @@ public class ServiceItem implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Long)
     private Long id;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "kind", nullable = false)
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword)
     private ServiceKind kind;
 
     @NotNull
     @Size(max = 120)
     @Column(name = "name_ar", length = 120, nullable = false)
-    @org.springframework.data.elasticsearch.annotations.MultiField(
-        mainField = @org.springframework.data.elasticsearch.annotations.Field(
-            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
-        ),
-        otherFields = {
-            @org.springframework.data.elasticsearch.annotations.InnerField(
-                suffix = "keyword",
-                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
-                ignoreAbove = 256
-            ),
-        }
-    )
     private String nameAr;
 
     @NotNull
@@ -59,7 +44,6 @@ public class ServiceItem implements Serializable {
 
     @Min(value = 0)
     @Column(name = "followup_window_days")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Integer)
     private Integer followupWindowDays;
 
     @DecimalMin(value = "0")
@@ -68,7 +52,6 @@ public class ServiceItem implements Serializable {
 
     @NotNull
     @Column(name = "active", nullable = false)
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Boolean)
     private Boolean active;
 
     @ManyToOne(optional = false)

@@ -4,7 +4,6 @@ import com.remotiex.clinicos.domain.AuditLog;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.repository.AuditLogRepository;
-import com.remotiex.clinicos.repository.search.AuditLogSearchRepository;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -16,17 +15,9 @@ import org.springframework.stereotype.Component;
 public class AuditLogRecorderEx {
 
     private final AuditLogRepository auditLogRepository;
-    private final AuditLogSearchRepository auditLogSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
-    public AuditLogRecorderEx(
-        AuditLogRepository auditLogRepository,
-        AuditLogSearchRepository auditLogSearchRepository,
-        AfterCommitExecutorEx afterCommit
-    ) {
+    public AuditLogRecorderEx(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
-        this.auditLogSearchRepository = auditLogSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public void record(Clinic clinic, UserProfile actor, String entityName, Object entityId, String action, String before, String after) {
@@ -40,6 +31,5 @@ public class AuditLogRecorderEx {
             .afterJson(after)
             .at(Instant.now());
         auditLogRepository.save(log);
-        afterCommit.run(() -> auditLogSearchRepository.index(log));
     }
 }

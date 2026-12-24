@@ -30,5 +30,6 @@
       "relationshipWithBuiltInEntity": true
     }
   ],
+  "searchEngine": "no",
   "skipClient": true
 }

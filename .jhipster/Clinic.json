@@ -74,5 +74,6 @@
   "incrementalChangelog": false,
   "name": "Clinic",
   "relationships": [],
+  "searchEngine": "no",
   "skipClient": true
 }

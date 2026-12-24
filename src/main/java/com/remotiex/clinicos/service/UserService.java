@@ -5,7 +5,6 @@ import com.remotiex.clinicos.domain.Authority;
 import com.remotiex.clinicos.domain.User;
 import com.remotiex.clinicos.repository.AuthorityRepository;
 import com.remotiex.clinicos.repository.UserRepository;
-import com.remotiex.clinicos.repository.search.UserSearchRepository;
 import com.remotiex.clinicos.security.AuthoritiesConstants;
 import com.remotiex.clinicos.security.SecurityUtils;
 import com.remotiex.clinicos.service.dto.AdminUserDTO;
@@ -38,8 +37,6 @@ public class UserService {
 
     private final PasswordEncoder passwordEncoder;
 
-    private final UserSearchRepository userSearchRepository;
-
     private final AuthorityRepository authorityRepository;
 
     private final CacheManager cacheManager;
@@ -47,13 +44,11 @@ public class UserService {
     public UserService(
         UserRepository userRepository,
         PasswordEncoder passwordEncoder,
-        UserSearchRepository userSearchRepository,
         AuthorityRepository authorityRepository,
         CacheManager cacheManager
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.userSearchRepository = userSearchRepository;
         this.authorityRepository = authorityRepository;
         this.cacheManager = cacheManager;
     }
@@ -64,7 +59,6 @@ public class UserService {
             // activate given user for the registration key.
             user.setActivated(true);
             user.setActivationKey(null);
-            userSearchRepository.save(user);
             this.clearUserCaches(user);
             LOG.debug("Activated user: {}", user);
             return user;
@@ -130,7 +124,6 @@ public class UserService {
         authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
         newUser.setAuthorities(authorities);
         userRepository.save(newUser);
-        userSearchRepository.save(newUser);
         this.clearUserCaches(newUser);
         LOG.debug("Created Information for User: {}", newUser);
         return newUser;
@@ -176,7 +169,6 @@ public class UserService {
             user.setAuthorities(authorities);
         }
         userRepository.save(user);
-        userSearchRepository.index(user);
         this.clearUserCaches(user);
         LOG.debug("Created Information for User: {}", user);
         return user;
@@ -213,7 +205,6 @@ public class UserService {
                     .map(Optional::get)
                     .forEach(managedAuthorities::add);
                 userRepository.save(user);
-                userSearchRepository.index(user);
                 this.clearUserCaches(user);
                 LOG.debug("Changed Information for User: {}", user);
                 return user;
@@ -224,7 +215,6 @@ public class UserService {
     public void deleteUser(String login) {
         userRepository.findOneByLogin(login).ifPresent(user -> {
             userRepository.delete(user);
-            userSearchRepository.deleteFromIndex(user);
             this.clearUserCaches(user);
             LOG.debug("Deleted User: {}", user);
         });
@@ -251,7 +241,6 @@ public class UserService {
                 user.setLangKey(langKey);
                 user.setImageUrl(imageUrl);
                 userRepository.save(user);
-                userSearchRepository.index(user);
                 this.clearUserCaches(user);
                 LOG.debug("Changed Information for User: {}", user);
             });
@@ -305,7 +294,6 @@ public class UserService {
             .forEach(user -> {
                 LOG.debug("Deleting not activated user {}", user.getLogin());
                 userRepository.delete(user);
-                userSearchRepository.deleteFromIndex(user);
                 this.clearUserCaches(user);
             });
     }

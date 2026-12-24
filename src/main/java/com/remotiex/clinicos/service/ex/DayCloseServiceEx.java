@@ -15,7 +15,6 @@ import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.DayCloseRepositoryEx;
 import com.remotiex.clinicos.repository.ex.LedgerEntryRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftInstanceDayRepositoryEx;
-import com.remotiex.clinicos.repository.search.DayCloseSearchRepository;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingLine;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingRequest;
 import com.remotiex.clinicos.service.ex.dto.DayCloseDtoEx;
@@ -63,8 +62,6 @@ public class DayCloseServiceEx {
     private final CompensationAllocatorEx allocator;
     private final AuditLogRecorderEx audit;
     private final ClinicClockEx clock;
-    private final DayCloseSearchRepository dayCloseSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public DayCloseServiceEx(
         TenantContextEx tenant,
@@ -76,9 +73,7 @@ public class DayCloseServiceEx {
         LedgerPostingServiceEx ledger,
         CompensationAllocatorEx allocator,
         AuditLogRecorderEx audit,
-        ClinicClockEx clock,
-        DayCloseSearchRepository dayCloseSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ClinicClockEx clock
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -90,8 +85,6 @@ public class DayCloseServiceEx {
         this.allocator = allocator;
         this.audit = audit;
         this.clock = clock;
-        this.dayCloseSearchRepository = dayCloseSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     @Transactional(readOnly = true)
@@ -165,7 +158,6 @@ public class DayCloseServiceEx {
             .note(vm.getNote())
             .closedBy(actor.getUserProfile());
         dayCloseRepositoryEx.save(dayClose);
-        afterCommit.run(() -> dayCloseSearchRepository.index(dayClose));
 
         // 3. Close the day's shifts.
         int closed = 0;

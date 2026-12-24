@@ -8,7 +8,6 @@ import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
-import com.remotiex.clinicos.repository.search.ShiftTemplateSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ShiftTemplateDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -28,23 +27,17 @@ public class ShiftTemplateServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final ShiftTemplateRepositoryEx shiftTemplateRepositoryEx;
-    private final ShiftTemplateSearchRepository shiftTemplateSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ShiftTemplateServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
-        ShiftTemplateSearchRepository shiftTemplateSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ShiftTemplateRepositoryEx shiftTemplateRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
         this.shiftTemplateRepositoryEx = shiftTemplateRepositoryEx;
-        this.shiftTemplateSearchRepository = shiftTemplateSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public ShiftTemplateDtoEx create(Long clinicId, ShiftTemplateVM vm) {
@@ -64,7 +57,6 @@ public class ShiftTemplateServiceEx {
             .bookingMode(vm.getBookingMode() != null ? vm.getBookingMode() : BookingMode.NUMBER)
             .active(vm.getActive() == null || vm.getActive());
         shiftTemplateRepositoryEx.save(template);
-        afterCommit.run(() -> shiftTemplateSearchRepository.index(template));
         return toDto(template);
     }
 
@@ -84,16 +76,16 @@ public class ShiftTemplateServiceEx {
             .bookingMode(vm.getBookingMode() != null ? vm.getBookingMode() : BookingMode.NUMBER)
             .active(vm.getActive() == null || vm.getActive());
         shiftTemplateRepositoryEx.save(template);
-        afterCommit.run(() -> shiftTemplateSearchRepository.index(template));
         return toDto(template);
     }
 
     @Transactional(readOnly = true)
     public List<ShiftTemplateDtoEx> list(Long clinicId, Long doctorMemberId) {
         tenant.requireMember(clinicId);
-        List<ShiftTemplate> templates = doctorMemberId != null
-            ? shiftTemplateRepositoryEx.findByClinic_IdAndDoctorMember_IdOrderByWeekdayAscStartTimeAsc(clinicId, doctorMemberId)
-            : shiftTemplateRepositoryEx.findByClinic_IdOrderByWeekdayAscStartTimeAsc(clinicId);
+        List<ShiftTemplate> templates =
+            doctorMemberId != null
+                ? shiftTemplateRepositoryEx.findByClinic_IdAndDoctorMember_IdOrderByWeekdayAscStartTimeAsc(clinicId, doctorMemberId)
+                : shiftTemplateRepositoryEx.findByClinic_IdOrderByWeekdayAscStartTimeAsc(clinicId);
         return templates.stream().map(ShiftTemplateServiceEx::toDto).toList();
     }
 
@@ -101,7 +93,9 @@ public class ShiftTemplateServiceEx {
         return clinicMemberRepositoryEx
             .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
             .filter(m -> m.getRole() == MemberRole.DOCTOR)
-            .orElseThrow(() -> new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "shiftTemplate", "invaliddoctor"));
+            .orElseThrow(() ->
+                new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "shiftTemplate", "invaliddoctor")
+            );
     }
 
     private static ShiftTemplateDtoEx toDto(ShiftTemplate t) {

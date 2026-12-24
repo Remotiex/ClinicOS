@@ -19,7 +19,6 @@ import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
-import com.remotiex.clinicos.repository.search.PaymentSearchRepository;
 import com.remotiex.clinicos.service.ex.CompensationAllocatorEx.Split;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingLine;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingRequest;
@@ -64,8 +63,6 @@ public class PaymentServiceEx {
     private final CompensationAllocatorEx allocator;
     private final ReceiptServiceEx receipts;
     private final AuditLogRecorderEx audit;
-    private final PaymentSearchRepository paymentSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public PaymentServiceEx(
         TenantContextEx tenant,
@@ -77,9 +74,7 @@ public class PaymentServiceEx {
         LedgerAccountProvisionerEx accounts,
         CompensationAllocatorEx allocator,
         ReceiptServiceEx receipts,
-        AuditLogRecorderEx audit,
-        PaymentSearchRepository paymentSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        AuditLogRecorderEx audit
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
@@ -91,8 +86,6 @@ public class PaymentServiceEx {
         this.allocator = allocator;
         this.receipts = receipts;
         this.audit = audit;
-        this.paymentSearchRepository = paymentSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public PaymentDtoEx record(Long clinicId, Long bookingId, RecordPaymentVM vm) {
@@ -136,7 +129,6 @@ public class PaymentServiceEx {
             .verifiedBy(actor.getUserProfile())
             .clientId(vm.getClientId());
         paymentRepositoryEx.save(payment);
-        afterCommit.run(() -> paymentSearchRepository.index(payment));
 
         // FR-56: the receipt goes out because a payment was recorded — the receptionist has no say.
         receipts.issueFor(payment);
@@ -198,7 +190,6 @@ public class PaymentServiceEx {
         payment.setAmount(correctedAmount);
         payment.setTransaction(corrected);
         paymentRepositoryEx.save(payment);
-        afterCommit.run(() -> paymentSearchRepository.index(payment));
 
         // 3. Corrected receipt — same number, next version, re-sent. Silent edits are impossible.
         receipts.supersede(payment, correctedAmount);

@@ -31,8 +31,6 @@
     "cleanup": "rimraf target/",
     "docker:db:down": "docker compose -f src/main/docker/mysql.yml down -v",
     "docker:db:up": "docker compose -f src/main/docker/mysql.yml up --wait",
-    "docker:elasticsearch:down": "docker compose -f src/main/docker/elasticsearch.yml down -v",
-    "docker:elasticsearch:up": "docker compose -f src/main/docker/elasticsearch.yml up --wait",
     "docker:redis:down": "docker compose -f src/main/docker/redis.yml down -v",
     "docker:redis:up": "docker compose -f src/main/docker/redis.yml up --wait",
     "java:docker": "./mvnw -ntp verify -DskipTests -Pprod jib:dockerBuild",

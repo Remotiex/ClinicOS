@@ -19,7 +19,6 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "payment")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-@org.springframework.data.elasticsearch.annotations.Document(indexName = "payment")
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class Payment implements Serializable {
 
@@ -29,13 +28,11 @@ public class Payment implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Long)
     private Long id;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "method", nullable = false)
-    @org.springframework.data.elasticsearch.annotations.Field(type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword)
     private PaymentMethod method;
 
     @NotNull
@@ -45,18 +42,6 @@ public class Payment implements Serializable {
 
     @Size(max = 500)
     @Column(name = "screenshot_url", length = 500)
-    @org.springframework.data.elasticsearch.annotations.MultiField(
-        mainField = @org.springframework.data.elasticsearch.annotations.Field(
-            type = org.springframework.data.elasticsearch.annotations.FieldType.Text
-        ),
-        otherFields = {
-            @org.springframework.data.elasticsearch.annotations.InnerField(
-                suffix = "keyword",
-                type = org.springframework.data.elasticsearch.annotations.FieldType.Keyword,
-                ignoreAbove = 256
-            ),
-        }
-    )
     private String screenshotUrl;
 
     @JdbcTypeCode(SqlTypes.VARCHAR)

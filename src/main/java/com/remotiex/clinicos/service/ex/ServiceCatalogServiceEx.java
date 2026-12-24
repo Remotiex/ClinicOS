@@ -7,7 +7,6 @@ import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
-import com.remotiex.clinicos.repository.search.ServiceItemSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ServiceItemDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -27,23 +26,17 @@ public class ServiceCatalogServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
-    private final ServiceItemSearchRepository serviceItemSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ServiceCatalogServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        ServiceItemRepositoryEx serviceItemRepositoryEx,
-        ServiceItemSearchRepository serviceItemSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ServiceItemRepositoryEx serviceItemRepositoryEx
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
-        this.serviceItemSearchRepository = serviceItemSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     public ServiceItemDtoEx create(Long clinicId, ServiceItemVM vm) {
@@ -63,7 +56,6 @@ public class ServiceCatalogServiceEx {
             .followupPrice(vm.getFollowupPrice())
             .active(vm.getActive() == null || vm.getActive());
         serviceItemRepositoryEx.save(item);
-        afterCommit.run(() -> serviceItemSearchRepository.index(item));
         return toDto(item);
     }
 
@@ -74,8 +66,7 @@ public class ServiceCatalogServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found"));
         ClinicMember doctor = resolveDoctor(clinicId, vm.getDoctorMemberId());
 
-        item
-            .doctorMember(doctor)
+        item.doctorMember(doctor)
             .kind(vm.getKind())
             .nameAr(vm.getNameAr())
             .price(vm.getPrice())
@@ -83,16 +74,16 @@ public class ServiceCatalogServiceEx {
             .followupPrice(vm.getFollowupPrice())
             .active(vm.getActive() == null || vm.getActive());
         serviceItemRepositoryEx.save(item);
-        afterCommit.run(() -> serviceItemSearchRepository.index(item));
         return toDto(item);
     }
 
     @Transactional(readOnly = true)
     public List<ServiceItemDtoEx> list(Long clinicId, Long doctorMemberId) {
         tenant.requireMember(clinicId);
-        List<ServiceItem> items = doctorMemberId != null
-            ? serviceItemRepositoryEx.findByClinic_IdAndDoctorMember_IdOrderByIdAsc(clinicId, doctorMemberId)
-            : serviceItemRepositoryEx.findByClinic_IdOrderByIdAsc(clinicId);
+        List<ServiceItem> items =
+            doctorMemberId != null
+                ? serviceItemRepositoryEx.findByClinic_IdAndDoctorMember_IdOrderByIdAsc(clinicId, doctorMemberId)
+                : serviceItemRepositoryEx.findByClinic_IdOrderByIdAsc(clinicId);
         return items.stream().map(ServiceCatalogServiceEx::toDto).toList();
     }
 
@@ -104,7 +95,9 @@ public class ServiceCatalogServiceEx {
         return clinicMemberRepositoryEx
             .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
             .filter(m -> m.getRole() == MemberRole.DOCTOR)
-            .orElseThrow(() -> new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "serviceItem", "invaliddoctor"));
+            .orElseThrow(() ->
+                new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "serviceItem", "invaliddoctor")
+            );
     }
 
     private static ServiceItemDtoEx toDto(ServiceItem s) {

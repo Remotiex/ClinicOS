@@ -56,7 +56,7 @@
     "packageFolder": "com/remotiex/clinicos/",
     "packageName": "com.remotiex.clinicos",
     "prodDatabaseType": "mysql",
-    "searchEngine": "elasticsearch",
+    "searchEngine": "no",
     "serverPort": "8889",
     "serviceDiscoveryType": false,
     "testFrameworks": [],

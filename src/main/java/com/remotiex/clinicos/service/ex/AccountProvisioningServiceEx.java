@@ -6,7 +6,6 @@ import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.repository.AuthorityRepository;
 import com.remotiex.clinicos.repository.UserRepository;
 import com.remotiex.clinicos.repository.ex.UserProfileRepositoryEx;
-import com.remotiex.clinicos.repository.search.UserProfileSearchRepository;
 import com.remotiex.clinicos.security.AuthoritiesConstants;
 import com.remotiex.clinicos.service.ex.util.PhoneUtilEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -32,23 +31,17 @@ public class AccountProvisioningServiceEx {
     private final UserProfileRepositoryEx userProfileRepositoryEx;
     private final AuthorityRepository authorityRepository;
     private final PasswordEncoder passwordEncoder;
-    private final UserProfileSearchRepository userProfileSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public AccountProvisioningServiceEx(
         UserRepository userRepository,
         UserProfileRepositoryEx userProfileRepositoryEx,
         AuthorityRepository authorityRepository,
-        PasswordEncoder passwordEncoder,
-        UserProfileSearchRepository userProfileSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.userProfileRepositoryEx = userProfileRepositoryEx;
         this.authorityRepository = authorityRepository;
         this.passwordEncoder = passwordEncoder;
-        this.userProfileSearchRepository = userProfileSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /**
@@ -78,7 +71,6 @@ public class AccountProvisioningServiceEx {
         UserProfile profile = new UserProfile().phone(login).fullName(fullName).internalUser(user);
         userProfileRepositoryEx.save(profile);
 
-        afterCommit.run(() -> userProfileSearchRepository.index(profile));
         return profile;
     }
 

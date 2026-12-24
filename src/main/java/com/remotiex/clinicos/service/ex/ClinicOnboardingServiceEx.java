@@ -10,8 +10,6 @@ import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
 import com.remotiex.clinicos.repository.ClinicMemberRepository;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
-import com.remotiex.clinicos.repository.search.ClinicMemberSearchRepository;
-import com.remotiex.clinicos.repository.search.ClinicSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.ClinicCreatedDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicSignupResultEx;
 import com.remotiex.clinicos.service.ex.util.SlugUtilEx;
@@ -40,26 +38,17 @@ public class ClinicOnboardingServiceEx {
     private final TenantContextEx tenant;
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepository clinicMemberRepository;
-    private final ClinicSearchRepository clinicSearchRepository;
-    private final ClinicMemberSearchRepository clinicMemberSearchRepository;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ClinicOnboardingServiceEx(
         AccountProvisioningServiceEx accountProvisioning,
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
-        ClinicMemberRepository clinicMemberRepository,
-        ClinicSearchRepository clinicSearchRepository,
-        ClinicMemberSearchRepository clinicMemberSearchRepository,
-        AfterCommitExecutorEx afterCommit
+        ClinicMemberRepository clinicMemberRepository
     ) {
         this.accountProvisioning = accountProvisioning;
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicMemberRepository = clinicMemberRepository;
-        this.clinicSearchRepository = clinicSearchRepository;
-        this.clinicMemberSearchRepository = clinicMemberSearchRepository;
-        this.afterCommit = afterCommit;
     }
 
     /** Public signup: new owner account + first clinic. */
@@ -124,17 +113,9 @@ public class ClinicOnboardingServiceEx {
             .pendingTtlMinutes(120);
         clinicRepositoryEx.save(clinic);
 
-        ClinicMember member = new ClinicMember()
-            .role(MemberRole.OWNER)
-            .status(MemberStatus.ACTIVE)
-            .clinic(clinic)
-            .userProfile(owner);
+        ClinicMember member = new ClinicMember().role(MemberRole.OWNER).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(owner);
         clinicMemberRepository.save(member);
 
-        afterCommit.run(() -> {
-            clinicSearchRepository.index(clinic);
-            clinicMemberSearchRepository.index(member);
-        });
         return member;
     }
 }

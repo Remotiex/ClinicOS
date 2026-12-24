@@ -16,12 +16,6 @@ import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.CompensationAgreementRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
-import com.remotiex.clinicos.repository.search.ClinicMemberSearchRepository;
-import com.remotiex.clinicos.repository.search.ClinicPolicySearchRepository;
-import com.remotiex.clinicos.repository.search.ClinicSearchRepository;
-import com.remotiex.clinicos.repository.search.CompensationAgreementSearchRepository;
-import com.remotiex.clinicos.repository.search.ServiceItemSearchRepository;
-import com.remotiex.clinicos.repository.search.ShiftTemplateSearchRepository;
 import com.remotiex.clinicos.service.ex.dto.CopyClinicResultEx;
 import com.remotiex.clinicos.service.ex.dto.CopyCountResultEx;
 import com.remotiex.clinicos.service.ex.dto.CopySectionResultEx;
@@ -60,60 +54,39 @@ public class ClinicCopyServiceEx {
     private final TenantContextEx tenant;
     private final ClinicClockEx clinicClock;
     private final ClinicRepositoryEx clinicRepositoryEx;
-    private final ClinicSearchRepository clinicSearchRepository;
     private final ClinicPolicyRepositoryEx clinicPolicyRepositoryEx;
-    private final ClinicPolicySearchRepository clinicPolicySearchRepository;
     private final ClinicMemberRepository clinicMemberRepository;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
-    private final ClinicMemberSearchRepository clinicMemberSearchRepository;
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
-    private final ServiceItemSearchRepository serviceItemSearchRepository;
     private final ShiftTemplateRepositoryEx shiftTemplateRepositoryEx;
-    private final ShiftTemplateSearchRepository shiftTemplateSearchRepository;
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
-    private final CompensationAgreementSearchRepository compensationSearchRepository;
     private final AccountProvisioningServiceEx accountProvisioning;
     private final AuditLogRecorderEx auditLog;
-    private final AfterCommitExecutorEx afterCommit;
 
     public ClinicCopyServiceEx(
         TenantContextEx tenant,
         ClinicClockEx clinicClock,
         ClinicRepositoryEx clinicRepositoryEx,
-        ClinicSearchRepository clinicSearchRepository,
         ClinicPolicyRepositoryEx clinicPolicyRepositoryEx,
-        ClinicPolicySearchRepository clinicPolicySearchRepository,
         ClinicMemberRepository clinicMemberRepository,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        ClinicMemberSearchRepository clinicMemberSearchRepository,
         ServiceItemRepositoryEx serviceItemRepositoryEx,
-        ServiceItemSearchRepository serviceItemSearchRepository,
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
-        ShiftTemplateSearchRepository shiftTemplateSearchRepository,
         CompensationAgreementRepositoryEx compensationRepositoryEx,
-        CompensationAgreementSearchRepository compensationSearchRepository,
         AccountProvisioningServiceEx accountProvisioning,
-        AuditLogRecorderEx auditLog,
-        AfterCommitExecutorEx afterCommit
+        AuditLogRecorderEx auditLog
     ) {
         this.tenant = tenant;
         this.clinicClock = clinicClock;
         this.clinicRepositoryEx = clinicRepositoryEx;
-        this.clinicSearchRepository = clinicSearchRepository;
         this.clinicPolicyRepositoryEx = clinicPolicyRepositoryEx;
-        this.clinicPolicySearchRepository = clinicPolicySearchRepository;
         this.clinicMemberRepository = clinicMemberRepository;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
-        this.clinicMemberSearchRepository = clinicMemberSearchRepository;
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
-        this.serviceItemSearchRepository = serviceItemSearchRepository;
         this.shiftTemplateRepositoryEx = shiftTemplateRepositoryEx;
-        this.shiftTemplateSearchRepository = shiftTemplateSearchRepository;
         this.compensationRepositoryEx = compensationRepositoryEx;
-        this.compensationSearchRepository = compensationSearchRepository;
         this.accountProvisioning = accountProvisioning;
         this.auditLog = auditLog;
-        this.afterCommit = afterCommit;
     }
 
     public CopyClinicResultEx copy(Long targetClinicId, Long sourceClinicId, CopyClinicVM vm) {
@@ -183,7 +156,6 @@ public class ClinicCopyServiceEx {
             .pendingTtlMinutes(source.getPendingTtlMinutes())
             .noShowAutoHours(source.getNoShowAutoHours());
         clinicRepositoryEx.save(target);
-        afterCommit.run(() -> clinicSearchRepository.index(target));
         return new CopySectionResultEx(true);
     }
 
@@ -197,7 +169,6 @@ public class ClinicCopyServiceEx {
 
         ClinicPolicy copy = new ClinicPolicy().clinic(target).version(1).contentJson(sourcePolicy.getContentJson()).active(true);
         clinicPolicyRepositoryEx.save(copy);
-        afterCommit.run(() -> clinicPolicySearchRepository.index(copy));
         return new CopySectionResultEx(true);
     }
 
@@ -226,7 +197,6 @@ public class ClinicCopyServiceEx {
                 .clinic(target)
                 .userProfile(result.profile());
             clinicMemberRepository.save(newMember);
-            afterCommit.run(() -> clinicMemberSearchRepository.index(newMember));
 
             if (sourceMember.getRole() == MemberRole.DOCTOR) {
                 doctorRemap.put(sourceMember.getId(), newMember);
@@ -272,7 +242,6 @@ public class ClinicCopyServiceEx {
                 .followupPrice(item.getFollowupPrice())
                 .active(item.getActive());
             serviceItemRepositoryEx.save(copy);
-            afterCommit.run(() -> serviceItemSearchRepository.index(copy));
             copied++;
         }
         return new CopyCountResultEx(copied, skipped);
@@ -300,7 +269,6 @@ public class ClinicCopyServiceEx {
                 .bookingMode(template.getBookingMode())
                 .active(template.getActive());
             shiftTemplateRepositoryEx.save(copy);
-            afterCommit.run(() -> shiftTemplateSearchRepository.index(copy));
             copied++;
         }
         return new CopyCountResultEx(copied, skipped);
@@ -332,7 +300,6 @@ public class ClinicCopyServiceEx {
                 .effectiveFrom(clinicClock.today())
                 .effectiveTo(null);
             compensationRepositoryEx.save(copy);
-            afterCommit.run(() -> compensationSearchRepository.index(copy));
             copied++;
         }
         return new CopyCountResultEx(copied, skipped);

@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.remotiex.clinicos.IntegrationTest;
 import com.remotiex.clinicos.domain.User;
 import com.remotiex.clinicos.repository.UserRepository;
-import com.remotiex.clinicos.repository.search.UserSearchRepository;
 import com.remotiex.clinicos.security.AuthoritiesConstants;
 import com.remotiex.clinicos.service.UserService;
 import java.util.Objects;
@@ -37,14 +36,6 @@ class PublicUserResourceIT {
 
     @Autowired
     private UserService userService;
-
-    /**
-     * This repository is mocked in the com.remotiex.clinicos.repository.search test package.
-     *
-     * @see com.remotiex.clinicos.repository.search.UserSearchRepositoryMockConfiguration
-     */
-    @Autowired
-    private UserSearchRepository mockUserSearchRepository;
 
     @Autowired
     private CacheManager cacheManager;

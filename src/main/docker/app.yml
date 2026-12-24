@@ -42,3 +42,6 @@ services:
     extends:
       file: ./redis.yml
       service: redis
+volumes:
+  mysql-data:
+  elasticsearch-data:

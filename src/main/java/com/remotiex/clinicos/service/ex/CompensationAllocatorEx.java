@@ -143,7 +143,7 @@ public class CompensationAllocatorEx {
         return doctorPct(agreement);
     }
 
-    /** The agreement in force on the visit date: effectiveFrom <= date <= effectiveTo (open-ended ok). */
+    /** The agreement in force on the visit date: effectiveFrom &lt;= date &lt;= effectiveTo (open-ended ok). */
     public CompensationAgreement effectiveOn(Long clinicId, Long doctorMemberId, LocalDate visitDate) {
         return compensationRepositoryEx
             .findByClinic_IdAndDoctorMember_IdOrderByEffectiveFromDesc(clinicId, doctorMemberId)

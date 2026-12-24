@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Owner's clinic P&L layer (F1: FR-22, FR-51). OWNER only — enforced in {@link OwnerDashboardServiceEx}. */
+/** Owner's clinic P&amp;L layer (F1: FR-22, FR-51). OWNER only — enforced in {@link OwnerDashboardServiceEx}. */
 @RestController
 @RequestMapping("/api/ex/clinics/{clinicId}/dashboard")
 public class OwnerDashboardResourceEx {

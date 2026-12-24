@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * The owner's clinic P&L layer (FR-22, FR-51) — today/period revenue, visits, no-show rate, a
+ * The owner's clinic P&amp;L layer (FR-22, FR-51) — today/period revenue, visits, no-show rate, a
  * per-doctor daily trend, shift rents due, the payment-method mix, day-close discrepancies, override
  * activity, and complaint counts per receptionist (FR-58). OWNER-only; read entirely off the ledger
  * and booking tables that {@code PaymentServiceEx}/{@code DayCloseServiceEx}/{@code ComplaintServiceEx}

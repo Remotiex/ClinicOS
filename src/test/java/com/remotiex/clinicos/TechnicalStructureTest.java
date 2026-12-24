@@ -2,6 +2,8 @@ package com.remotiex.clinicos;
 
 import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 import com.tngtech.archunit.core.importer.ImportOption.DoNotIncludeTests;
@@ -34,5 +36,10 @@ class TechnicalStructureTest {
         .ignoreDependency(alwaysTrue(), belongToAnyOf(
             com.remotiex.clinicos.config.Constants.class,
             com.remotiex.clinicos.config.ApplicationProperties.class
-        ));
+        ))
+        // Ex services take the client API's request/response models and throw its problem exceptions directly.
+        .ignoreDependency(
+            resideInAPackage("..service.ex.."),
+            resideInAnyPackage("..web.rest.ex.vm..", "..web.rest.errors..")
+        );
 }

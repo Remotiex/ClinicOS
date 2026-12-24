@@ -40,7 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The owner's clinic P&L layer (F1: FR-22, FR-51). A pure read model — every figure is a query over
+ * The owner's clinic P&amp;L layer (F1: FR-22, FR-51). A pure read model — every figure is a query over
  * data that {@code PaymentServiceEx}/{@code DayCloseServiceEx}/{@code ComplaintServiceEx}/
  * {@code SettlementServiceEx} already write correctly; nothing here posts to the ledger.
  *

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Owner-managed clinic staff (doctors & receptionists). Each gets a login-capable account. */
+/** Owner-managed clinic staff (doctors &amp; receptionists). Each gets a login-capable account. */
 @Service
 @Transactional
 public class StaffServiceEx {

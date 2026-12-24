@@ -1,0 +1,208 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: ClinicOS one-time setup - image repository, container roles and the GitHub deploy role
+
+# Applied by an administrator through deploy/setup.sh, never by the pipeline. The pipeline can therefore
+# not widen its own permissions.
+
+Parameters:
+  StackPrefix:
+    Type: String
+    Default: clinicos-production
+  GitHubSubjects:
+    Description: GitHub OIDC subjects allowed to deploy (classic and immutable formats of the main branch)
+    Type: CommaDelimitedList
+    Default: repo:Remotiex/ClinicOS:ref:refs/heads/main,repo:Remotiex@246475108/ClinicOS@1292225345:ref:refs/heads/main
+
+Resources:
+  ImageRepository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      RepositoryName: clinicos
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules":[{"rulePriority":1,"description":"Keep the last 5 images","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}
+
+  # Used by ECS to start containers: pulls the image, writes logs, reads the secrets.
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${StackPrefix}-execution
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: secrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/*
+
+  # Used by the app itself. It calls no AWS service; this only allows administrators to connect with ECS Exec.
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${StackPrefix}-task
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ecs-exec
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: '*'
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: clinicos-github-deploy
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubjects
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: PushImages
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !GetAtt ImageRepository.Arn
+              - Sid: UpdateStack
+                Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStacks
+                  - cloudformation:ExecuteChangeSet
+                Resource: !Sub arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackPrefix}/*
+              # Actions that AWS does not let us limit to single resources. Task definitions do nothing until a
+              # service uses them.
+              - Sid: Unscoped
+                Effect: Allow
+                Action:
+                  - application-autoscaling:Describe*
+                  - application-autoscaling:ListTagsForResource
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:ValidateTemplate
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:GetMetricData
+                  - ec2:Describe*
+                  - ecr:GetAuthorizationToken
+                  - ecs:DeregisterTaskDefinition
+                  - ecs:DescribeTaskDefinition
+                  - ecs:RegisterTaskDefinition
+                  - elasticache:Describe*
+                  - elasticache:ListTagsForResource
+                  - elasticloadbalancing:Describe*
+                  - rds:Describe*
+                Resource: '*'
+              - Sid: TagTaskDefinitions
+                Effect: Allow
+                Action: ecs:TagResource
+                Resource: !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${StackPrefix}:*
+              # Changes in place only. Creating, replacing or deleting infrastructure needs an administrator
+              # (deploy/setup.sh), so a merge can never remove the database.
+              - Sid: ChangeOwnResources
+                Effect: Allow
+                Action:
+                  - ecs:DescribeClusters
+                  - ecs:DescribeServiceDeployments
+                  - ecs:DescribeServices
+                  - ecs:ListServiceDeployments
+                  - ecs:ListTagsForResource
+                  - ecs:StopServiceDeployment
+                  - ecs:UpdateService
+                  - elasticache:ModifyReplicationGroup
+                  - elasticloadbalancing:ModifyListener
+                  - elasticloadbalancing:ModifyLoadBalancerAttributes
+                  - elasticloadbalancing:ModifyRule
+                  - elasticloadbalancing:ModifyTargetGroup
+                  - elasticloadbalancing:ModifyTargetGroupAttributes
+                  - logs:DescribeLogGroups
+                  - logs:PutRetentionPolicy
+                  - rds:ModifyDBInstance
+                Resource:
+                  - !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/${StackPrefix}
+                  - !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service/${StackPrefix}/*
+                  - !Sub arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:service-deployment/${StackPrefix}/*
+                  - !Sub arn:aws:elasticache:${AWS::Region}:${AWS::AccountId}:replicationgroup:${StackPrefix}
+                  - !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:loadbalancer/app/${StackPrefix}/*
+                  - !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener/app/${StackPrefix}/*
+                  - !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:listener-rule/app/${StackPrefix}/*
+                  - !Sub arn:aws:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/${StackPrefix}/*
+                  - !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/${StackPrefix}*
+                  - !Sub arn:aws:rds:${AWS::Region}:${AWS::AccountId}:db:${StackPrefix}
+              - Sid: ChangeAppScaling
+                Effect: Allow
+                Action:
+                  - application-autoscaling:PutScalingPolicy
+                  - application-autoscaling:RegisterScalableTarget
+                Resource: !Sub arn:aws:application-autoscaling:${AWS::Region}:${AWS::AccountId}:scalable-target/*
+                Condition:
+                  StringEquals:
+                    application-autoscaling:service-namespace: ecs
+              - Sid: ScalingAlarms
+                Effect: Allow
+                Action:
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:PutMetricAlarm
+                Resource: !Sub arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:TargetTracking-service/${StackPrefix}/*
+              - Sid: ReadContainerRoles
+                Effect: Allow
+                Action: iam:GetRole
+                Resource:
+                  - !GetAtt ExecutionRole.Arn
+                  - !GetAtt TaskRole.Arn
+              - Sid: PassContainerRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !GetAtt ExecutionRole.Arn
+                  - !GetAtt TaskRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+
+Outputs:
+  ImageRepositoryUri:
+    Value: !GetAtt ImageRepository.RepositoryUri

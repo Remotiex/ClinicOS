@@ -1,0 +1,10 @@
+[
+  { "ParameterKey": "TaskCpu", "ParameterValue": "512" },
+  { "ParameterKey": "TaskMemory", "ParameterValue": "1024" },
+  { "ParameterKey": "MinTasks", "ParameterValue": "1" },
+  { "ParameterKey": "MaxTasks", "ParameterValue": "2" },
+  { "ParameterKey": "DatabaseInstanceClass", "ParameterValue": "db.t4g.micro" },
+  { "ParameterKey": "DatabaseMultiAz", "ParameterValue": "false" },
+  { "ParameterKey": "DatabaseMaxStorageGb", "ParameterValue": "100" },
+  { "ParameterKey": "CacheNodeType", "ParameterValue": "cache.t4g.micro" }
+]

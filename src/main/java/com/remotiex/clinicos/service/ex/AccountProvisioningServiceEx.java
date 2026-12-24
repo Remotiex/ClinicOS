@@ -95,7 +95,7 @@ public class AccountProvisioningServiceEx {
         String login = PhoneUtilEx.normalizeEgyptianMobile(rawPhone);
         Optional<UserProfile> existing = userProfileRepositoryEx.findOneByPhone(login);
         if (existing.isPresent()) {
-            return new ProvisionOrAttachResult(existing.get(), null, false);
+            return new ProvisionOrAttachResult(existing.orElseThrow(), null, false);
         }
         String tempPassword = RandomUtil.generatePassword();
         UserProfile profile = provision(fullName, login, tempPassword);

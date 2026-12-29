@@ -144,8 +144,9 @@ The ClinicOS team's console isn't affected.
 
 **In the app.** The offline queue keeps a clinic's items on `402`, in order, and sends them once it is paid; other
 clinics' items still go out. It also keeps them when the sign-in ran out or the server was restarting, which used to
-delete them. Every other refusal still deletes the item, and no screen shows that yet. `GET /me` says which clinics are
-read-only; the app asks again every minute while one is.
+delete them. An item refused for any other reason stays on the device too, on a screen that gives the reason and lets
+staff retry or remove it. The one exception is a queue action that no longer applies because the visit has moved on:
+that is dropped. `GET /me` says which clinics are read-only; the app asks again every minute while one is.
 
 **When it starts.** With the first hourly job after the clinic's midnight. A clinic that works past midnight on that
 night is stopped mid-shift.

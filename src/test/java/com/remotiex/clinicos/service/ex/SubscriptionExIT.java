@@ -10,7 +10,11 @@ import static com.remotiex.clinicos.domain.enumeration.SubscriptionStatus.READ_O
 import static com.remotiex.clinicos.domain.enumeration.SubscriptionStatus.TRIALING;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.matches;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.remotiex.clinicos.domain.*;
 import com.remotiex.clinicos.domain.enumeration.*;
@@ -29,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -40,6 +45,9 @@ class SubscriptionExIT extends AbstractVisitExIT {
 
     private static final LocalDate SIGNUP = LocalDate.of(2027, 1, 17);
     private static final LocalDate TRIAL_END = LocalDate.of(2027, 1, 31);
+
+    @MockitoBean
+    private SlackSenderEx slack;
 
     @MockitoSpyBean
     private ClinicClockEx clock;
@@ -432,6 +440,24 @@ class SubscriptionExIT extends AbstractVisitExIT {
                 SubscriptionEventType.PLAN_CHANGED,
                 SubscriptionEventType.STARTED
             );
+    }
+
+    @Test
+    void theTeamHearsAboutUpgradesCancellationsAndLostClinics() {
+        activeUntilEndOfFebruary();
+        clearInvocations(slack);
+        on(TRIAL_END.plusDays(1));
+        team.changePlan(id, custom("2000", 5));
+        team.voidInvoice(id, open(SubscriptionInvoiceKind.UPGRADE).id(), "wrong <!channel>\nplan");
+        verify(slack).send(matches("(?s).*Invoice voided.*Reason: wrong &lt;!channel&gt; plan"));
+        team.changePlan(id, custom("2000", 5));
+        pay(open(SubscriptionInvoiceKind.UPGRADE));
+        verify(slack).send(matches("(?s).*Upgrade paid.*Custom, monthly.*Paid by: Cash.*"));
+        team.cancel(id, "closing down");
+        verify(slack).send(matches("(?s).*Subscription cancelled.*Works until: 2027-02-27.*Reason: closing down"));
+        runJobOn(LocalDate.of(2027, 2, 28));
+        verify(slack).send(matches("(?s).*read-only.*The subscription was cancelled"));
+        verifyNoMoreInteractions(slack);
     }
 
     // --- Helpers ---

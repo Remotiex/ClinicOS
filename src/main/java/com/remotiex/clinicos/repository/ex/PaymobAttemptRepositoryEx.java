@@ -3,6 +3,7 @@ package com.remotiex.clinicos.repository.ex;
 import com.remotiex.clinicos.domain.PaymobAttempt;
 import com.remotiex.clinicos.domain.enumeration.PaymobPurpose;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,6 +25,14 @@ public interface PaymobAttemptRepositoryEx extends JpaRepository<PaymobAttempt, 
     /** Every charge of a saved card for one invoice, newest first. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<PaymobAttempt> findByInvoice_IdAndPurposeOrderByIdDesc(Long invoiceId, PaymobPurpose purpose);
+
+    /** Charges of a saved card that Paymob hasn't confirmed and the team doesn't know about. */
+    @Query(
+        "select a.id from PaymobAttempt a where a.status = com.remotiex.clinicos.domain.enumeration.PaymobStatus.PENDING " +
+            "and a.purpose = com.remotiex.clinicos.domain.enumeration.PaymobPurpose.CARD_CHARGE " +
+            "and a.reportedAt is null and a.startedAt < :before order by a.id"
+    )
+    List<Long> unreported(@Param("before") Instant before);
 
     @Query("select a.subscription.clinic.id from PaymobAttempt a where a.id = :id")
     Optional<Long> clinicOf(@Param("id") Long id);

@@ -7,7 +7,6 @@ export interface IDashboardEx {
   weeks: { from: string; to: string; activeClinics: number }[];
   usage: { bookings: number; visits: number; noShows: number; paidVisits: number; recorded?: number | null };
   revenue: {
-    monthly: number;
     received: number;
     unpaid: number;
     unpaidClinics: number;
@@ -18,6 +17,28 @@ export interface IDashboardEx {
     cancelled: number;
     plans: IPlanRowEx[];
   };
+  recurring: {
+    monthly: number;
+    annual: number;
+    customers: number;
+    average?: number | null;
+    period: IChangeEx;
+    months: IChangeEx[];
+  };
+}
+
+/** Amounts are a month's income. */
+export interface IChangeEx {
+  from: string;
+  to: string;
+  startCustomers: number;
+  lostCustomers: number;
+  start: number;
+  added: number;
+  upgraded: number;
+  downgraded: number;
+  lost: number;
+  end: number;
 }
 
 export const PLAN_STATUSES = ['trialing', 'active', 'comped', 'pastDue', 'readOnly'] as const;

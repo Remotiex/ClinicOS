@@ -86,6 +86,13 @@ public class PaymobAttempt implements Serializable {
     @Column(name = "settled_at")
     private Instant settledAt;
 
+    /**
+     * When the ClinicOS team was told that Paymob never confirmed this charge.
+     */
+    @Schema(description = "When the ClinicOS team was told that Paymob never confirmed this charge.")
+    @Column(name = "reported_at")
+    private Instant reportedAt;
+
     @ManyToOne(optional = false)
     @NotNull
     @JsonIgnoreProperties(value = { "clinic", "plan", "nextPlan" }, allowSetters = true)
@@ -257,6 +264,19 @@ public class PaymobAttempt implements Serializable {
         this.settledAt = settledAt;
     }
 
+    public Instant getReportedAt() {
+        return this.reportedAt;
+    }
+
+    public PaymobAttempt reportedAt(Instant reportedAt) {
+        this.setReportedAt(reportedAt);
+        return this;
+    }
+
+    public void setReportedAt(Instant reportedAt) {
+        this.reportedAt = reportedAt;
+    }
+
     public ClinicSubscription getSubscription() {
         return this.subscription;
     }
@@ -331,6 +351,7 @@ public class PaymobAttempt implements Serializable {
             ", error='" + getError() + "'" +
             ", startedAt='" + getStartedAt() + "'" +
             ", settledAt='" + getSettledAt() + "'" +
+            ", reportedAt='" + getReportedAt() + "'" +
             "}";
     }
 }

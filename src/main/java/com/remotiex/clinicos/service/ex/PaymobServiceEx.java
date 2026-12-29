@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -71,6 +72,7 @@ public class PaymobServiceEx {
     private final ClinicMemberRepositoryEx members;
     private final TenantContextEx tenant;
     private final AuditLogRecorderEx audit;
+    private final TeamNotifierEx team;
     private final TransactionTemplate transaction;
     private final boolean production;
 
@@ -85,6 +87,7 @@ public class PaymobServiceEx {
         ClinicMemberRepositoryEx members,
         TenantContextEx tenant,
         AuditLogRecorderEx audit,
+        TeamNotifierEx team,
         TransactionTemplate transaction,
         Environment environment
     ) {
@@ -98,6 +101,7 @@ public class PaymobServiceEx {
         this.members = members;
         this.tenant = tenant;
         this.audit = audit;
+        this.team = team;
         this.transaction = transaction;
         this.production = environment.acceptsProfiles(Profiles.of(JHipsterConstants.SPRING_PROFILE_PRODUCTION));
     }
@@ -263,6 +267,23 @@ public class PaymobServiceEx {
             .filter(a -> a.getPurpose() == PaymobPurpose.CHECKOUT && a.getStatus() == PENDING)
             .filter(a -> a.getStartedAt().isAfter(Instant.now().minus(MIN_GAP)))
             .isPresent();
+    }
+
+    /** Tells the team once about each charge that Paymob hasn't confirmed for an hour. */
+    public void reportUnconfirmed() {
+        for (Long attemptId : attempts.unreported(Instant.now().minus(MIN_GAP))) {
+            Long clinicId = attempts.clinicOf(attemptId).orElseThrow();
+            transaction.executeWithoutResult(tx -> {
+                service.lock(clinicId);
+                attempts
+                    .lock(attemptId)
+                    .filter(a -> unconfirmed(a) && a.getReportedAt() == null)
+                    .ifPresent(a -> {
+                        a.setReportedAt(Instant.now());
+                        team.unconfirmed(a);
+                    });
+            });
+        }
     }
 
     // --- The ClinicOS team ---
@@ -490,11 +511,17 @@ public class PaymobServiceEx {
                 }
                 case DECLINED -> {
                     if (!paid) {
+                        // Paymob's answer and its callback both report the same decline.
+                        boolean known =
+                            attempt.getStatus() == DECLINED && Objects.equals(attempt.getPaymobTransactionId(), result.transactionId());
                         attempt
                             .status(DECLINED)
                             .paymobTransactionId(result.transactionId())
                             .error(shorten(result.error()))
                             .settledAt(Instant.now());
+                        if (!known) {
+                            team.declined(attempt);
+                        }
                     }
                 }
                 case REFUNDED -> {
@@ -520,6 +547,7 @@ public class PaymobServiceEx {
             attempt
                 .needsRefund(true)
                 .error(rightAmount ? "The invoice was already paid or voided" : "Paid " + result.amount() + " " + result.currency());
+            team.refundNeeded(attempt);
         }
     }
 
@@ -529,7 +557,7 @@ public class PaymobServiceEx {
             return;
         }
         LOG.error("Payment {} was made twice, one has to be refunded", first.getReference());
-        attempts.save(
+        PaymobAttempt second = attempts.save(
             new PaymobAttempt()
                 .purpose(first.getPurpose())
                 .status(SUCCEEDED)
@@ -544,6 +572,7 @@ public class PaymobServiceEx {
                 .startedAt(Instant.now())
                 .settledAt(Instant.now())
         );
+        team.refundNeeded(second);
     }
 
     // --- Cards ---
@@ -576,6 +605,7 @@ public class PaymobServiceEx {
                 );
             makeDefault(active, card);
             attempt.setCard(card);
+            team.cardSaved(card);
         });
     }
 

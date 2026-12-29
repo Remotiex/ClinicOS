@@ -120,6 +120,19 @@ const NOTICE = {
 };
 
 const planRow = { trialing: 0, active: 0, comped: 0, pastDue: 0, readOnly: 0, monthly: 0 };
+const CHANGE = {
+  from: '2026-11-01',
+  to: '2026-11-30',
+  startCustomers: 0,
+  lostCustomers: 0,
+  start: 0,
+  added: 0,
+  upgraded: 0,
+  downgraded: 0,
+  lost: 0,
+  end: 0,
+};
+
 const DASHBOARD = {
   from: '2026-11-30',
   to: '2026-12-29',
@@ -130,8 +143,18 @@ const DASHBOARD = {
     { from: '2026-12-23', to: '2026-12-29', activeClinics: 8 },
   ],
   usage: { bookings: 100, visits: 70, noShows: 10, paidVisits: 63, recorded: null },
-  revenue: {
+  recurring: {
     monthly: 2498,
+    annual: 29976,
+    customers: 4,
+    average: 624.5,
+    period: { ...CHANGE, startCustomers: 5, lostCustomers: 1, lost: 499 },
+    months: [
+      { ...CHANGE, added: 300 },
+      { ...CHANGE, from: '2026-12-01', to: '2026-12-29', startCustomers: 5, lostCustomers: 2, added: 100, upgraded: 100, lost: 100 },
+    ],
+  },
+  revenue: {
     received: 568.86,
     unpaid: 1138.86,
     unpaidClinics: 1,
@@ -244,6 +267,15 @@ describe('The console', () => {
     const bars = [...container.querySelectorAll<HTMLElement>('.bars-ex li div div')].map(bar => bar.style.inlineSize);
     expect(bars).toEqual(['50%', '100%']);
     expect(container.querySelector('main')!.innerHTML).not.toContain('translation-not-found');
+
+    expect(container.querySelector('[data-cy="annual"] dd')!.textContent).toContain('29,976');
+    expect(container.querySelector('[data-cy="churn"] dd')!.textContent).toContain('20%');
+    expect(screen.queryByText('40%')).not.toBeNull();
+    const chart = container.querySelector('[data-cy="incomeChart"]')!;
+    const gains = [...chart.querySelectorAll<HTMLElement>('.income-ex-gains')];
+    expect(gains[0].style.blockSize).toBe('75%');
+    expect([...gains[1].children].map(part => (part as HTMLElement).style.flexGrow)).toEqual(['100', '100', '100']);
+    expect(chart.querySelectorAll('.income-ex-column .income-ex-lost')).toHaveLength(1);
 
     fireEvent.click(screen.getByText('Last 7 days'));
     await waitFor(() => expect(vi.mocked(axios.get).mock.lastCall![0]).toBe('api/admin/ex/dashboard?days=7'));

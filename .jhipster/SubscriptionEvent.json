@@ -34,6 +34,13 @@
       "fieldType": "String",
       "fieldValidateRules": ["required", "maxlength"],
       "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "documentation": "The subscription's annual revenue after the event, so that past months can be worked out.",
+      "fieldName": "annualRevenue",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
     }
   ],
   "incrementalChangelog": true,

@@ -364,6 +364,8 @@ entity ClinicSubscription {
   billingDay Integer required min(1) max(31)
   nextPlanFrom LocalDate
   cancelAtPeriodEnd Boolean required
+  /** What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost. */
+  annualRevenue BigDecimal required min(0)
 }
 
 entity SubscriptionInvoice {
@@ -398,6 +400,8 @@ entity SubscriptionEvent {
   detail String maxlength(255)
   at Instant required
   actorLogin String required maxlength(50)
+  /** The subscription's annual revenue after the event, so that past months can be worked out. */
+  annualRevenue BigDecimal required min(0)
 }
 
 /** A card the owner saved at Paymob for renewals. */
@@ -426,6 +430,8 @@ entity PaymobAttempt {
   error String maxlength(255)
   startedAt Instant required
   settledAt Instant
+  /** When the ClinicOS team was told that Paymob never confirmed this charge. */
+  reportedAt Instant
 }
 
 /** A callback with a valid signature, stored before it is acted on. */

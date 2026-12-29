@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -48,6 +50,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -92,6 +95,9 @@ class PaymobExIT extends AbstractVisitExIT {
 
     @MockitoBean
     private PaymobClientEx paymob;
+
+    @MockitoBean
+    private SlackSenderEx slack;
 
     @Autowired
     private MockMvc mvc;
@@ -482,7 +488,59 @@ class PaymobExIT extends AbstractVisitExIT {
         );
     }
 
+    // --- The team's Slack channel ---
+
+    @Test
+    void theTeamHearsAboutCardsPaymentsAndDeclines() throws Exception {
+        assertThat(told()).satisfiesExactly(
+            text -> assertThat(text).contains("New clinic", "Clinic: Pays online (no. " + id + ")", "Solo, monthly"),
+            text -> assertThat(text).contains("Payment due, no saved card", "568.86 EGP")
+        );
+        saveCard("token-1", "4242");
+        assertThat(told()).singleElement().asString().contains("Card saved", "Visa ending 4242").doesNotContain("token-1");
+
+        charge(false, false);
+        runJob();
+        assertThat(told()).singleElement().asString().contains("Payment declined", "Saved card", "Insufficient funds");
+        // Paymob then reports the same decline.
+        ObjectNode same = transaction(last(), TOTAL, false);
+        same.put("id", Long.parseLong(last().getPaymobTransactionId()));
+        send(same, true);
+        assertThat(told()).isEmpty();
+
+        pass(Duration.ofHours(25));
+        charge(true, false);
+        runJob();
+        assertThat(told()).singleElement().asString().contains("First payment", "568.86 EGP with VAT", "Card", "Paid until: 2027-02-27");
+    }
+
+    @Test
+    void theTeamHearsOnceAboutAnUnconfirmedChargeAndAboutMoneyToRefund() throws Exception {
+        saveCard("token-1", "4242");
+        when(paymob.chargeCard(anyString(), anyString())).thenThrow(new IllegalStateException("timeout"));
+        told();
+        runJob();
+        assertThat(told()).as("within the hour").isEmpty();
+        pass(Duration.ofMinutes(61));
+        runJob();
+        assertThat(told()).singleElement().asString().contains("never confirmed", last().getReference());
+        runJob();
+        assertThat(told()).isEmpty();
+
+        send(paid(last(), 100), true);
+        assertThat(told()).singleElement().asString().contains("Payment to refund", "Paid 1.00 EGP");
+    }
+
     // --- Helpers ---
+
+    /** What was sent since the last time this was asked. */
+    private List<String> told() {
+        em.flush();
+        ArgumentCaptor<String> texts = ArgumentCaptor.forClass(String.class);
+        verify(slack, atLeast(0)).send(texts.capture());
+        clearInvocations(slack);
+        return texts.getAllValues();
+    }
 
     /** A request leaves nobody signed in; the owner of the test stays. */
     private ResultActions request(RequestBuilder request) throws Exception {

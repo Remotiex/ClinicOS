@@ -23,6 +23,7 @@ import com.remotiex.clinicos.domain.enumeration.SubscriptionPaymentMethod;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
+import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionEventRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionInvoiceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPaymentRepositoryEx;
@@ -64,7 +65,9 @@ public class SubscriptionServiceEx {
     private final SubscriptionInvoiceRepositoryEx invoices;
     private final SubscriptionPaymentRepositoryEx payments;
     private final SubscriptionEventRepositoryEx events;
+    private final SubscriptionCardRepositoryEx cards;
     private final ClinicMemberRepositoryEx members;
+    private final TeamNotifierEx team;
     private final ClinicClockEx clock;
 
     public SubscriptionServiceEx(
@@ -73,7 +76,9 @@ public class SubscriptionServiceEx {
         SubscriptionInvoiceRepositoryEx invoices,
         SubscriptionPaymentRepositoryEx payments,
         SubscriptionEventRepositoryEx events,
+        SubscriptionCardRepositoryEx cards,
         ClinicMemberRepositoryEx members,
+        TeamNotifierEx team,
         ClinicClockEx clock
     ) {
         this.subscriptions = subscriptions;
@@ -81,7 +86,9 @@ public class SubscriptionServiceEx {
         this.invoices = invoices;
         this.payments = payments;
         this.events = events;
+        this.cards = cards;
         this.members = members;
+        this.team = team;
         this.clock = clock;
     }
 
@@ -102,11 +109,13 @@ public class SubscriptionServiceEx {
         ClinicSubscription subscription = new ClinicSubscription()
             .clinic(clinic)
             .status(trial ? TRIALING : PAST_DUE)
-            .cancelAtPeriodEnd(false);
+            .cancelAtPeriodEnd(false)
+            .annualRevenue(BigDecimal.ZERO);
         usePlan(subscription, plan);
         coverUntil(subscription, clock.today().plusDays(trial ? SubscriptionRulesEx.TRIAL_DAYS : 0));
         subscriptions.save(subscription);
         event(subscription, SubscriptionEventType.STARTED, plan.getCode());
+        team.clinicSignedUp(subscription);
         advance(subscription);
     }
 
@@ -298,6 +307,7 @@ public class SubscriptionServiceEx {
         SubscriptionPaymentMethod method,
         String reference
     ) {
+        boolean first = !invoices.existsBySubscription_IdAndStatus(subscription.getId(), SubscriptionInvoiceStatus.PAID);
         SubscriptionPayment payment = payments.save(
             new SubscriptionPayment()
                 .invoice(invoice)
@@ -315,6 +325,7 @@ public class SubscriptionServiceEx {
         } else {
             settleRenewal(subscription, invoice);
         }
+        team.paid(invoice, payment, first);
         return payment;
     }
 
@@ -370,6 +381,9 @@ public class SubscriptionServiceEx {
             // The days it was priced for are over.
             voidOpen(subscription, SubscriptionInvoiceKind.UPGRADE);
             moveTo(subscription, PAST_DUE, SubscriptionEventType.PAST_DUE);
+            if (cards.findBySubscription_IdAndRemovedAtIsNullOrderByIsDefaultDescIdDesc(subscription.getId()).isEmpty()) {
+                open(subscription, SubscriptionInvoiceKind.RENEWAL).ifPresent(invoice -> team.unpaidWithoutCard(subscription, invoice));
+            }
         }
         if (!today.isBefore(end.plusDays(SubscriptionRulesEx.GRACE_DAYS))) {
             moveTo(subscription, READ_ONLY, SubscriptionEventType.READ_ONLY);
@@ -379,6 +393,9 @@ public class SubscriptionServiceEx {
     private void moveTo(ClinicSubscription subscription, SubscriptionStatus status, SubscriptionEventType type) {
         subscription.setStatus(status);
         event(subscription, type, null);
+        if (status == READ_ONLY) {
+            team.readOnly(subscription);
+        }
     }
 
     private void coverFree(ClinicSubscription subscription, SubscriptionStatus status, LocalDate until, SubscriptionEventType type) {
@@ -520,7 +537,9 @@ public class SubscriptionServiceEx {
         return members.countByClinic_IdAndRoleAndStatus(clinicId, role, MemberStatus.ACTIVE);
     }
 
+    /** Call after the change: what the clinic is worth now is worked out and kept here. */
     private void event(ClinicSubscription subscription, SubscriptionEventType type, String detail) {
+        subscription.setAnnualRevenue(SubscriptionRulesEx.annualRevenue(subscription));
         events.save(
             new SubscriptionEvent()
                 .subscription(subscription)
@@ -529,6 +548,7 @@ public class SubscriptionServiceEx {
                 .detail(detail)
                 .at(Instant.now())
                 .actorLogin(currentLogin())
+                .annualRevenue(subscription.getAnnualRevenue())
         );
     }
 

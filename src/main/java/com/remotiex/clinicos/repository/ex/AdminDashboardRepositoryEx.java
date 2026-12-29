@@ -82,7 +82,7 @@ public interface AdminDashboardRepositoryEx extends JpaRepository<Clinic, Long> 
     // --- Revenue ---
 
     @Query(
-        "select p as plan, s.status as status, count(s) as clinics, sum(s.agreedPrice) as price " +
+        "select p as plan, s.status as status, count(s) as clinics, sum(s.annualRevenue) as annualRevenue " +
             "from ClinicSubscription s join s.plan p group by p, s.status"
     )
     List<PlanCount> planCounts();
@@ -91,7 +91,23 @@ public interface AdminDashboardRepositoryEx extends JpaRepository<Clinic, Long> 
         SubscriptionPlan getPlan();
         SubscriptionStatus getStatus();
         long getClinics();
-        BigDecimal getPrice();
+        BigDecimal getAnnualRevenue();
+    }
+
+    /**
+     * What each clinic paid us a year just before a moment, without those that paid nothing. The ids of a subscription's
+     * events follow the order in which they happened, because it is locked while it changes.
+     */
+    @Query(
+        "select e.subscription.id as subscriptionId, e.annualRevenue as annualRevenue from SubscriptionEvent e " +
+            "where e.annualRevenue > 0 and e.id in " +
+            "(select max(last.id) from SubscriptionEvent last where last.at < :before group by last.subscription.id)"
+    )
+    List<Worth> worthBefore(@Param("before") Instant before);
+
+    interface Worth {
+        Long getSubscriptionId();
+        BigDecimal getAnnualRevenue();
     }
 
     /** A payment through Paymob keeps the number of its transaction, which finds the refund. */

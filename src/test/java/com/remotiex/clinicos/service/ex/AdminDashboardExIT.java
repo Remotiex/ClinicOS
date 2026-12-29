@@ -137,13 +137,13 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         Long id = newClinic();
         AdminDashboardEx.Revenue trial = count().revenue();
         assertThat(trial.trialsStarted()).isEqualTo(before.revenue().trialsStarted() + 1);
-        assertThat(trial.monthly()).isEqualByComparingTo(before.revenue().monthly());
+        assertThat(count().recurring()).isEqualTo(before.recurring());
         assertThat(solo(trial).trialing()).isEqualTo(solo(before.revenue()).trialing() + 1);
 
         payNext(id);
         AdminDashboardEx.Revenue paid = count().revenue();
         assertThat(paid.converted()).isEqualTo(before.revenue().converted() + 1);
-        assertThat(paid.monthly().subtract(before.revenue().monthly())).isEqualByComparingTo("499");
+        assertThat(count().recurring().monthly().subtract(before.recurring().monthly())).isEqualByComparingTo("499");
         assertThat(paid.received().subtract(before.revenue().received())).isEqualByComparingTo("568.86");
 
         payNext(id);
@@ -190,11 +190,81 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         );
         payNext(id);
         AdminDashboardEx.Revenue revenue = count().revenue();
-        assertThat(revenue.monthly().subtract(before.revenue().monthly())).isEqualByComparingTo("1000");
+        assertThat(count().recurring().monthly().subtract(before.recurring().monthly())).isEqualByComparingTo("1000");
         assertThat(revenue.plans().getLast().nameEn()).isNull();
         assertThat(revenue.plans())
             .filteredOn(p -> p.nameEn() == null)
             .hasSize(1);
+    }
+
+    @Test
+    void aLateCustomerCountsUntilItIsReadOnlyAndIsThenLost() {
+        Long id = newClinic();
+        payNext(id);
+        team.issueNextInvoice(id, "x");
+        LocalDate end = team.get(id).subscription().coveredUntil();
+        on(end);
+        advanceByJob();
+        assertThat(team.get(id).subscription().status()).isEqualTo(SubscriptionStatus.PAST_DUE);
+        assertThat(annual()).as("a week of grace").isEqualByComparingTo("5988");
+
+        on(end.plusDays(SubscriptionRulesEx.GRACE_DAYS));
+        advanceByJob();
+        assertThat(team.get(id).subscription().status()).isEqualTo(SubscriptionStatus.READ_ONLY);
+        assertThat(annual()).isZero();
+        on(day);
+        assertThat(period().added()).as("came and went in the period").isEqualByComparingTo(before.recurring().period().added());
+        assertThat(period().lostCustomers()).isEqualTo(before.recurring().period().lostCustomers());
+
+        happened(id, SubscriptionEventType.PAID, day.minusDays(40));
+        assertThat(period().startCustomers()).isEqualTo(before.recurring().period().startCustomers() + 1);
+        assertThat(period().lostCustomers()).isEqualTo(before.recurring().period().lostCustomers() + 1);
+        assertThat(period().lost().subtract(before.recurring().period().lost())).isEqualByComparingTo("499");
+    }
+
+    @Test
+    void aFreePeriodAndAnEndedTrialAreNoIncome() {
+        Long id = newClinic();
+        on(day.plusDays(14));
+        advanceByJob();
+        assertThat(team.get(id).subscription().status()).isEqualTo(SubscriptionStatus.PAST_DUE);
+        assertThat(annual()).isZero();
+        pay(id, team.get(id).subscription().invoices().getFirst());
+        assertThat(annual()).isEqualByComparingTo("5988");
+        team.comp(id, team.get(id).subscription().coveredUntil().plusDays(10), "x");
+        assertThat(annual()).isZero();
+    }
+
+    @Test
+    void eachMonthSaysWhatWasAddedAndWhatChanged() {
+        Long id = newClinic();
+        payNext(id);
+        happened(id, SubscriptionEventType.STARTED, day.withDayOfMonth(1).minusMonths(2));
+        happened(id, SubscriptionEventType.PAID, day.withDayOfMonth(1).minusMonths(2));
+        SupportPlanVM.Custom dearer = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("999"), 5, null);
+        team.changePlan(id, new SupportPlanVM(null, dearer, "x"));
+        pay(id, team.get(id).subscription().invoices().getFirst());
+
+        assertThat(before.recurring().months()).hasSize(AdminDashboardServiceEx.MONTHS);
+        assertThat(month(2).added().subtract(monthBefore(2).added())).isEqualByComparingTo("499");
+        assertThat(month(1).start().subtract(monthBefore(1).start())).isEqualByComparingTo("499");
+        assertThat(month(1).added()).isEqualByComparingTo(monthBefore(1).added());
+        assertThat(month(0).upgraded().subtract(monthBefore(0).upgraded())).isEqualByComparingTo("500");
+        assertThat(month(0).end().subtract(monthBefore(0).end())).isEqualByComparingTo("999");
+        assertThat(month(0).to()).isEqualTo(day);
+        assertThat(month(1).to()).isEqualTo(day.withDayOfMonth(1).minusDays(1));
+
+        // A smaller plan starts with the next period.
+        SupportPlanVM.Custom smaller = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("300"), 5, null);
+        team.changePlan(id, new SupportPlanVM(null, smaller, "x"));
+        assertThat(annual()).isEqualByComparingTo("11988");
+        SubscriptionEvent upgrade = last(id, SubscriptionEventType.PLAN_CHANGED);
+        upgrade.setAt(clock.startOfDay(day.withDayOfMonth(1).minusMonths(1)));
+        on(team.get(id).subscription().coveredUntil());
+        advanceByJob();
+        assertThat(annual()).isEqualByComparingTo("3600");
+        on(day);
+        assertThat(month(0).downgraded().subtract(monthBefore(0).downgraded())).isEqualByComparingTo("699");
     }
 
     @Test
@@ -241,6 +311,46 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         for (int days : new int[] { 0, 93 }) {
             assertThatThrownBy(() -> dashboard.recent(days)).isInstanceOf(BadRequestAlertException.class);
         }
+    }
+
+    private BigDecimal annual() {
+        return count().recurring().annual().subtract(before.recurring().annual());
+    }
+
+    private AdminDashboardEx.Change period() {
+        return count().recurring().period();
+    }
+
+    private AdminDashboardEx.Change month(int monthsAgo) {
+        return count()
+            .recurring()
+            .months()
+            .get(AdminDashboardServiceEx.MONTHS - 1 - monthsAgo);
+    }
+
+    private AdminDashboardEx.Change monthBefore(int monthsAgo) {
+        return before
+            .recurring()
+            .months()
+            .get(AdminDashboardServiceEx.MONTHS - 1 - monthsAgo);
+    }
+
+    /** Moves the clinic's last event of a type to an earlier day. */
+    private void happened(Long id, SubscriptionEventType type, LocalDate on) {
+        last(id, type).setAt(clock.startOfDay(on));
+        em.flush();
+    }
+
+    private SubscriptionEvent last(Long id, SubscriptionEventType type) {
+        return em
+            .createQuery(
+                "from SubscriptionEvent e where e.subscription.clinic.id = :id and e.type = :type order by e.id desc",
+                SubscriptionEvent.class
+            )
+            .setParameter("id", id)
+            .setParameter("type", type)
+            .setMaxResults(1)
+            .getSingleResult();
     }
 
     private AdminDashboardEx count() {

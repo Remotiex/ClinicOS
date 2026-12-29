@@ -6,7 +6,16 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** All clinics together, over the days {@code from} to {@code to}. Names no clinic and no patient. */
-public record AdminDashboardEx(LocalDate from, LocalDate to, Instant at, Growth growth, List<Week> weeks, Usage usage, Revenue revenue) {
+public record AdminDashboardEx(
+    LocalDate from,
+    LocalDate to,
+    Instant at,
+    Growth growth,
+    List<Week> weeks,
+    Usage usage,
+    Revenue revenue,
+    Recurring recurring
+) {
     /**
      * @param created clinics that signed up in the period; {@code ready} and {@code booked} are those of them that have
      *     since finished setup and taken a booking
@@ -29,7 +38,6 @@ public record AdminDashboardEx(LocalDate from, LocalDate to, Instant at, Growth 
     /**
      * What clinics pay ClinicOS.
      *
-     * @param monthly what paying clinics pay a month now, before VAT
      * @param received in the period, with VAT, without payments that were refunded in full
      * @param unpaid renewals that are due now, with VAT, of clinics that have paid before
      * @param converted clinics whose first payment was in the period and followed a trial
@@ -37,7 +45,6 @@ public record AdminDashboardEx(LocalDate from, LocalDate to, Instant at, Growth 
      * @param cancelled clinics that cancelled in the period and haven't resumed
      */
     public record Revenue(
-        BigDecimal monthly,
         BigDecimal received,
         BigDecimal unpaid,
         long unpaidClinics,
@@ -47,6 +54,45 @@ public record AdminDashboardEx(LocalDate from, LocalDate to, Instant at, Growth 
         long failedClinics,
         long cancelled,
         List<Plan> plans
+    ) {}
+
+    /**
+     * Subscriptions as a steady income, before VAT. A clinic counts from its first payment until it becomes read-only or
+     * gets a free period, so also while a renewal is up to {@code GRACE_DAYS} late.
+     *
+     * @param monthly what customers pay a month now (MRR); a yearly price counts as one twelfth
+     * @param annual the same for a year (ARR)
+     * @param customers clinics that count now
+     * @param average monthly divided by customers, null without any
+     * @param period what changed in the period; {@code months} are calendar months, oldest first, up to today
+     */
+    public record Recurring(
+        BigDecimal monthly,
+        BigDecimal annual,
+        long customers,
+        BigDecimal average,
+        Change period,
+        List<Change> months
+    ) {}
+
+    /**
+     * Amounts are a month's income. Start + added + upgraded - downgraded - lost = end, apart from rounding.
+     *
+     * @param startCustomers clinics that counted when it began; {@code lostCustomers} are those of them that no longer
+     *     did when it ended. A clinic that left and came back in between is not lost
+     * @param added from clinics that didn't count when it began: new ones, and ones that came back
+     */
+    public record Change(
+        LocalDate from,
+        LocalDate to,
+        long startCustomers,
+        long lostCustomers,
+        BigDecimal start,
+        BigDecimal added,
+        BigDecimal upgraded,
+        BigDecimal downgraded,
+        BigDecimal lost,
+        BigDecimal end
     ) {}
 
     /** Clinics on a plan now, by status. The names are null for all custom plans together. */

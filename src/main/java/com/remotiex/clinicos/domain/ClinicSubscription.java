@@ -71,6 +71,18 @@ public class ClinicSubscription implements Serializable {
     @Column(name = "cancel_at_period_end", nullable = false)
     private Boolean cancelAtPeriodEnd;
 
+    /**
+     * What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost.
+     */
+    @Schema(
+        description = "What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost.",
+        required = true
+    )
+    @NotNull
+    @DecimalMin(value = "0")
+    @Column(name = "annual_revenue", precision = 21, scale = 2, nullable = false)
+    private BigDecimal annualRevenue;
+
     @ManyToOne(optional = false)
     @NotNull
     private Clinic clinic;
@@ -175,6 +187,19 @@ public class ClinicSubscription implements Serializable {
         this.cancelAtPeriodEnd = cancelAtPeriodEnd;
     }
 
+    public BigDecimal getAnnualRevenue() {
+        return this.annualRevenue;
+    }
+
+    public ClinicSubscription annualRevenue(BigDecimal annualRevenue) {
+        this.setAnnualRevenue(annualRevenue);
+        return this;
+    }
+
+    public void setAnnualRevenue(BigDecimal annualRevenue) {
+        this.annualRevenue = annualRevenue;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -244,6 +269,7 @@ public class ClinicSubscription implements Serializable {
             ", billingDay=" + getBillingDay() +
             ", nextPlanFrom='" + getNextPlanFrom() + "'" +
             ", cancelAtPeriodEnd='" + getCancelAtPeriodEnd() + "'" +
+            ", annualRevenue=" + getAnnualRevenue() +
             "}";
     }
 }

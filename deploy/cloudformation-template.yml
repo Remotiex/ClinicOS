@@ -23,6 +23,12 @@ Parameters:
     Default: 'false'
     AllowedValues: ['true', 'false']
 
+  SlackEnabled:
+    Description: true posts sign-ups and subscription payments to Slack. Create /clinicos/production/slack-webhook-url first (README).
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+
   ScreenshotsEnabled:
     Description: true lets clinics store transfer screenshots. Needs the bucket that setup.sh creates (README).
     Type: String
@@ -74,6 +80,7 @@ Parameters:
 
 Conditions:
   UsePaymob: !Equals [!Ref PaymobEnabled, 'true']
+  UseSlack: !Equals [!Ref SlackEnabled, 'true']
   UseScreenshots: !Equals [!Ref ScreenshotsEnabled, 'true']
   HasImage: !Not [!Equals [!Ref ImageTag, none]]
 
@@ -398,6 +405,11 @@ Resources:
               - UsePaymob
               - Name: SPRING_APPLICATION_JSON
                 ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/paymob
+              - !Ref AWS::NoValue
+            - !If
+              - UseSlack
+              - Name: SLACK_WEBHOOK_URL
+                ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/slack-webhook-url
               - !Ref AWS::NoValue
           LogConfiguration:
             LogDriver: awslogs

@@ -9,7 +9,8 @@ import { PeriodEx } from 'app/ex/ui/period.ex';
 import { useFetchEx } from 'app/ex/ui/use-fetch.ex';
 import { useFormatEx } from 'app/ex/ui/use-format.ex';
 
-import { IDashboardEx, IPlanRowEx, PLAN_STATUSES } from './dashboard.model.ex';
+import { IncomeChartEx } from './income-chart.ex';
+import { IChangeEx, IDashboardEx, IPlanRowEx, PLAN_STATUSES } from './dashboard.model.ex';
 
 const text = (key: string, values?: object) => translate(`exConsole.dashboard.${key}`, values);
 
@@ -30,7 +31,7 @@ const Figures = ({ group, values }: { group: string; values: Record<string, [val
 
 /** Management starts here. Totals over all clinics. Route: /ex/admin/dashboard */
 export const DashboardEx = () => {
-  const { arabic, dateTime, day, money, number, percent, shortDay } = useFormatEx();
+  const { arabic, dateTime, day, money, month, number, percent, shortDay } = useFormatEx();
   const [days, setDays] = useState(30);
   const { data, ...state } = useFetchEx<IDashboardEx>(`api/admin/ex/dashboard?days=${days}`);
 
@@ -50,12 +51,61 @@ export const DashboardEx = () => {
             <p>{text('period', { from: day(data.from), to: day(data.to), at: dateTime(data.at) })}</p>
 
             <section className="section-ex">
+              <h2>{text('recurring.title')}</h2>
+              <p>{text('recurring.subtitle')}</p>
+              <Figures
+                group="recurring"
+                values={{
+                  monthly: [money(data.recurring.monthly)],
+                  annual: [money(data.recurring.annual)],
+                  average: [
+                    data.recurring.average == null ? '—' : money(data.recurring.average),
+                    { customers: number(data.recurring.customers) },
+                  ],
+                  churn: [
+                    share(data.recurring.period.lostCustomers, data.recurring.period.startCustomers),
+                    { lost: number(data.recurring.period.lostCustomers), start: number(data.recurring.period.startCustomers) },
+                  ],
+                  lostIncome: [money(data.recurring.period.lost)],
+                }}
+              />
+              <h3>{text('recurring.chart')}</h3>
+              <p>{text('recurring.chartHint')}</p>
+              <IncomeChartEx months={data.recurring.months} />
+              {/* On a phone the months are cards, too many to scroll past. */}
+              <details className="details-ex" open={window.innerWidth >= 768}>
+                <summary>{text('recurring.table')}</summary>
+                <DataTableEx
+                  caption={text('recurring.chart')}
+                  empty=""
+                  rows={[...data.recurring.months].reverse()}
+                  rowKey={change => change.from}
+                  columns={[
+                    { key: 'month', header: text('recurring.month'), render: change => month(change.from) },
+                    { key: 'end', header: text('recurring.end'), numeric: true, render: change => money(change.end) },
+                    ...(['added', 'upgraded', 'downgraded', 'lost'] as const).map(key => ({
+                      key,
+                      header: text(`recurring.${key}`),
+                      numeric: true,
+                      render: (change: IChangeEx) => money(change[key]),
+                    })),
+                    {
+                      key: 'churn',
+                      header: text('recurring.churn'),
+                      numeric: true,
+                      render: change => share(change.lostCustomers, change.startCustomers),
+                    },
+                  ]}
+                />
+              </details>
+            </section>
+
+            <section className="section-ex">
               <h2>{text('revenue.title')}</h2>
               <p>{text('revenue.subtitle')}</p>
               <Figures
                 group="revenue"
                 values={{
-                  monthly: [money(data.revenue.monthly)],
                   received: [money(data.revenue.received)],
                   unpaid: [money(data.revenue.unpaid), { clinics: number(data.revenue.unpaidClinics) }],
                   trialsStarted: [number(data.revenue.trialsStarted)],
@@ -81,7 +131,7 @@ export const DashboardEx = () => {
                     numeric: true,
                     render: (plan: IPlanRowEx) => number(plan[status]),
                   })),
-                  { key: 'monthly', header: text('revenue.monthly'), numeric: true, render: plan => money(plan.monthly) },
+                  { key: 'monthly', header: text('recurring.monthly'), numeric: true, render: plan => money(plan.monthly) },
                 ]}
               />
             </section>

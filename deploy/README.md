@@ -57,6 +57,15 @@ administrator runs `setup.sh`.
 (first dashboard password for `admin`), `db-password` and `jwt-secret`. GitHub stores no AWS keys; it gets
 short-lived credentials, for the `main` branch only.
 
+The dashboard's first sign-in is `admin` with that `admin-password`. To read it:
+
+```bash
+aws ssm get-parameter --name /clinicos/production/admin-password --with-decryption --query Parameter.Value --output text --region eu-west-1
+```
+
+It works until someone changes the password in the dashboard. The release with `20261229200000_ex_reset_admin_password.xml`
+puts it back once, on its first start.
+
 ## Online subscription payments (Paymob)
 
 Off until you do this. Clinics then pay their ClinicOS invoices by card or mobile wallet.
@@ -92,6 +101,18 @@ Off until you do this. Clinics then pay their ClinicOS invoices by card or mobil
 
 On any other server, set `PAYMOB_*` variables (see the end of `application.yml`), with test keys. With a live key
 outside production, saved cards are charged only for the clinics in `PAYMOB_LIVE_CHARGE_CLINIC_IDS`.
+
+## Slack messages
+
+Off until you do this. The team's channel then hears about new clinics, payments, declined cards, clinics that become
+read-only, and payments to refund or look up in Paymob. Clinics are named; owners' phone numbers and patients never are.
+
+1. In Slack, create an app with an incoming webhook for the channel. Use a channel of its own.
+2. Create the SecureString parameter `/clinicos/production/slack-webhook-url` with the webhook's address. Never write it in
+   this repository: anyone who has it can post to the channel.
+3. Set `SlackEnabled` to `true` in `parameters-production.json` and deploy.
+
+On any other server, set `SLACK_WEBHOOK_URL`, with another channel's webhook.
 
 ## Transfer screenshots
 

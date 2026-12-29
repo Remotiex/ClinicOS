@@ -253,6 +253,11 @@ paymob:
   billing-email: ${PAYMOB_BILLING_EMAIL:}
   live-charge-clinic-ids: ${PAYMOB_LIVE_CHARGE_CLINIC_IDS:}
 
+# Sign-ups and subscription payments, posted to the team's Slack channel. Off until an incoming webhook's address is set.
+# Never write the address in this file: anyone who has it can post to the channel. See SlackPropertiesEx.
+slack:
+  webhook-url: ${SLACK_WEBHOOK_URL:}
+
 # Screenshots of transfers, in a private S3 bucket. Off until a bucket is named. On ECS the container's role gives the
 # credentials; elsewhere set the two keys, and the endpoint for another S3-compatible server.
 payment-proofs:

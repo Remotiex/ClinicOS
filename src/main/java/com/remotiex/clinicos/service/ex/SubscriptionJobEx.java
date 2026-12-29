@@ -48,6 +48,7 @@ public class SubscriptionJobEx {
         LocalDate horizon = today.plusDays(SubscriptionRulesEx.INVOICE_LEAD_DAYS);
         each(subscriptions.clinicsToAdvance(SubscriptionStatus.READ_ONLY, horizon, today), service::advance);
         each(subscriptions.clinicsToCharge(SubscriptionStatus.PAST_DUE), paymob::chargeDue);
+        paymob.reportUnconfirmed();
     }
 
     private static void each(List<Long> clinicIds, Consumer<Long> action) {

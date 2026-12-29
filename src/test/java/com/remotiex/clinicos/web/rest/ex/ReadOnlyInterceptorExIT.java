@@ -12,6 +12,7 @@ import com.remotiex.clinicos.IntegrationTest;
 import com.remotiex.clinicos.domain.*;
 import com.remotiex.clinicos.domain.enumeration.*;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Set;
@@ -181,6 +182,7 @@ class ReadOnlyInterceptorExIT {
             .getSingleResult();
         LocalDate end = LocalDate.now().minusDays(7);
         subscription = new ClinicSubscription()
+            .annualRevenue(BigDecimal.ZERO)
             .clinic(clinic)
             .plan(plan)
             .status(status)

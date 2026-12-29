@@ -8,6 +8,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.Instant;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -56,6 +57,15 @@ public class SubscriptionEvent implements Serializable {
     @Size(max = 50)
     @Column(name = "actor_login", length = 50, nullable = false)
     private String actorLogin;
+
+    /**
+     * The subscription's annual revenue after the event, so that past months can be worked out.
+     */
+    @Schema(description = "The subscription's annual revenue after the event, so that past months can be worked out.", required = true)
+    @NotNull
+    @DecimalMin(value = "0")
+    @Column(name = "annual_revenue", precision = 21, scale = 2, nullable = false)
+    private BigDecimal annualRevenue;
 
     @ManyToOne(optional = false)
     @NotNull
@@ -142,6 +152,19 @@ public class SubscriptionEvent implements Serializable {
         this.actorLogin = actorLogin;
     }
 
+    public BigDecimal getAnnualRevenue() {
+        return this.annualRevenue;
+    }
+
+    public SubscriptionEvent annualRevenue(BigDecimal annualRevenue) {
+        this.setAnnualRevenue(annualRevenue);
+        return this;
+    }
+
+    public void setAnnualRevenue(BigDecimal annualRevenue) {
+        this.annualRevenue = annualRevenue;
+    }
+
     public ClinicSubscription getSubscription() {
         return this.subscription;
     }
@@ -184,6 +207,7 @@ public class SubscriptionEvent implements Serializable {
             ", detail='" + getDetail() + "'" +
             ", at='" + getAt() + "'" +
             ", actorLogin='" + getActorLogin() + "'" +
+            ", annualRevenue=" + getAnnualRevenue() +
             "}";
     }
 }

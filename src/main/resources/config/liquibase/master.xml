@@ -113,5 +113,14 @@
     <include file="config/liquibase/changelog/20261229124033_updated_entity_ShiftInstance.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229124033_updated_entity_migrate_ShiftInstance.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229124033_updated_entity_constraints_ShiftInstance.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185122_updated_entity_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185122_updated_entity_migrate_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185122_updated_entity_constraints_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185123_updated_entity_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185123_updated_entity_migrate_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185123_updated_entity_constraints_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185124_updated_entity_PaymobAttempt.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229185124_updated_entity_migrate_PaymobAttempt.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229200000_ex_reset_admin_password.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

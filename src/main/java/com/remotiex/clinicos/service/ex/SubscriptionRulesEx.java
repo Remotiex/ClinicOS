@@ -1,7 +1,9 @@
 package com.remotiex.clinicos.service.ex;
 
+import com.remotiex.clinicos.domain.ClinicSubscription;
 import com.remotiex.clinicos.domain.SubscriptionPlan;
 import com.remotiex.clinicos.domain.enumeration.BillingInterval;
+import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -51,6 +53,21 @@ public final class SubscriptionRulesEx {
         BigDecimal daysLeft = BigDecimal.valueOf(ChronoUnit.DAYS.between(today, coveredUntil));
         BigDecimal daysInPeriod = BigDecimal.valueOf(ChronoUnit.DAYS.between(periodStart, coveredUntil));
         return newPrice.subtract(oldPrice).multiply(daysLeft).divide(daysInPeriod, 2, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * What a clinic pays us a year, before VAT. It counts from its first payment, also during the days of grace, until it
+     * becomes read-only or gets a free period; then from its next payment.
+     */
+    static BigDecimal annualRevenue(ClinicSubscription subscription) {
+        boolean pays =
+            subscription.getStatus() == SubscriptionStatus.ACTIVE ||
+            (subscription.getStatus() == SubscriptionStatus.PAST_DUE && subscription.getAnnualRevenue().signum() > 0);
+        if (!pays) {
+            return BigDecimal.ZERO;
+        }
+        int periods = 12 / months(subscription.getPlan().getBillingInterval());
+        return subscription.getAgreedPrice().multiply(BigDecimal.valueOf(periods));
     }
 
     public static boolean fits(SubscriptionPlan plan, long doctors, long receptionists) {

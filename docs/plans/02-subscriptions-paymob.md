@@ -128,6 +128,13 @@ serves as one. Failed renewals show on the subscription page, in the console and
 
 Before adding a payment link to the phone apps, check the App Store and Google Play rules of that day.
 
+## Slack messages for the team (built)
+
+`TeamNotifierEx` posts to one Slack channel: new clinics, first payments, renewals, upgrades, declined payments, invoices
+due without a saved card, saved cards, voided invoices, cancellations, clinics that become read-only, payments to refund
+in Paymob, and charges Paymob never confirmed. A message names the clinic, never its owner's phone, staff or patients.
+It is off until `SLACK_WEBHOOK_URL` is set (see `deploy/README.md`). A failed message never stops a payment and isn't kept.
+
 ## Phase D: read-only for unpaid clinics (built, step 9)
 
 `ReadOnlyInterceptorEx` guards `/api/ex/clinics/{clinicId}/**` and refuses writes with `402 subscriptionreadonly`.

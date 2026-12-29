@@ -159,6 +159,7 @@ class NoticeServiceExIT extends AbstractVisitExIT {
         LocalDate end = clock.today().plusDays(daysLeft);
         ClinicSubscription subscription = save(
             new ClinicSubscription()
+                .annualRevenue(BigDecimal.ZERO)
                 .clinic(clinic)
                 .plan(plan)
                 .status(status)

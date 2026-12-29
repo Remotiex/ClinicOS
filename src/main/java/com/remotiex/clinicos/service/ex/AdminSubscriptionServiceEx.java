@@ -32,19 +32,22 @@ public class AdminSubscriptionServiceEx {
     private final ClinicSubscriptionRepositoryEx subscriptions;
     private final SubscriptionPlanRepositoryEx plans;
     private final AuditLogRecorderEx audit;
+    private final TeamNotifierEx team;
 
     public AdminSubscriptionServiceEx(
         SubscriptionServiceEx service,
         SubscriptionQueryServiceEx query,
         ClinicSubscriptionRepositoryEx subscriptions,
         SubscriptionPlanRepositoryEx plans,
-        AuditLogRecorderEx audit
+        AuditLogRecorderEx audit,
+        TeamNotifierEx team
     ) {
         this.service = service;
         this.query = query;
         this.subscriptions = subscriptions;
         this.plans = plans;
         this.audit = audit;
+        this.team = team;
     }
 
     @Transactional(readOnly = true)
@@ -79,6 +82,7 @@ public class AdminSubscriptionServiceEx {
 
     public AdminSubscriptionDtoEx cancel(Long clinicId, String reason) {
         service.cancel(clinicId);
+        subscriptions.findOneByClinic_Id(clinicId).ifPresent(subscription -> team.cancelled(subscription, reason));
         return done(clinicId, "CANCEL", "cancelled=true", reason);
     }
 
@@ -94,6 +98,7 @@ public class AdminSubscriptionServiceEx {
 
     public AdminSubscriptionDtoEx voidInvoice(Long clinicId, Long invoiceId, String reason) {
         SubscriptionInvoice invoice = service.voidInvoice(clinicId, invoiceId);
+        team.invoiceVoided(invoice, reason);
         return done(clinicId, "VOID_INVOICE", describe(invoice), reason);
     }
 

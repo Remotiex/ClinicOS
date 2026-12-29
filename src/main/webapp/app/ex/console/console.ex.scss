@@ -789,6 +789,192 @@ $side-width: 16rem;
   }
 }
 
+.console-ex .income-ex {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+
+  i {
+    display: block;
+  }
+
+  .income-ex-added {
+    background: #2a78d6;
+  }
+
+  .income-ex-upgraded {
+    background: #1baf7a;
+  }
+
+  .income-ex-downgraded {
+    background: #eda100;
+  }
+
+  .income-ex-lost {
+    background: #e34948;
+  }
+
+  figcaption,
+  .income-ex-tip {
+    i {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 3px;
+    }
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  ol {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  li:hover .income-ex-column {
+    background: $mist;
+  }
+
+  li:hover .income-ex-tip {
+    display: grid;
+  }
+}
+
+.details-ex summary {
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  font-weight: 600;
+}
+
+.income-ex-plot {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.income-ex-scale {
+  position: relative;
+  flex: none;
+  width: 6rem;
+  height: 14rem;
+  color: $grey;
+  font-size: 0.8125rem;
+
+  span {
+    position: absolute;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+}
+
+.income-ex-column {
+  height: 14rem;
+  padding-inline: 18%;
+}
+
+.income-ex-gains,
+.income-ex-losses {
+  display: flex;
+  flex-direction: column;
+
+  // The line between what they show is the page showing through.
+  i[class] {
+    flex-basis: 0;
+    min-height: 2px;
+    border-bottom: 2px solid #fff;
+  }
+}
+
+.income-ex-gains {
+  // The zero line runs through all months.
+  margin-inline: -29%;
+  padding-inline: 29%;
+  border-bottom: 1px solid $grey;
+
+  i[class]:nth-last-child(1 of [class]) {
+    border-bottom: 0;
+  }
+
+  i[class]:nth-child(1 of [class]) {
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
+  }
+}
+
+.income-ex-losses i[class] {
+  border-top: 2px solid #fff;
+  border-bottom: 0;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &:nth-last-child(1 of [class]) {
+    border-end-start-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+}
+
+.income-ex-month {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.75rem;
+  color: $grey;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.income-ex-tip {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 1rem;
+  inset-inline-start: 100%;
+  display: none;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.75rem;
+  border: 1px solid $line;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 58, 72, 0.16);
+  font-size: 0.875rem;
+  pointer-events: none;
+
+  b {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Away from the edge that the later months are near.
+li:nth-child(n + 7) > .income-ex-tip {
+  inset-inline: auto 100%;
+}
+
 .modal-content.dialog-ex {
   padding: 1.5rem;
   border-radius: 0.75rem;
@@ -834,6 +1020,29 @@ $side-width: 16rem;
 @media (max-width: 767.98px) {
   .console-ex-main {
     padding: 1.25rem 1rem;
+  }
+
+  // Every other month, and the tip across the chart.
+  .income-ex-scale {
+    width: 5rem;
+    font-size: 0.75rem;
+  }
+
+  .income-ex-plot {
+    position: relative;
+    gap: 0.5rem;
+  }
+
+  .income-ex-plot li:nth-child(odd) .income-ex-month {
+    visibility: hidden;
+  }
+
+  .income-ex-plot li {
+    position: static !important;
+  }
+
+  .income-ex-plot li > .income-ex-tip {
+    inset-inline: 5.5rem auto;
   }
 
   .console-ex .bars-ex li {

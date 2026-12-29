@@ -1,7 +1,6 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.SubscriptionPlan;
-import com.remotiex.clinicos.domain.enumeration.BillingInterval;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Bookings;
@@ -10,6 +9,7 @@ import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.NewClinics
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.PlanCount;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Recorded;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Unpaid;
+import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Worth;
 import com.remotiex.clinicos.service.ex.dto.AdminDashboardEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.math.BigDecimal;
@@ -17,12 +17,14 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminDashboardServiceEx {
 
     static final int WEEKS = 12;
+    static final int MONTHS = 12;
     /** With fewer clinics, the total that they recorded would say what one of them takes. */
     static final int MIN_CLINICS_FOR_TOTAL = 3;
 
@@ -74,7 +77,8 @@ public class AdminDashboardServiceEx {
             growth(from, to),
             weeks(today),
             usage(first, today),
-            revenue(from, to, today)
+            revenue(from, to, today),
+            recurring(first, today)
         );
     }
 
@@ -122,7 +126,6 @@ public class AdminDashboardServiceEx {
         Unpaid unpaid = figures.unpaid(today);
         Failed failed = figures.failedPayments(from, to);
         return new AdminDashboardEx.Revenue(
-            plans.stream().map(AdminDashboardEx.Plan::monthly).reduce(BigDecimal.ZERO, BigDecimal::add),
             figures.received(from, to),
             unpaid.getAmount(),
             unpaid.getClinics(),
@@ -133,6 +136,78 @@ public class AdminDashboardServiceEx {
             figures.cancelled(from, to),
             plans
         );
+    }
+
+    private AdminDashboardEx.Recurring recurring(LocalDate first, LocalDate today) {
+        Map<Long, BigDecimal> now = worth(today.plusDays(1));
+        BigDecimal annual = total(now.values().stream());
+        List<AdminDashboardEx.Change> months = new ArrayList<>();
+        LocalDate month = today.withDayOfMonth(1).minusMonths(MONTHS - 1L);
+        Map<Long, BigDecimal> start = worth(month);
+        while (!month.isAfter(today)) {
+            LocalDate next = month.plusMonths(1);
+            boolean current = next.isAfter(today);
+            Map<Long, BigDecimal> end = current ? now : worth(next);
+            months.add(change(month, current ? today : next.minusDays(1), start, end));
+            month = next;
+            start = end;
+        }
+        return new AdminDashboardEx.Recurring(
+            monthly(annual),
+            annual,
+            now.size(),
+            now.isEmpty() ? null : annual.divide(MONTHS_IN_YEAR.multiply(BigDecimal.valueOf(now.size())), 2, RoundingMode.HALF_UP),
+            change(first, today, worth(first), now),
+            months
+        );
+    }
+
+    /** What each customer paid us a year when this day began. */
+    private Map<Long, BigDecimal> worth(LocalDate day) {
+        return figures
+            .worthBefore(clock.startOfDay(day))
+            .stream()
+            .collect(Collectors.toMap(Worth::getSubscriptionId, Worth::getAnnualRevenue));
+    }
+
+    private static AdminDashboardEx.Change change(LocalDate from, LocalDate to, Map<Long, BigDecimal> start, Map<Long, BigDecimal> end) {
+        List<BigDecimal> stayed = start
+            .entrySet()
+            .stream()
+            .filter(e -> end.containsKey(e.getKey()))
+            .map(e -> end.get(e.getKey()).subtract(e.getValue()))
+            .toList();
+        List<BigDecimal> lost = without(start, end);
+        return new AdminDashboardEx.Change(
+            from,
+            to,
+            start.size(),
+            lost.size(),
+            monthly(total(start.values().stream())),
+            monthly(total(without(end, start).stream())),
+            monthly(total(stayed.stream().filter(d -> d.signum() > 0))),
+            monthly(total(stayed.stream().filter(d -> d.signum() < 0)).negate()),
+            monthly(total(lost.stream())),
+            monthly(total(end.values().stream()))
+        );
+    }
+
+    /** The amounts of the clinics that are in the first but not in the second. */
+    private static List<BigDecimal> without(Map<Long, BigDecimal> these, Map<Long, BigDecimal> those) {
+        return these
+            .entrySet()
+            .stream()
+            .filter(e -> !those.containsKey(e.getKey()))
+            .map(Map.Entry::getValue)
+            .toList();
+    }
+
+    private static BigDecimal total(Stream<BigDecimal> amounts) {
+        return amounts.reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal monthly(BigDecimal annual) {
+        return annual.divide(MONTHS_IN_YEAR, 2, RoundingMode.HALF_UP);
     }
 
     /** Public plans by price, then all custom plans as one. */
@@ -162,11 +237,7 @@ public class AdminDashboardServiceEx {
             clinics(counts, SubscriptionStatus.COMPED),
             clinics(counts, SubscriptionStatus.PAST_DUE),
             clinics(counts, SubscriptionStatus.READ_ONLY),
-            counts
-                .stream()
-                .filter(c -> c.getStatus() == SubscriptionStatus.ACTIVE)
-                .map(AdminDashboardServiceEx::monthly)
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
+            monthly(total(counts.stream().map(PlanCount::getAnnualRevenue)))
         );
     }
 
@@ -176,12 +247,6 @@ public class AdminDashboardServiceEx {
             .filter(c -> c.getStatus() == status)
             .mapToLong(PlanCount::getClinics)
             .sum();
-    }
-
-    private static BigDecimal monthly(PlanCount count) {
-        return count.getPlan().getBillingInterval() == BillingInterval.YEARLY
-            ? count.getPrice().divide(MONTHS_IN_YEAR, 2, RoundingMode.HALF_UP)
-            : count.getPrice();
     }
 
     private static boolean isPublic(SubscriptionPlan plan) {

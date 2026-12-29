@@ -26,6 +26,9 @@ export const useFormatEx = () => {
     day: (value: string) => format(new Date(`${value}T00:00:00Z`), DAY, 'UTC'),
     /** A server day without its year. */
     shortDay: (value: string) => format(new Date(`${value}T00:00:00Z`), { day: 'numeric', month: 'short' }, 'UTC'),
+    /** The month of a server day. */
+    month: (value: string, length: 'long' | 'short' = 'long') =>
+      format(new Date(`${value}T00:00:00Z`), length === 'long' ? { month: 'long', year: 'numeric' } : { month: 'short' }, 'UTC'),
     /** A moment, shown as the day it was in Egypt. */
     date: (value: string) => format(new Date(value), DAY),
     dateTime: (value: string) =>

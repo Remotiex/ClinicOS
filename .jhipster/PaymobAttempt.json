@@ -69,6 +69,11 @@
     {
       "fieldName": "settledAt",
       "fieldType": "Instant"
+    },
+    {
+      "documentation": "When the ClinicOS team was told that Paymob never confirmed this charge.",
+      "fieldName": "reportedAt",
+      "fieldType": "Instant"
     }
   ],
   "incrementalChangelog": true,

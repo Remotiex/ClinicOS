@@ -8,18 +8,18 @@ pages (`app/ex/clinics-admin`) are replaced; their endpoints are kept and extend
 Tested by running `jhipster jdl ClinicOS.jdl --force` (9.1.0) in a throwaway clone. With the JDL
 **unchanged**, 35 files changed. These lose hand-written work:
 
-| File | What is lost |
-|---|---|
-| `SecurityConfiguration.java` | The public rules for signup, login and patient receipts. Nobody could sign in from the app. |
-| `application-prod.yml` | The CORS block that lets the production app call the API |
-| `application.yml` | `clinicos.timezone`. No effect today, because the code defaults to Cairo |
-| `application-dev.yml`, `docker/*.yml` | Local ports, the MySQL volume, CORS; the `faker` data context comes back |
+| File                                  | What is lost                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `SecurityConfiguration.java`          | The public rules for signup, login and patient receipts. Nobody could sign in from the app. |
+| `application-prod.yml`                | The CORS block that lets the production app call the API                                    |
+| `application.yml`                     | `clinicos.timezone`. No effect today, because the code defaults to Cairo                    |
+| `application-dev.yml`, `docker/*.yml` | Local ports, the MySQL volume, CORS; the `faker` data context comes back                    |
 
 The rest are harmless: Swagger annotations on entities, an unused interface dropped from ten repositories.
 
 Two more results:
 
-- **`app/ex/**` is never touched.** A hand edit to `app/app.tsx` is overwritten.
+- **`app/ex/**`is never touched.** A hand edit to`app/app.tsx` is overwritten.
 - **A new entity gets an open REST endpoint.** A test entity produced `/api/probe-plans` with full
   create, read, update and delete, and `/api/**` only requires a signed-in user. Any receptionist could
   have edited it. Adding its name to `.yo-resolve` **before** regenerating prevented this.
@@ -51,12 +51,12 @@ The admin site is for ClinicOS staff only. Clinic owners keep signing up in the 
 
 ### Registration
 
-| Where | Change |
-|---|---|
-| `/account/register`, `/account/activate` | Delete both modules, their routes and their reducers |
-| Account menu, sign-in window, home page | Remove the "Register" links |
-| `POST /api/register`, `GET /api/activate` | Refuse in `SecurityConfigurationEx`, so `AccountResource` stays as generated |
-| `AccountResourceIT` | Its registration tests will fail. Replace them with one test that both endpoints are refused. |
+| Where                                     | Change                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/account/register`, `/account/activate`  | Delete both modules, their routes and their reducers                                          |
+| Account menu, sign-in window, home page   | Remove the "Register" links                                                                   |
+| `POST /api/register`, `GET /api/activate` | Refuse in `SecurityConfigurationEx`, so `AccountResource` stays as generated                  |
+| `AccountResourceIT`                       | Its registration tests will fail. Replace them with one test that both endpoints are refused. |
 
 Hiding the page is not enough. The application leaves `/api/register` open (in production only the AWS load
 balancer blocks it, and `/api/activate` is not blocked), and by reading the code, registering with the
@@ -90,17 +90,17 @@ already replaces or disables those accounts, but the text must go.
 
 ### JHipster branding
 
-| Where people see it | Change |
-|---|---|
-| Home page: mascot, "Welcome, Java Hipster!", links | Replaced by the landing page |
-| Header logo, loading screen logo | ClinicOS logo |
-| Browser tab icon | It is JHipster's own file. Use the ClinicOS icon. |
-| Installed app icon and name (`manifest.webapp`) | ClinicOS icons, name and colours |
-| `index.html`: title "clinicos", placeholder description | "ClinicOS Admin" and a real description |
-| `index.html`: a JHipster help page shown if loading takes over 4 seconds | One line in both languages with a reload button |
-| Footer: "Your footer" | Remove |
-| `home.json`, `global.json`: JHipster and default-login text | Replace in both languages |
-| `content/images/jhipster_*`, `logo-jhipster.png` | Delete |
+| Where people see it                                                      | Change                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------- |
+| Home page: mascot, "Welcome, Java Hipster!", links                       | Replaced by the landing page                      |
+| Header logo, loading screen logo                                         | ClinicOS logo                                     |
+| Browser tab icon                                                         | It is JHipster's own file. Use the ClinicOS icon. |
+| Installed app icon and name (`manifest.webapp`)                          | ClinicOS icons, name and colours                  |
+| `index.html`: title "clinicos", placeholder description                  | "ClinicOS Admin" and a real description           |
+| `index.html`: a JHipster help page shown if loading takes over 4 seconds | One line in both languages with a reload button   |
+| Footer: "Your footer"                                                    | Remove                                            |
+| `home.json`, `global.json`: JHipster and default-login text              | Replace in both languages                         |
+| `content/images/jhipster_*`, `logo-jhipster.png`                         | Delete                                            |
 
 Not visible to users, so left alone: the `react-jhipster` library, code comments, `jhipster:` settings, and the
 startup banner in the server log. Error responses also contain `jhipster.tech` addresses as type codes; the
@@ -136,12 +136,12 @@ and no page, tab, icon or loading screen shows JHipster in either language.
 
 None of these tables had a date, so "new clinics this month" or "messages this month" could not be answered.
 
-| Entity | Required | Empty until it happens |
-|---|---|---|
-| `Clinic` | `createdAt` | |
-| `ClinicMessage` | `createdAt` | `sentAt`, set by the provider integration |
-| `PaymentComplaint` | `createdAt` | `resolvedAt` |
-| `AuditLog` | `actorLogin` | |
+| Entity             | Required     | Empty until it happens                    |
+| ------------------ | ------------ | ----------------------------------------- |
+| `Clinic`           | `createdAt`  |                                           |
+| `ClinicMessage`    | `createdAt`  | `sentAt`, set by the provider integration |
+| `PaymentComplaint` | `createdAt`  | `resolvedAt`                              |
+| `AuditLog`         | `actorLogin` |                                           |
 
 ClinicOS isn't in production, so old rows are not filled in. A database that already has rows in these tables
 must be recreated: the new required columns can't be added to it.
@@ -182,27 +182,27 @@ Phone width is a requirement, as in OnSite.
 
 **Roles.** Already created in phase A2; the rules for each page are in `SecurityConfigurationEx`. Enforced on the server, not only in the menu.
 
-| Role | Sees | Can do |
-|---|---|---|
-| `ROLE_ADMIN` | Everything | Everything, including creating staff accounts |
-| `ROLE_OPS` | Clinics, setup, activity, problems, subscription status | Support actions |
-| `ROLE_MANAGEMENT` | Dashboards and revenue | Read only |
+| Role              | Sees                                                    | Can do                                        |
+| ----------------- | ------------------------------------------------------- | --------------------------------------------- |
+| `ROLE_ADMIN`      | Everything                                              | Everything, including creating staff accounts |
+| `ROLE_OPS`        | Clinics, setup, activity, problems, subscription status | Support actions                               |
+| `ROLE_MANAGEMENT` | Dashboards and revenue                                  | Read only                                     |
 
 **Privacy rule.** The console never shows patient names, phones or visit details, only counts. The privacy
 page tells clinics their data stays with them.
 
 **Pages**
 
-| Page | Content | Data available today? |
-|---|---|---|
-| Clinics | Search, filters, paging, owner, last activity, setup progress | Yes. Last activity is the newest `BookingEvent.at`. |
-| Clinic: Overview | Setup checklist: staff, services, shifts, compensation, policy | Yes |
-| Clinic: Activity | Bookings, no-shows, payments and day closes per day | Yes. Payment dates come from the first receipt. |
-| Clinic: Staff | Members, roles, status | Yes |
-| Clinic: Audit | Who changed what | Yes, once wave A of plan 3 closes the gaps |
-| Clinic: Subscription | Plan, invoices, payments | Plan 2 |
-| Needs attention | Setup not finished, no bookings in 7 days, open complaints, cash differences | Yes; complaint age needs phase B |
-| Messages | Volume and status per clinic | Counts only. Every message is `QUEUED` until a provider exists. |
+| Page                 | Content                                                                      | Data available today?                                           |
+| -------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Clinics              | Search, filters, paging, owner, last activity, setup progress                | Yes. Last activity is the newest `BookingEvent.at`.             |
+| Clinic: Overview     | Setup checklist: staff, services, shifts, compensation, policy               | Yes                                                             |
+| Clinic: Activity     | Bookings, no-shows, payments and day closes per day                          | Yes. Payment dates come from the first receipt.                 |
+| Clinic: Staff        | Members, roles, status                                                       | Yes                                                             |
+| Clinic: Audit        | Who changed what                                                             | Yes, once wave A of plan 3 closes the gaps                      |
+| Clinic: Subscription | Plan, invoices, payments                                                     | Plan 2                                                          |
+| Needs attention      | Setup not finished, no bookings in 7 days, open complaints, cash differences | Yes; complaint age needs phase B                                |
+| Messages             | Volume and status per clinic                                                 | Counts only. Every message is `QUEUED` until a provider exists. |
 
 **Support actions**, each with a reason and an audit entry: reset a staff member's password (accounts are
 phone-only, so the email reset cannot help them), deactivate a member, open WhatsApp to the owner.
@@ -215,19 +215,22 @@ Not included: signing in as a clinic user. It exposes patient data and needs its
 `SecurityConfigurationExIT` and `console-pages.ex.spec.tsx` cover it. Only totals: it names no clinic or patient.
 What each figure counts:
 
-| Figure | Definition |
-|---|---|
-| New clinics | Signed up in the period. "Set up" and "with a booking" are those of them that have got there since: the day a clinic finished setup isn't recorded. |
-| Active clinics | Clinics with any booking event. The 12 weekly bars are blocks of seven days ending today. |
-| Bookings, visits | By the day of the visit, up to today. No-show rate = no-shows out of no-shows and finished visits. |
-| Visits with a payment | Finished visits with a recorded amount above zero. Doctors who collect their own fees have none. |
-| Recorded by clinics | Payments by the day of their first receipt, after corrections. Hidden while fewer than 3 clinics recorded any, because it would give one clinic's takings away. |
-| Monthly revenue | Agreed prices of paying (`ACTIVE`) clinics before VAT, yearly ones divided by 12. |
-| Received | Subscription payments with VAT, without those fully refunded through Paymob. A partial refund isn't deducted. |
-| Overdue | Open renewals whose period has begun, from clinics that have paid before. |
-| Trials converted | First payment ever, after a trial. Not the same clinics as "trials started", so there is no rate. |
-| Declined payments | Declined checkouts and card charges, retries included, without the check of a new card. |
-| Cancellations | Cancelled in the period and not resumed. |
+| Figure                | Definition                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| New clinics           | Signed up in the period. "Set up" and "with a booking" are those of them that have got there since: the day a clinic finished setup isn't recorded.                            |
+| Active clinics        | Clinics with any booking event. The 12 weekly bars are blocks of seven days ending today.                                                                                      |
+| Bookings, visits      | By the day of the visit, up to today. No-show rate = no-shows out of no-shows and finished visits.                                                                             |
+| Visits with a payment | Finished visits with a recorded amount above zero. Doctors who collect their own fees have none.                                                                               |
+| Recorded by clinics   | Payments by the day of their first receipt, after corrections. Hidden while fewer than 3 clinics recorded any, because it would give one clinic's takings away.                |
+| MRR, ARR              | Agreed prices before VAT, by the month and by the year. A clinic counts from its first payment, also in its 7 days of grace, until it becomes read-only or gets a free period. |
+| Average per clinic    | MRR divided by the clinics that count in it.                                                                                                                                   |
+| Churn                 | Clinics that counted when the period or month began and no longer did when it ended, out of those that counted when it began. MRR lost is what those paid.                     |
+| Monthly changes       | The last 12 calendar months. New includes clinics that came back. Worked out from `SubscriptionEvent.annualRevenue`, which every subscription event records.                   |
+| Received              | Subscription payments with VAT, without those fully refunded through Paymob. A partial refund isn't deducted.                                                                  |
+| Overdue               | Open renewals whose period has begun, from clinics that have paid before.                                                                                                      |
+| Trials converted      | First payment ever, after a trial. Not the same clinics as "trials started", so there is no rate.                                                                              |
+| Declined payments     | Declined checkouts and card charges, retries included, without the check of a new card.                                                                                        |
+| Cancellations         | Cancelled in the period and not resumed.                                                                                                                                       |
 
 An owner's further clinic now starts as `PAST_DUE`, not as a trial of zero days, so that trials can be counted.
 

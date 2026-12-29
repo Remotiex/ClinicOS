@@ -53,7 +53,7 @@ From the landing page: **Solo** at 499 EGP (1 doctor, 2 receptionists) and **Cli
 more than 2 receptionists). Each clinic or branch has its own subscription.
 
 Limits are checked in three places: adding staff, reactivating staff, and copying staff from another clinic.
-An owner who also sees patients counts as a doctor when they have shifts; confirm this fits Solo.
+Owners don't count.
 
 ## Status
 
@@ -70,17 +70,31 @@ COMPED: free until a date, set by your team
 - **Downgrade** applies at the period end, and only if the current staff fit the smaller plan.
 - Periods are counted from the original start day, so 31 January leads to 28 February and then 31 March.
 
-## Phase A: core with manual payments (L)
+## Phase A: core with manual payments (built)
 
-1. Entities, plans, trial on signup.
-2. Daily job: trial end, renewal invoice, grace end. Safe to run twice because of the unique invoice key.
-3. Owner API and app screen: plan, status, days left, invoices, usage against limits.
-4. Console: change plan, extend a trial, comp, void an invoice, and record an InstaPay, cash or bank payment
-   with its reference. All audited.
-5. Status is calculated but **nothing is blocked yet**.
+What exists, and where it differs from the sections above:
 
-Done when: a clinic can go from signup to trial, invoice, manual payment and renewal, with tests covering
-month ends, daylight saving and a job that runs twice.
+- **Signup starts a 14-day trial on Solo.** An owner's further clinics get no trial: they start unpaid, on the
+  plan of the owner's last clinic, so its staff can be copied.
+- **`SubscriptionJobEx` runs every hour**, not once a day, because midnight is skipped when Egypt's clocks go
+  forward. It issues an invoice 7 days before the paid or free time ends, then moves unpaid clinics to
+  `PAST_DUE` and, 7 days later, to `READ_ONLY`.
+- **No job lock was ported.** Each clinic's row is locked while it is processed and an invoice's period key is
+  unique, so two servers running the job together can't invoice twice.
+- **Paying late:** in the days of grace the period stays as invoiced. Once read-only, a new period starts on the
+  day of payment.
+- **Owner:** `GET /api/ex/clinics/{id}/subscription` and `PUT …/plan`. They choose a public plan only while
+  nothing is paid for; after that the team changes it.
+- **Team:** `/api/admin/ex/clinics/{id}/subscription/**`, shown on the clinic's Subscription tab. Management
+  can only read. Unpaid clinics in grace also appear under "Needs attention".
+- **Voiding** works for upgrade invoices only. A renewal invoice is replaced or voided by changing the plan,
+  cancelling, or giving free time.
+- **Staff limits are enforced**, for active doctors and receptionists. Owners don't count: they can't have
+  shifts today. With a downgrade scheduled, both plans' limits apply.
+- **Nothing else is blocked** when a clinic doesn't pay. That is phase D.
+- The invoice number is `SUB-` and the invoice's ID.
+
+Not there yet: undoing a payment recorded by mistake, and a payment's status and Paymob IDs, which phase B adds.
 
 ## Phase B: Paymob checkout (M)
 

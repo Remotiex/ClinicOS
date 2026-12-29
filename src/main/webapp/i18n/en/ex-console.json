@@ -114,6 +114,7 @@
         "overview": "Overview",
         "activity": "Activity",
         "staff": "Staff",
+        "subscription": "Subscription",
         "audit": "Audit log"
       },
       "setup": "Setup",
@@ -226,6 +227,16 @@
         "PASSWORD_RESET": "Reset a staff member's password",
         "DEACTIVATE": "Deactivated a staff member",
         "ACTIVATE": "Activated a staff member"
+      },
+      "ClinicSubscription": {
+        "PLAN": "Changed the subscription plan",
+        "EXTEND_TRIAL": "Extended the trial",
+        "COMP": "Gave a free period",
+        "CANCEL": "Cancelled the subscription",
+        "RESUME": "Resumed the subscription",
+        "INVOICE": "Issued a subscription invoice",
+        "VOID_INVOICE": "Voided a subscription invoice",
+        "PAYMENT": "Recorded a subscription payment"
       }
     },
     "attention": {
@@ -248,6 +259,10 @@
       "SETUP_UNFINISHED": {
         "title": "Setup not finished",
         "since": "Joined"
+      },
+      "SUBSCRIPTION_UNPAID": {
+        "title": "Unpaid subscriptions",
+        "since": "Unpaid since"
       }
     },
     "messages": {
@@ -303,12 +318,151 @@
       "7": "Last 7 days",
       "30": "Last 30 days",
       "90": "Last 90 days"
+    },
+    "subscription": {
+      "statusTitle": "Status",
+      "planTitle": "Plan",
+      "price": "Price before VAT",
+      "per": {
+        "MONTHLY": "{{ amount }} a month",
+        "YEARLY": "{{ amount }} a year"
+      },
+      "interval": {
+        "MONTHLY": "Monthly",
+        "YEARLY": "Yearly"
+      },
+      "covered": {
+        "TRIALING": "Trial ends on",
+        "ACTIVE": "Next period starts on",
+        "COMPED": "Free until",
+        "PAST_DUE": "Unpaid since",
+        "READ_ONLY": "Unpaid since"
+      },
+      "until": "Until {{ day }}",
+      "doctors": "Active doctors",
+      "receptionists": "Active receptionists",
+      "used": "{{ used }} of {{ max }}",
+      "usedUnlimited": "{{ used }}, no maximum",
+      "grace": "The status changes to read-only on {{ day }} unless the invoice is paid.",
+      "notEnforced": "Read-only isn't enforced yet, so the clinic still works normally.",
+      "next": "Moves to {{ plan }} on {{ day }}.",
+      "cancelled": "Cancelled. Access stays until {{ day }}.",
+      "status": {
+        "TRIALING": "Trial",
+        "ACTIVE": "Active",
+        "COMPED": "Free",
+        "PAST_DUE": "Unpaid",
+        "READ_ONLY": "Read-only"
+      },
+      "invoices": "Invoices",
+      "noInvoices": "No invoices yet. The first one is issued 7 days before the trial or free period ends.",
+      "number": "Invoice",
+      "for": "For",
+      "total": "Total",
+      "vat": "{{ net }} + {{ vat }} VAT",
+      "period": "{{ from }} to {{ to }}",
+      "kind": {
+        "RENEWAL": "{{ plan }} plan",
+        "UPGRADE": "Upgrade to {{ plan }}"
+      },
+      "invoiceStatus": {
+        "OPEN": "Unpaid",
+        "PAID": "Paid",
+        "VOIDED": "Void"
+      },
+      "method": {
+        "INSTAPAY": "InstaPay",
+        "BANK_TRANSFER": "Bank transfer",
+        "CASH": "Cash"
+      },
+      "history": "History",
+      "system": "Automatic",
+      "event": {
+        "STARTED": "Started",
+        "INVOICED": "Invoice issued",
+        "PAID": "Invoice paid",
+        "INVOICE_VOIDED": "Invoice voided",
+        "PLAN_CHANGED": "Plan changed",
+        "PLAN_SCHEDULED": "Plan change scheduled",
+        "TRIAL_EXTENDED": "Trial extended",
+        "COMPED": "Free period given",
+        "PAST_DUE": "Became unpaid",
+        "READ_ONLY": "Became read-only",
+        "CANCELLED": "Cancelled",
+        "RESUMED": "Resumed"
+      },
+      "freeUntil": "First day that isn't free",
+      "freeUntilHint": "The next period starts on this day.",
+      "plan": {
+        "do": "Change plan",
+        "title": "Change the plan?",
+        "body": "On a paid plan, a dearer plan starts once its invoice for the days left is paid, and a cheaper one starts with the next period. Otherwise the change is immediate.",
+        "custom": "Custom plan for this clinic",
+        "interval": "Paid",
+        "price": "Price before VAT, in EGP",
+        "maxDoctors": "Most doctors",
+        "maxReceptionists": "Most receptionists",
+        "emptyUnlimited": "Leave empty for no maximum."
+      },
+      "trial": {
+        "do": "Extend trial",
+        "title": "Extend the trial?",
+        "body": "Up to 90 days from today. An unpaid invoice is voided."
+      },
+      "comp": {
+        "do": "Give free period",
+        "title": "Give a free period?",
+        "body": "The clinic pays nothing until the date you choose. An unpaid invoice is voided."
+      },
+      "invoice": {
+        "do": "Issue next invoice",
+        "title": "Issue the next invoice now?",
+        "body": "For a clinic that wants to pay early. It doesn't lose any days it already has."
+      },
+      "cancel": {
+        "do": "Cancel subscription",
+        "title": "Cancel the subscription?",
+        "body": "The clinic keeps access until {{ day }}, or loses it now if that day has passed. Unpaid invoices are voided."
+      },
+      "resume": {
+        "do": "Resume subscription",
+        "title": "Resume the subscription?",
+        "body": "The clinic is invoiced again. If its time has run out, an invoice starting today is issued now."
+      },
+      "payment": {
+        "do": "Record payment",
+        "title": "Record a payment?",
+        "body": "{{ number }}: {{ total }}. Record it only after the money has arrived. It can't be undone here.",
+        "method": "Paid by",
+        "amount": "Amount received, in EGP",
+        "reference": "Transfer reference",
+        "referenceOptional": "Reference (optional)"
+      },
+      "void": {
+        "do": "Void",
+        "title": "Void this upgrade invoice?",
+        "body": "The clinic stays on its current plan."
+      },
+      "since": "Since {{ day }}"
     }
   },
   "error": {
     "samepassword": "Choose a password other than the temporary one.",
     "teamaccount": "This account belongs to the ClinicOS team, so its password can't be reset here.",
     "noaccount": "This person has no account to sign in with.",
-    "cannotchangeowner": "The owner can't be deactivated."
+    "cannotchangeowner": "The owner can't be deactivated.",
+    "planlimit": "The clinic's plan has no room for them. Change the plan first.",
+    "invoiceopen": "There is already an unpaid invoice.",
+    "sameplan": "The clinic already has this plan.",
+    "stafftoomany": "The clinic has more active staff than this plan allows.",
+    "nextplanpaid": "The clinic already paid for its next plan. Change it after that plan starts.",
+    "notintrial": "This clinic already paid, so it can't have a trial. Give it a free period instead.",
+    "invaliddate": "Choose a later date than the clinic already has. A trial can be up to 90 days from today.",
+    "subscriptioncancelled": "The subscription is cancelled or has ended.",
+    "notcancelled": "The subscription isn't cancelled.",
+    "renewalinvoice": "A renewal invoice can't be voided. Change the plan, cancel, or give a free period instead.",
+    "wrongamount": "The amount must be exactly the invoice's total.",
+    "referencerequired": "Write the transfer's reference.",
+    "invoiceclosed": "This invoice is already paid or void. Reload the page."
   }
 }

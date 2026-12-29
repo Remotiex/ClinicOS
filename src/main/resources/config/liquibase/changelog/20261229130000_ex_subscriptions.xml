@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- One subscription per clinic, so a clinic can never be invoiced twice for the same time. -->
+    <changeSet id="20261229130000-ex-unique-clinic-subscription" author="ex">
+        <addUniqueConstraint
+            tableName="clinic_subscription"
+            columnNames="clinic_id"
+            constraintName="ux_clinic_subscription__clinic"
+        />
+    </changeSet>
+
+    <!-- The plans on the landing page. Prices are before VAT. No maximum means unlimited. -->
+    <changeSet id="20261229130000-ex-subscription-plans" author="ex">
+        <insert tableName="subscription_plan">
+            <column name="code" value="SOLO"/>
+            <column name="name_ar" value="باقة الدكتور"/>
+            <column name="name_en" value="Solo"/>
+            <column name="billing_interval" value="MONTHLY"/>
+            <column name="price" valueNumeric="499"/>
+            <column name="max_doctors" valueNumeric="1"/>
+            <column name="max_receptionists" valueNumeric="2"/>
+            <column name="is_public" valueBoolean="true"/>
+        </insert>
+        <insert tableName="subscription_plan">
+            <column name="code" value="CLINIC"/>
+            <column name="name_ar" value="باقة العيادة"/>
+            <column name="name_en" value="Clinic"/>
+            <column name="billing_interval" value="MONTHLY"/>
+            <column name="price" valueNumeric="999"/>
+            <column name="max_doctors" valueNumeric="3"/>
+            <column name="is_public" valueBoolean="true"/>
+        </insert>
+        <rollback>
+            <delete tableName="subscription_plan"><where>code IN ('SOLO', 'CLINIC')</where></delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

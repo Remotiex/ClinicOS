@@ -61,6 +61,15 @@ enum MessageStatus { COMPOSED, QUEUED, SENT, DELIVERED, FAILED }
 enum ConfirmationMode { AUTO, APPROVAL }
 enum QueuePolicy { STRICT_NUMBER, ARRIVAL_ORDER }
 enum FirstVisitFeeScope { NONE, CLINIC, DOCTOR }
+enum BillingInterval { MONTHLY, YEARLY }
+enum SubscriptionStatus { TRIALING, ACTIVE, COMPED, PAST_DUE, READ_ONLY }
+enum SubscriptionInvoiceKind { RENEWAL, UPGRADE }
+enum SubscriptionInvoiceStatus { OPEN, PAID, VOIDED }
+enum SubscriptionPaymentMethod { INSTAPAY, CASH, BANK_TRANSFER }
+enum SubscriptionEventType {
+  STARTED, INVOICED, PAID, INVOICE_VOIDED, PLAN_CHANGED, PLAN_SCHEDULED,
+  TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED
+}
 
 /* ==================== IDENTITY & TENANCY ==================== */
 
@@ -310,6 +319,70 @@ entity AuditLog {
   actorLogin String required maxlength(50)
 }
 
+/* ==================== SUBSCRIPTIONS ==================== */
+/* Clinics paying ClinicOS. Never joined to a clinic's own ledger, payments or receipts. */
+
+/** What a clinic can subscribe to. An empty limit means unlimited. */
+entity SubscriptionPlan {
+  code String required unique maxlength(40)
+  nameAr String required maxlength(80)
+  nameEn String required maxlength(80)
+  billingInterval BillingInterval required
+  /** Before VAT. */
+  price BigDecimal required min(0)
+  maxDoctors Integer min(1)
+  maxReceptionists Integer min(0)
+  /** False for a plan the ClinicOS team made for one clinic. */
+  isPublic Boolean required
+}
+
+/** One per clinic. */
+entity ClinicSubscription {
+  status SubscriptionStatus required
+  /** Before VAT, per billing interval. Later changes to the plan's price don't change it. */
+  agreedPrice BigDecimal required min(0)
+  /** The first day that is not covered by the trial, a payment or a free period. */
+  coveredUntil LocalDate required
+  /** Day of the month that periods start on. Kept so that 31 January leads to 28 February, then 31 March. */
+  billingDay Integer required min(1) max(31)
+  nextPlanFrom LocalDate
+  cancelAtPeriodEnd Boolean required
+}
+
+entity SubscriptionInvoice {
+  kind SubscriptionInvoiceKind required
+  status SubscriptionInvoiceStatus required
+  periodStart LocalDate required
+  /** The first day after the period. */
+  periodEnd LocalDate required
+  netAmount BigDecimal required min(0)
+  /** Percent, such as 14. */
+  vatRate BigDecimal required min(0)
+  vatAmount BigDecimal required min(0)
+  totalAmount BigDecimal required min(0)
+  /** Subscription, kind and first day: one invoice for each. Empty once voided, so it can be issued again. */
+  periodKey String unique maxlength(60)
+  issuedAt Instant required
+}
+
+entity SubscriptionPayment {
+  method SubscriptionPaymentMethod required
+  amount BigDecimal required min(0)
+  reference String maxlength(100)
+  recordedAt Instant required
+  recordedBy String required maxlength(50)
+}
+
+/** Append-only history. */
+entity SubscriptionEvent {
+  type SubscriptionEventType required
+  /** The subscription's status after the event. */
+  status SubscriptionStatus required
+  detail String maxlength(255)
+  at Instant required
+  actorLogin String required maxlength(50)
+}
+
 /* ==================== RELATIONSHIPS ==================== */
 
 relationship OneToOne {
@@ -407,6 +480,15 @@ relationship ManyToOne {
 
   AuditLog{clinic} to Clinic
   AuditLog{actorUser} to UserProfile
+
+  // One per clinic: the unique key is in *_ex_subscriptions.xml. OneToOne would add a query to every Clinic load.
+  ClinicSubscription{clinic(name) required} to Clinic
+  ClinicSubscription{plan(code) required} to SubscriptionPlan
+  ClinicSubscription{nextPlan(code)} to SubscriptionPlan
+  SubscriptionInvoice{subscription required} to ClinicSubscription
+  SubscriptionInvoice{plan(code) required} to SubscriptionPlan
+  SubscriptionPayment{invoice required} to SubscriptionInvoice
+  SubscriptionEvent{subscription required} to ClinicSubscription
 }
 
 /* ==================== GENERATION OPTIONS ==================== */

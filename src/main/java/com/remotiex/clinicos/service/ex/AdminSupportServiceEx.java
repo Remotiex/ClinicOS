@@ -37,14 +37,17 @@ public class AdminSupportServiceEx {
     private final PasswordEncoder passwordEncoder;
     private final CacheManager cacheManager;
     private final AuditLogRecorderEx audit;
+    private final SubscriptionServiceEx subscriptions;
 
     public AdminSupportServiceEx(
         ClinicMemberRepositoryEx members,
         UserRepository userRepository,
         PasswordEncoder passwordEncoder,
         CacheManager cacheManager,
-        AuditLogRecorderEx audit
+        AuditLogRecorderEx audit,
+        SubscriptionServiceEx subscriptions
     ) {
+        this.subscriptions = subscriptions;
         this.members = members;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -78,6 +81,9 @@ public class AdminSupportServiceEx {
             throw new BadRequestAlertException("An owner can't be deactivated", ENTITY_NAME, "cannotchangeowner");
         }
         if (member.getStatus() != status) {
+            if (status == MemberStatus.ACTIVE) {
+                subscriptions.requireRoomFor(clinicId, member.getRole());
+            }
             String before = "status=" + member.getStatus();
             member.setStatus(status);
             members.save(member);

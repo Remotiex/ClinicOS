@@ -1,0 +1,81 @@
+package com.remotiex.clinicos.web.rest.ex;
+
+import com.remotiex.clinicos.service.ex.AdminSubscriptionServiceEx;
+import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
+import com.remotiex.clinicos.web.rest.ex.vm.SubscriptionPaymentVM;
+import com.remotiex.clinicos.web.rest.ex.vm.SupportDateVM;
+import com.remotiex.clinicos.web.rest.ex.vm.SupportPlanVM;
+import com.remotiex.clinicos.web.rest.ex.vm.SupportReasonVM;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** A clinic's subscription in the ClinicOS team's console. {@code SecurityConfigurationEx} decides who may do what. */
+@RestController
+@RequestMapping("/api/admin/ex/clinics/{clinicId}/subscription")
+public class AdminSubscriptionResourceEx {
+
+    private final AdminSubscriptionServiceEx service;
+
+    public AdminSubscriptionResourceEx(AdminSubscriptionServiceEx service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    public AdminSubscriptionDtoEx get(@PathVariable Long clinicId) {
+        return service.get(clinicId);
+    }
+
+    @PutMapping("/plan")
+    public AdminSubscriptionDtoEx changePlan(@PathVariable Long clinicId, @Valid @RequestBody SupportPlanVM vm) {
+        return service.changePlan(clinicId, vm);
+    }
+
+    @PostMapping("/trial")
+    public AdminSubscriptionDtoEx extendTrial(@PathVariable Long clinicId, @Valid @RequestBody SupportDateVM vm) {
+        return service.extendTrial(clinicId, vm.until(), vm.reason());
+    }
+
+    @PostMapping("/comp")
+    public AdminSubscriptionDtoEx comp(@PathVariable Long clinicId, @Valid @RequestBody SupportDateVM vm) {
+        return service.comp(clinicId, vm.until(), vm.reason());
+    }
+
+    @PostMapping("/cancel")
+    public AdminSubscriptionDtoEx cancel(@PathVariable Long clinicId, @Valid @RequestBody SupportReasonVM vm) {
+        return service.cancel(clinicId, vm.reason());
+    }
+
+    @PostMapping("/resume")
+    public AdminSubscriptionDtoEx resume(@PathVariable Long clinicId, @Valid @RequestBody SupportReasonVM vm) {
+        return service.resume(clinicId, vm.reason());
+    }
+
+    @PostMapping("/invoices")
+    public AdminSubscriptionDtoEx issueNextInvoice(@PathVariable Long clinicId, @Valid @RequestBody SupportReasonVM vm) {
+        return service.issueNextInvoice(clinicId, vm.reason());
+    }
+
+    @PostMapping("/invoices/{invoiceId}/void")
+    public AdminSubscriptionDtoEx voidInvoice(
+        @PathVariable Long clinicId,
+        @PathVariable Long invoiceId,
+        @Valid @RequestBody SupportReasonVM vm
+    ) {
+        return service.voidInvoice(clinicId, invoiceId, vm.reason());
+    }
+
+    @PostMapping("/invoices/{invoiceId}/payment")
+    public AdminSubscriptionDtoEx recordPayment(
+        @PathVariable Long clinicId,
+        @PathVariable Long invoiceId,
+        @Valid @RequestBody SubscriptionPaymentVM vm
+    ) {
+        return service.recordPayment(clinicId, invoiceId, vm);
+    }
+}

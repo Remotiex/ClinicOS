@@ -38,14 +38,17 @@ public class ClinicOnboardingServiceEx {
     private final AccountProvisioningServiceEx accountProvisioning;
     private final TenantContextEx tenant;
     private final ClinicRepositoryEx clinicRepositoryEx;
+    private final SubscriptionServiceEx subscriptions;
     private final ClinicMemberRepository clinicMemberRepository;
 
     public ClinicOnboardingServiceEx(
         AccountProvisioningServiceEx accountProvisioning,
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
-        ClinicMemberRepository clinicMemberRepository
+        ClinicMemberRepository clinicMemberRepository,
+        SubscriptionServiceEx subscriptions
     ) {
+        this.subscriptions = subscriptions;
         this.accountProvisioning = accountProvisioning;
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -90,7 +93,7 @@ public class ClinicOnboardingServiceEx {
         return new ClinicCreatedDtoEx(clinic.getId(), clinic.getSlug(), member.getId());
     }
 
-    /** Shared: create a Clinic + its OWNER membership for the given profile, then index both. */
+    /** Shared: create a Clinic, its OWNER membership and its subscription to ClinicOS. */
     private ClinicMember createClinicWithOwner(
         UserProfile owner,
         String name,
@@ -117,6 +120,7 @@ public class ClinicOnboardingServiceEx {
 
         ClinicMember member = new ClinicMember().role(MemberRole.OWNER).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(owner);
         clinicMemberRepository.save(member);
+        subscriptions.start(clinic, owner);
 
         return member;
     }

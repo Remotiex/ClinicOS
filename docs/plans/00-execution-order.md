@@ -20,7 +20,7 @@ ClinicOS is not in production, so no step handles old data or older app versions
 | 3 (built) | Add the missing timestamps | 1, phase B | S | Dates not recorded today cannot be recovered later. |
 | 4 (built) | Console shell, roles, clinics list and clinic page | 1, phase C | L | Billing needs somewhere for your team to work. |
 | 5 (built) | Doctor adds services; total on the queue; follow-up price fields | 3, wave B | M | Independent of 3 and 4, so it can run in parallel. |
-| 6 | Subscription core with manual payments | 2, phase A | L | You can sell and record InstaPay or cash before Paymob is wired. |
+| 6 (built) | Subscription core with manual payments | 2, phase A | L | You can sell and record InstaPay or cash before Paymob is wired. |
 | 7 | Paymob checkout, saved cards, renewals and retries | 2, phases B and C | L | Needs invoices from step 6. |
 | 8 | In-app notices and CSV export | 3, wave C, items 1 and 2 | M | Clinics must be warned, and able to export, before anything locks. |
 | 9 | Turn on read-only for unpaid clinics | 2, phase D | S | Needs step 8. The app's offline queue must keep rejected items first (plan 2, phase D). |

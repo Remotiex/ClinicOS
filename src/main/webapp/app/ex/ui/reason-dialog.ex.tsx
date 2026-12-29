@@ -13,19 +13,33 @@ interface IProps {
   destructive?: boolean;
   /** Server refusals that have a text of their own. */
   knownErrors: string[];
+  /** More fields, above the reason. */
+  children?: React.ReactNode;
+  /** Off for a step that explains itself. The reason is then empty. */
+  askReason?: boolean;
   onConfirm: (reason: string) => Promise<void>;
   onClose: () => void;
 }
 
 /** The gate in front of every support action. The reason goes to the clinic's audit log. */
-export const ReasonDialogEx = ({ title, body, confirm, destructive, knownErrors, onConfirm, onClose }: IProps) => {
+export const ReasonDialogEx = ({
+  title,
+  body,
+  confirm,
+  destructive,
+  knownErrors,
+  children,
+  askReason = true,
+  onConfirm,
+  onClose,
+}: IProps) => {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!reason.trim()) {
+    if (askReason && !reason.trim()) {
       return;
     }
     setError('');
@@ -44,24 +58,29 @@ export const ReasonDialogEx = ({ title, body, confirm, destructive, knownErrors,
         <h2 id="reason-dialog-title">{title}</h2>
         <p>{body}</p>
         {error && <Alert variant="danger">{error}</Alert>}
-        <label htmlFor="support-reason">
-          <Translate contentKey="exConsole.staff.reason">Reason</Translate>
-        </label>
-        <input
-          id="support-reason"
-          className="form-control"
-          dir="auto"
-          maxLength={200}
-          required
-          autoFocus
-          autoComplete="off"
-          aria-describedby="support-reason-hint"
-          value={reason}
-          onChange={event => setReason(event.target.value)}
-        />
-        <small id="support-reason-hint">
-          <Translate contentKey="exConsole.staff.reasonHint">Saved in the audit log.</Translate>
-        </small>
+        {children}
+        {askReason && (
+          <>
+            <label htmlFor="support-reason">
+              <Translate contentKey="exConsole.staff.reason">Reason</Translate>
+            </label>
+            <input
+              id="support-reason"
+              className="form-control"
+              dir="auto"
+              maxLength={200}
+              required
+              autoFocus={!children}
+              autoComplete="off"
+              aria-describedby="support-reason-hint"
+              value={reason}
+              onChange={event => setReason(event.target.value)}
+            />
+            <small id="support-reason-hint">
+              <Translate contentKey="exConsole.staff.reasonHint">Saved in the audit log.</Translate>
+            </small>
+          </>
+        )}
         <div className="dialog-ex-actions">
           <Button variant="outline-primary" onClick={onClose} disabled={saving}>
             <Translate contentKey="exConsole.common.cancel">Cancel</Translate>

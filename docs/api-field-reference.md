@@ -106,6 +106,8 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `alreadyresolved`, `missingamount` | complaint resolve |
 | `alreadyclosed` | day-close (a day closes once) |
 
+| `planlimit` | add staff, reactivate staff, copy staff — the clinic's ClinicOS plan has no room |
+| `planinuse`, `sameplan`, `stafftoomany` | owner choosing a ClinicOS plan |
 | `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
 
 **Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
@@ -212,6 +214,14 @@ DayCloseDtoEx        { id, date, expectedCash, countedCash, discrepancy, note,
                        shiftsClosed, rentAccruals }
 DayClosePreviewDtoEx { date, expectedCash, alreadyClosed, shiftsToClose, pendingRentAccruals }
 
+// What the clinic pays ClinicOS (owner only): GET /subscription, PUT /subscription/plan { planId }
+SubscriptionDtoEx    { status, plan, price, coveredUntil, daysLeft, graceUntil, cancelAtPeriodEnd, nextPlan,
+                       nextPlanFrom, doctors, receptionists, canChangePlan, plans[], invoices[] }
+SubscriptionPlanDtoEx { id, code, nameAr, nameEn, billingInterval, price, total, maxDoctors, maxReceptionists }
+                       price is before VAT, total includes it; a null maximum = unlimited
+SubscriptionInvoiceDtoEx { id, number, kind, status, plan, firstDay, lastDay, netAmount, vatRate, vatAmount,
+                       totalAmount, issuedAt, paidAt, paymentMethod, paymentReference }   lastDay is inclusive
+
 // Super-admin only
 AdminClinicRowEx     { clinicId, name, slug, specialty, address, confirmationMode, queuePolicy,
                        ownerFullName, ownerPhone }
@@ -243,6 +253,11 @@ TransactionKind   VISIT_PAYMENT | PREPAYMENT | PREPAYMENT_APPLIED | REFUND | NO_
 LedgerAccountType CLINIC_CASH | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
 ComplaintStatus   OPEN | RESOLVED_ADJUSTED | DISMISSED
 ReceiptDelivery   SMS | WHATSAPP_API          ← no tap-to-send value exists, by design
+SubscriptionStatus TRIALING | ACTIVE | COMPED | PAST_DUE | READ_ONLY     (nothing is blocked yet)
+BillingInterval   MONTHLY | YEARLY
+SubscriptionInvoiceKind   RENEWAL | UPGRADE
+SubscriptionInvoiceStatus OPEN | PAID | VOIDED     (an owner never gets VOIDED)
+SubscriptionPaymentMethod INSTAPAY | CASH | BANK_TRANSFER
 
 // Copy-clinic request/response only (not JDL entity enums)
 CopyClinicVM.Section   DETAILS | POLICY | STAFF | SERVICES | SHIFTS | COMPENSATION

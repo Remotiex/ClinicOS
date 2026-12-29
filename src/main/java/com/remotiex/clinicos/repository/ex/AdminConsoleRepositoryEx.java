@@ -105,6 +105,21 @@ public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
     @Query("select c.id as clinicId, c.name as clinicName, 1L as total, " + LAST_ACTIVITY + " as since from Clinic c where " + IDLE)
     List<ClinicIssue> idle(@Param("cutoff") Instant cutoff);
 
+    /** Unpaid and still in the days of grace: the ones a call can still help. */
+    @Query(
+        "select c.id as clinicId, c.name as clinicName, s.coveredUntil as day " +
+            "from ClinicSubscription s join s.clinic c where s.status = " +
+            ENUMS +
+            "SubscriptionStatus.PAST_DUE"
+    )
+    List<UnpaidSubscription> unpaidSubscriptions();
+
+    interface UnpaidSubscription {
+        Long getClinicId();
+        String getClinicName();
+        LocalDate getDay();
+    }
+
     @Query(
         "select c.id as clinicId, c.name as clinicName, count(p) as total, min(p.createdAt) as since " +
             "from PaymentComplaint p join p.clinic c where p.status = " +

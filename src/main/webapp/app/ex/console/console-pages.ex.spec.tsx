@@ -46,6 +46,48 @@ const OVERVIEW = {
   ],
 };
 
+const plan = (id: number, code: string, nameEn: string, price: number) => ({
+  id,
+  code,
+  nameEn,
+  nameAr: nameEn,
+  billingInterval: 'MONTHLY',
+  price,
+  total: price * 1.14,
+  maxDoctors: 1,
+  maxReceptionists: null,
+});
+const invoice = (id: number, kind: string, status: string) => ({
+  id,
+  number: `SUB-${id}`,
+  kind,
+  status,
+  plan: plan(2, 'CLINIC', 'Clinic', 999),
+  firstDay: '2027-01-31',
+  lastDay: '2027-02-27',
+  netAmount: 499,
+  vatRate: 14,
+  vatAmount: 69.86,
+  totalAmount: 568.86,
+  issuedAt: '2027-01-24T10:00:00Z',
+});
+const SUBSCRIPTION = {
+  subscription: {
+    status: 'READ_ONLY',
+    plan: plan(1, 'SOLO', 'Solo', 499),
+    price: 499,
+    coveredUntil: '2027-01-31',
+    daysLeft: 0,
+    cancelAtPeriodEnd: false,
+    doctors: 1,
+    receptionists: 2,
+    plans: [plan(1, 'SOLO', 'Solo', 499), plan(2, 'CLINIC', 'Clinic', 999)],
+    invoices: [invoice(9, 'UPGRADE', 'OPEN'), invoice(8, 'RENEWAL', 'PAID')],
+  },
+  neverPaid: false,
+  history: [{ id: 1, type: 'READ_ONLY', at: '2027-02-07T00:05:00Z', actor: 'system' }],
+};
+
 const answers: Record<string, unknown> = {
   'api/admin/ex/clinics?': [CLINIC],
   'api/admin/ex/clinics/7/overview': OVERVIEW,
@@ -57,6 +99,7 @@ const answers: Record<string, unknown> = {
     { id: 2, at: '2026-12-29T10:00:00Z', actor: 'ops.one', byTeam: true, entityName: 'ClinicMember', action: 'DEACTIVATE', reason: 'left' },
     { id: 1, at: '2026-12-29T09:00:00Z', actor: 'Mona Owner', byTeam: false, entityName: 'New', action: 'UNKNOWN' },
   ],
+  'api/admin/ex/clinics/7/subscription': SUBSCRIPTION,
   'api/admin/ex/attention': [{ kind: 'IDLE', clinicId: 7, clinicName: 'Smile Clinic', count: 1, since: null }],
   'api/admin/ex/messages': [{ clinicId: 7, clinicName: 'Smile Clinic', waiting: 4, sent: 0, delivered: 0, failed: 0 }],
 };
@@ -190,6 +233,53 @@ describe('The console', () => {
     fireEvent.submit(form);
     expect(await screen.findByText("The owner can't be deactivated.")).not.toBeNull();
     expect(put).toHaveBeenCalledWith('api/admin/ex/clinics/7/staff/2/status', { status: 'DEACTIVATED', reason: 'left' });
+  });
+
+  it('shows management the subscription without any action', async () => {
+    open('ROLE_MANAGEMENT', '/ex/admin/clinics/7/subscription');
+    expect(await screen.findByText('SUB-9')).not.toBeNull();
+    expect(screen.queryByText('1 of 1')).not.toBeNull();
+    expect(screen.queryByText('2, no maximum')).not.toBeNull();
+    expect(screen.queryByText(/isn't enforced yet/)).not.toBeNull();
+    expect(screen.queryByText('Automatic')).not.toBeNull();
+    ['Record payment', 'Void', 'Change plan', 'Give free period'].forEach(action => expect(screen.queryByText(action)).toBeNull());
+  });
+
+  it('records a payment, asking for a reference unless it was cash', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: SUBSCRIPTION });
+    open('ROLE_OPS', '/ex/admin/clinics/7/subscription');
+    fireEvent.click(await screen.findByText('Record payment'));
+    expect((screen.getByLabelText('Transfer reference') as HTMLInputElement).required).toBe(true);
+    fireEvent.click(screen.getByText('Cash'));
+    expect((screen.getByLabelText('Reference (optional)') as HTMLInputElement).required).toBe(false);
+    expect(document.querySelector('#support-reason')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Amount received, in EGP'), { target: { value: '568.86' } });
+    fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('api/admin/ex/clinics/7/subscription/invoices/9/payment', {
+        method: 'CASH',
+        amount: 568.86,
+        reference: null,
+      }),
+    );
+    await waitFor(() => expect(document.querySelector('[data-cy="reasonDialog"]')).toBeNull());
+  });
+
+  it('makes a custom plan, where an empty maximum means none', async () => {
+    const put = vi.spyOn(axios, 'put').mockResolvedValue({ data: SUBSCRIPTION });
+    open('ROLE_ADMIN', '/ex/admin/clinics/7/subscription');
+    fireEvent.click(await screen.findByText('Change plan'));
+    fireEvent.click(screen.getByLabelText('Custom plan for this clinic'));
+    fireEvent.change(screen.getByLabelText('Price before VAT, in EGP'), { target: { value: '2500' } });
+    fireEvent.change(screen.getByLabelText('Most doctors'), { target: { value: '8' } });
+    fireEvent.change(document.querySelector('#support-reason')!, { target: { value: 'big clinic' } });
+    fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('api/admin/ex/clinics/7/subscription/plan', {
+        custom: { billingInterval: 'MONTHLY', price: 2500, maxDoctors: 8, maxReceptionists: null },
+        reason: 'big clinic',
+      }),
+    );
   });
 
   it('lists problems and message counts with a way to the clinic', async () => {

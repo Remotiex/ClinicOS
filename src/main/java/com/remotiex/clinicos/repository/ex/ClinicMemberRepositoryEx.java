@@ -2,6 +2,7 @@ package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -43,4 +44,6 @@ public interface ClinicMemberRepositoryEx extends JpaRepository<ClinicMember, Lo
     /** Resolve a batch of member ids to display names — tenant-constrained so a bare id can't cross clinics. */
     @EntityGraph(attributePaths = "userProfile")
     List<ClinicMember> findByIdInAndClinic_Id(Collection<Long> ids, Long clinicId);
+
+    long countByClinic_IdAndRoleAndStatus(Long clinicId, MemberRole role, MemberStatus status);
 }

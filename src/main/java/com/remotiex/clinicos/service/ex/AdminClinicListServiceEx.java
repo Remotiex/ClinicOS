@@ -2,11 +2,13 @@ package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
+import com.remotiex.clinicos.domain.ClinicSubscription;
 import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.AdminConsoleRepositoryEx;
 import com.remotiex.clinicos.repository.ex.AdminConsoleRepositoryEx.ClinicProgress;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
+import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.AdminClinicFilterEx;
 import com.remotiex.clinicos.service.ex.dto.AdminClinicRowEx;
 import java.time.Instant;
@@ -30,9 +32,16 @@ public class AdminClinicListServiceEx {
 
     private final AdminConsoleRepositoryEx console;
     private final ClinicMemberRepositoryEx members;
+    private final ClinicSubscriptionRepositoryEx subscriptions;
     private final ClinicClockEx clock;
 
-    public AdminClinicListServiceEx(AdminConsoleRepositoryEx console, ClinicMemberRepositoryEx members, ClinicClockEx clock) {
+    public AdminClinicListServiceEx(
+        AdminConsoleRepositoryEx console,
+        ClinicMemberRepositoryEx members,
+        ClinicSubscriptionRepositoryEx subscriptions,
+        ClinicClockEx clock
+    ) {
+        this.subscriptions = subscriptions;
         this.console = console;
         this.members = members;
         this.clock = clock;
@@ -64,13 +73,17 @@ public class AdminClinicListServiceEx {
             .findByClinic_IdInAndRole(ids, MemberRole.OWNER)
             .stream()
             .collect(Collectors.toMap(m -> m.getClinic().getId(), ClinicMember::getUserProfile, (a, b) -> a));
+        Map<Long, ClinicSubscription> paying = subscriptions
+            .findByClinic_IdIn(ids)
+            .stream()
+            .collect(Collectors.toMap(s -> s.getClinic().getId(), Function.identity()));
         return clinics
             .stream()
-            .map(c -> toRow(c, progress.get(c.getId()), owners.get(c.getId())))
+            .map(c -> toRow(c, progress.get(c.getId()), owners.get(c.getId()), paying.get(c.getId())))
             .toList();
     }
 
-    private static AdminClinicRowEx toRow(Clinic clinic, ClinicProgress p, UserProfile owner) {
+    private static AdminClinicRowEx toRow(Clinic clinic, ClinicProgress p, UserProfile owner, ClinicSubscription subscription) {
         return new AdminClinicRowEx(
             clinic.getId(),
             clinic.getName(),
@@ -79,7 +92,9 @@ public class AdminClinicListServiceEx {
             p.getLastActivityAt(),
             owner != null ? owner.getFullName() : null,
             owner != null ? owner.getPhone() : null,
-            new AdminClinicRowEx.Setup(p.getDoctor(), p.getServices(), p.getShifts(), p.getPay(), p.getPolicy())
+            new AdminClinicRowEx.Setup(p.getDoctor(), p.getServices(), p.getShifts(), p.getPay(), p.getPolicy()),
+            subscription != null ? subscription.getStatus() : null,
+            subscription != null ? subscription.getCoveredUntil() : null
         );
     }
 }

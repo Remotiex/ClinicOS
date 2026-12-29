@@ -17,6 +17,7 @@ import ClinicActivityEx from './clinic-activity.ex';
 import ClinicAuditEx from './clinic-audit.ex';
 import ClinicOverviewEx from './clinic-overview.ex';
 import ClinicStaffEx from './clinic-staff.ex';
+import ClinicSubscriptionEx from './clinic-subscription.ex';
 import { IClinicOverviewEx } from './clinic.model.ex';
 
 /** One clinic, in tabs that each have an address. Route: /ex/admin/clinics/:clinicId/:tab? */
@@ -33,7 +34,7 @@ const Clinic = ({ clinicId, tab }: { clinicId: string; tab: string }) => {
   const { data, reload, ...state } = useFetchEx<IClinicOverviewEx>(`api/admin/ex/clinics/${encodeURIComponent(clinicId)}/overview`);
 
   // Management may not read the audit log, and the server refuses it too.
-  const tabs = ['overview', 'activity', 'staff', ...(support ? ['audit'] : [])];
+  const tabs = ['overview', 'activity', 'staff', 'subscription', ...(support ? ['audit'] : [])];
   if (!tabs.includes(tab)) {
     return <Navigate to={address} replace />;
   }
@@ -74,6 +75,7 @@ const Clinic = ({ clinicId, tab }: { clinicId: string; tab: string }) => {
             {tab === 'overview' && <ClinicOverviewEx overview={data} />}
             {tab === 'activity' && <ClinicActivityEx clinicId={clinicId} />}
             {tab === 'staff' && <ClinicStaffEx clinicId={clinicId} staff={data.staff} support={support} onChange={reload} />}
+            {tab === 'subscription' && <ClinicSubscriptionEx clinicId={clinicId} support={support} />}
             {tab === 'audit' && <ClinicAuditEx clinicId={clinicId} />}
           </>
         )}

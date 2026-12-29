@@ -100,6 +100,9 @@ public class AdminMonitoringServiceEx {
     /** Most urgent kind first, then the oldest. */
     public List<AdminAttentionEx> attention() {
         List<AdminAttentionEx> items = new ArrayList<>();
+        console
+            .unpaidSubscriptions()
+            .forEach(s -> items.add(new AdminAttentionEx(Kind.SUBSCRIPTION_UNPAID, s.getClinicId(), s.getClinicName(), 1, s.getDay())));
         console.openComplaints().forEach(i -> items.add(toItem(Kind.OPEN_COMPLAINTS, i)));
         console
             .cashDifferences(clock.today().minusDays(CASH_DIFFERENCE_DAYS))

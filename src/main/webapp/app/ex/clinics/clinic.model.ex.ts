@@ -13,6 +13,8 @@ export interface IClinicRowEx {
   ownerFullName?: string | null;
   ownerPhone?: string | null;
   setup: Record<SetupStep, boolean>;
+  subscription?: SubscriptionStatus | null;
+  coveredUntil?: string | null;
 }
 
 export interface IActivityDayEx {
@@ -35,7 +37,7 @@ export interface IAuditEntryEx {
   reason?: string | null;
 }
 
-export const ATTENTION_KINDS = ['OPEN_COMPLAINTS', 'CASH_DIFFERENCE', 'IDLE', 'SETUP_UNFINISHED'] as const;
+export const ATTENTION_KINDS = ['SUBSCRIPTION_UNPAID', 'OPEN_COMPLAINTS', 'CASH_DIFFERENCE', 'IDLE', 'SETUP_UNFINISHED'] as const;
 
 export interface IAttentionEx {
   kind: (typeof ATTENTION_KINDS)[number];
@@ -127,4 +129,58 @@ export interface IClinicOverviewEx {
   services: IServiceItemEx[];
   shifts: IShiftTemplateEx[];
   compensation: ICompensationEx[];
+}
+
+export type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'COMPED' | 'PAST_DUE' | 'READ_ONLY';
+
+/** Prices are before VAT, totals include it. A missing maximum means unlimited. */
+export interface ISubscriptionPlanEx {
+  id: number;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  billingInterval: 'MONTHLY' | 'YEARLY';
+  price: number;
+  total: number;
+  maxDoctors?: number | null;
+  maxReceptionists?: number | null;
+}
+
+export interface ISubscriptionInvoiceEx {
+  id: number;
+  number: string;
+  kind: 'RENEWAL' | 'UPGRADE';
+  status: 'OPEN' | 'PAID' | 'VOIDED';
+  plan: ISubscriptionPlanEx;
+  firstDay: string;
+  lastDay: string;
+  netAmount: number;
+  vatRate: number;
+  vatAmount: number;
+  totalAmount: number;
+  issuedAt: string;
+  paidAt?: string | null;
+  paymentMethod?: string | null;
+  paymentReference?: string | null;
+}
+
+/** What the clinic pays ClinicOS, never what its patients pay. */
+export interface IClinicSubscriptionEx {
+  subscription: {
+    status: SubscriptionStatus;
+    plan: ISubscriptionPlanEx;
+    price: number;
+    coveredUntil: string;
+    daysLeft: number;
+    graceUntil?: string | null;
+    cancelAtPeriodEnd: boolean;
+    nextPlan?: ISubscriptionPlanEx | null;
+    nextPlanFrom?: string | null;
+    doctors: number;
+    receptionists: number;
+    plans: ISubscriptionPlanEx[];
+    invoices: ISubscriptionInvoiceEx[];
+  };
+  neverPaid: boolean;
+  history: { id: number; type: string; detail?: string | null; at: string; actor: string }[];
 }

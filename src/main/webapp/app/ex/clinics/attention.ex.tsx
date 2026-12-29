@@ -11,7 +11,11 @@ import { useFormatEx } from 'app/ex/ui/use-format.ex';
 import { ATTENTION_KINDS, IAttentionEx } from './clinic.model.ex';
 
 /** Where to look in the clinic for each problem. The others start on the overview. */
-const TAB: Partial<Record<IAttentionEx['kind'], string>> = { CASH_DIFFERENCE: '/activity', IDLE: '/activity' };
+const TAB: Partial<Record<IAttentionEx['kind'], string>> = {
+  SUBSCRIPTION_UNPAID: '/subscription',
+  CASH_DIFFERENCE: '/activity',
+  IDLE: '/activity',
+};
 
 /** Operations start here. The most urgent kind comes first. Route: /ex/admin/attention */
 export const AttentionEx = () => {
@@ -35,7 +39,7 @@ export const AttentionEx = () => {
         render: item => (item.since ? day(item.since) : translate('exConsole.common.never')),
       },
     ];
-    // The last two kinds are true or not, there is nothing to count.
+    // The other kinds are true or not, there is nothing to count.
     if (kind === 'OPEN_COMPLAINTS' || kind === 'CASH_DIFFERENCE') {
       all.push({ key: 'count', header: translate('exConsole.attention.count'), numeric: true, render: item => number(item.count) });
     }

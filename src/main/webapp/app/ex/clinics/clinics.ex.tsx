@@ -16,9 +16,11 @@ import { IClinicRowEx, SETUP_STEPS } from './clinic.model.ex';
 const FILTERS = ['ALL', 'READY', 'SETUP_UNFINISHED', 'IDLE'] as const;
 type Filter = (typeof FILTERS)[number];
 
+const UNPAID = ['PAST_DUE', 'READ_ONLY'];
+
 /** The search, filter and page live in the address, so "back" from a clinic returns to the same list. */
 export const ClinicsEx = () => {
-  const { date, label } = useFormatEx();
+  const { date, day, label } = useFormatEx();
   const [params, setParams] = useSearchParams();
   const query = params.get('query') ?? '';
   const filter = FILTERS.find(f => f === params.get('filter')) ?? 'ALL';
@@ -117,11 +119,31 @@ export const ClinicsEx = () => {
             },
             { key: 'setup', header: translate('exConsole.clinics.setup'), render: setup },
             {
+              key: 'subscription',
+              header: label('clinic.tab', 'subscription'),
+              render: row => (
+                <>
+                  {label('subscription.status', row.subscription)}
+                  {row.coveredUntil && (
+                    <small>
+                      {translate(`exConsole.subscription.${UNPAID.includes(row.subscription ?? '') ? 'since' : 'until'}`, {
+                        day: day(row.coveredUntil),
+                      })}
+                    </small>
+                  )}
+                </>
+              ),
+            },
+            {
               key: 'activity',
               header: translate('exConsole.clinics.lastActivity'),
               render: row => (row.lastActivityAt ? date(row.lastActivityAt) : translate('exConsole.common.never')),
             },
-            { key: 'created', header: translate('exConsole.clinics.created'), render: row => date(row.createdAt) },
+            {
+              key: 'created',
+              header: translate('exConsole.clinics.created'),
+              render: row => <span className="text-nowrap">{date(row.createdAt)}</span>,
+            },
           ]}
         />
         <PagerEx page={page} total={total} onChange={next => show({ page: next })} />

@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Super-admin dashboard endpoint: list / search onboarded clinics.
  *
- * <p>Mounted under {@code /api/admin/**}, which {@code SecurityConfiguration} already restricts to
- * {@code ROLE_ADMIN} — no extra guard needed. Cross-tenant on purpose (platform admin view).
+ * <p>Read by the whole ClinicOS team; {@code SecurityConfigurationEx} refuses everyone else, so no extra guard is
+ * needed. Cross-tenant on purpose (platform view).
  */
 @RestController
 @RequestMapping("/api/admin/ex")

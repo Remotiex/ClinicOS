@@ -1,6 +1,6 @@
 {
   "global": {
-    "title": "Clinicos",
+    "title": "ClinicOS",
     "browsehappy": "أنت تستخدم متصفح <strong>قديم</strong> . من فضلك <a href=\"https://browsehappy.com/?locale=en\">قم بتحديث متصفحك</a> لتحسين تجربتك.",
     "menu": {
       "home": "الصفحة الرئيسية",
@@ -15,8 +15,7 @@
         "password": "كلمه السر",
         "sessions": "جلسات",
         "login": "تسجيل الدخول",
-        "logout": "تسجيل الخروج",
-        "register": "التسجيل"
+        "logout": "تسجيل الخروج"
       },
       "admin": {
         "main": "الادارة",
@@ -45,17 +44,6 @@
       "email.placeholder": "بريدك الالكتروني"
     },
     "messages": {
-      "info": {
-        "authenticated": {
-          "prefix": "إذا اردت أن ",
-          "link": "تسجل دخولك",
-          "suffix": ", يمكنك تجربة الحسابات التجريبية:<br/>- المدير (login=\"admin\" و كلمة المرور=\"admin\") <br/>- المستخدم (login=\"user\" و كلمة المرور=\"user\")."
-        },
-        "register": {
-          "noaccount": "لا تملك حسابا حتى الآن؟",
-          "link": "تسجيل حساب جديد"
-        }
-      },
       "error": {
         "dontmatch": "كلمة السر وتأكيدها لا تتطابق!"
       },
@@ -142,6 +130,5 @@
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
     }
-  },
-  "footer": "هنا يضع الفووتر"
+  }
 }

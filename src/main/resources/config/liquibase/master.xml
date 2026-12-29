@@ -69,5 +69,6 @@
     <include file="config/liquibase/changelog/20260713000000_ex_composite_uniques.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260713100000_ex_ledger_account_identity.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260715120000_added_field_fileNumber_to_PatientProfile.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229100000_ex_staff_authorities.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

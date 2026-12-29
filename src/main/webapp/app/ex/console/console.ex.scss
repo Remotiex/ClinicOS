@@ -1,0 +1,210 @@
+$ink: #003a48;
+$pulse: #08b6af;
+$mist: #f2f6f8;
+
+// Inside the console: our colours on the generated header.
+#app-header .jh-navbar {
+  background-color: $ink;
+  .dropdown-item.active {
+    background-color: $ink;
+  }
+}
+
+// Outside it: drop the generated padding and card so the entry page fills the window.
+.console-bare-ex {
+  .view-container {
+    padding: 0;
+    overflow: visible;
+  }
+  .jh-card.card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+}
+
+.entry-ex {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: $mist;
+  color: $ink;
+
+  h1 {
+    margin-bottom: 1.25rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+}
+
+.entry-ex-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem;
+  background: $ink;
+  color: #fff;
+
+  p {
+    margin: 1rem 0 0;
+    max-width: 24rem;
+    font-size: 1.125rem;
+  }
+}
+
+.entry-ex-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+
+  img {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+
+.entry-ex-main {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+
+.entry-ex-languages {
+  text-align: end;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    background: none;
+    color: $ink;
+    text-decoration: underline;
+  }
+}
+
+.entry-ex-content {
+  width: 100%;
+  max-width: 24rem;
+  margin: auto;
+  padding-block: 1.5rem;
+}
+
+.entry-ex-field {
+  margin-bottom: 1rem;
+
+  label,
+  legend {
+    margin-bottom: 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.entry-ex-check,
+.entry-ex-field .entry-ex-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: $ink;
+  }
+}
+
+.entry-ex,
+.staff-account-ex {
+  .form-control {
+    min-height: 2.75rem;
+    font-size: 1rem;
+
+    &:focus {
+      border-color: $pulse;
+      box-shadow: 0 0 0 3px rgba($pulse, 0.3);
+    }
+  }
+
+  .btn-primary {
+    --bs-btn-bg: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-bg: #00526a;
+    --bs-btn-hover-border-color: #00526a;
+    --bs-btn-active-bg: #00526a;
+    --bs-btn-disabled-bg: #{$ink};
+    --bs-btn-disabled-border-color: #{$ink};
+    min-height: 2.75rem;
+  }
+}
+
+.entry-ex-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.entry-ex-secondary.btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  color: $ink;
+}
+
+.entry-ex-note {
+  margin: 1.25rem 0 0;
+}
+
+.staff-account-ex {
+  max-width: 32rem;
+
+  dd code {
+    font-size: 1.125rem;
+    color: $ink;
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .entry-ex {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .entry-ex-brand {
+    padding: 1.25rem 1.5rem;
+
+    p {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+  }
+
+  .entry-ex-name {
+    font-size: 1.5rem;
+
+    img {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+
+  .entry-ex-content {
+    margin-block: 0;
+  }
+}

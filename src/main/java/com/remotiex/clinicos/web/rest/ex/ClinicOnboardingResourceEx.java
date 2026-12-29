@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Public self-serve clinic owner signup. Whitelisted in {@code SecurityConfiguration}
+ * Public self-serve clinic owner signup. Allowed in {@code SecurityConfigurationEx}
  * ({@code POST /api/ex/onboarding} is permitAll).
  */
 @RestController

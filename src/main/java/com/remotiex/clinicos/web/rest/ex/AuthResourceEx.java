@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Phone-based login. Accepts a raw Egyptian phone number, normalizes it to the canonical login, then
  * authenticates and issues a JWT — reusing JHipster's own token creation so behaviour matches
- * {@code /api/authenticate} exactly. Public; whitelisted in {@code SecurityConfiguration}.
+ * {@code /api/authenticate} exactly. Public; allowed in {@code SecurityConfigurationEx}.
  *
  * <p>This is the temporary password-based login. When OTP ships, the verify API will gate it.
  */

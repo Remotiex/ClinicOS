@@ -1,6 +1,6 @@
 {
   "global": {
-    "title": "Clinicos",
+    "title": "ClinicOS",
     "browsehappy": "You are using an <strong>outdated</strong> browser. Please <a href=\"https://browsehappy.com/?locale=en\">upgrade your browser</a> to improve your experience.",
     "menu": {
       "home": "Home",
@@ -15,8 +15,7 @@
         "password": "Password",
         "sessions": "Sessions",
         "login": "Sign in",
-        "logout": "Sign out",
-        "register": "Register"
+        "logout": "Sign out"
       },
       "admin": {
         "main": "Administration",
@@ -45,17 +44,6 @@
       "email.placeholder": "Your email"
     },
     "messages": {
-      "info": {
-        "authenticated": {
-          "prefix": "If you want to ",
-          "link": "sign in",
-          "suffix": ", you can try the default accounts:<br/>- Administrator (login=\"admin\" and password=\"admin\") <br/>- User (login=\"user\" and password=\"user\")."
-        },
-        "register": {
-          "noaccount": "You don't have an account yet?",
-          "link": "Register a new account"
-        }
-      },
       "error": {
         "dontmatch": "The password and its confirmation do not match!"
       },
@@ -142,6 +130,5 @@
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
     }
-  },
-  "footer": "This is your footer"
+  }
 }

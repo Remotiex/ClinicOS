@@ -1,13 +1,11 @@
 import React, { Suspense } from 'react';
-import { Route } from 'react-router';
+import { Navigate, Route } from 'react-router';
 
+import ConsoleHomeEx from 'app/ex/console/console-home.ex';
+import { STAFF_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
 import ExRoutes from 'app/ex/routes'; // Ex: custom (non-generated) routes
-import Activate from 'app/modules/account/activate/activate';
 import PasswordResetFinish from 'app/modules/account/password-reset/finish/password-reset-finish';
 import PasswordResetInit from 'app/modules/account/password-reset/init/password-reset-init';
-import Register from 'app/modules/account/register/register';
-import Home from 'app/modules/home/home';
-import Login from 'app/modules/login/login';
 import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
@@ -24,25 +22,25 @@ const AppRoutes = () => {
     <div className="view-routes">
       <Suspense fallback={loading}>
         <ErrorBoundaryRoutes>
-          <Route index element={<Home />} />
-          <Route path="login" element={<Login />} />
+          <Route index element={<ConsoleHomeEx />} />
+          <Route path="login" element={<ConsoleHomeEx />} />
           <Route path="logout" element={<Logout />} />
           <Route path="account">
             <Route
               path="*"
               element={
-                <PrivateRoute hasAnyAuthorities={[Authority.ADMIN, Authority.USER]}>
+                <PrivateRoute hasAnyAuthorities={[...STAFF_AUTHORITIES, Authority.USER]}>
                   <Account />
                 </PrivateRoute>
               }
             />
-            <Route path="register" element={<Register />} />
-            <Route path="activate" element={<Activate />} />
             <Route path="reset">
               <Route path="request" element={<PasswordResetInit />} />
               <Route path="finish" element={<PasswordResetFinish />} />
             </Route>
           </Route>
+          {/* The generated form emails a link to set the password. Ours shows a temporary one. */}
+          <Route path="admin/user-management/new" element={<Navigate to="/ex/admin/staff-accounts/new" replace />} />
           <Route
             path="admin/*"
             element={
@@ -54,7 +52,7 @@ const AppRoutes = () => {
           <Route
             path="ex/*"
             element={
-              <PrivateRoute hasAnyAuthorities={[Authority.USER]}>
+              <PrivateRoute hasAnyAuthorities={STAFF_AUTHORITIES}>
                 <ExRoutes />
               </PrivateRoute>
             }

@@ -1,0 +1,134 @@
+# Plan 2: Subscriptions and Paymob
+
+**Scope: clinics paying us for using ClinicOS.** The payer is the clinic owner and the money goes to our
+Paymob account. Patients paying their clinic or doctor is not part of this plan.
+
+Our own subscription module, with no Lago. Payments follow OnSite's Paymob code (the `civora` repo).
+
+## What to take from OnSite
+
+| OnSite | Here |
+|---|---|
+| `PaymobServiceImpl`, `PaymobProperties`, `PaymobHmacVerifier`, callback parsing | Port with their tests |
+| Saved cards, one-time payment, automatic charge, retries | Port, replacing the Lago invoice ID with a link to our invoice |
+| `ExternalSystemsGuard` | Port. Paymob has no test account for automatic charges, so outside production only listed clinics may be charged. |
+| `SchedulerJobLock` | Port. Up to 2 app tasks can run, so jobs need a lock. |
+| Lago client, sync, webhooks, catalogue, "tell Lago it was paid" retries | Drop. The invoice is ours, so payment and invoice update in one database transaction. |
+
+**Improve while porting.** Found by reading OnSite's code, not by testing it:
+
+1. **A later result can be ignored.** Callbacks are deduplicated on type and transaction ID. If Paymob
+   sends "pending" and then "succeeded" for one transaction, the second is dropped. Include the outcome in
+   the key.
+2. **Failed callbacks are not picked up again.** They are stored for a sweep, but I found no sweep. Add one.
+3. **Card tokens are stored as plain text**, printed by `toString()`, and present in stored callback bodies.
+   Encrypt the token, redact the body, and refer to a card by ID in transactions.
+4. **An unknown charge result can be retried after 30 minutes.** Ask Paymob for the transaction's status
+   first. Confirm the lookup API in their documentation.
+5. **There is no refund call.** Phase C records refunds made in Paymob's dashboard.
+
+## Data model
+
+New JDL entities, each added to `.yo-resolve` first. `BillingServiceEx` already means patient bills, so
+everything here is named `Subscription…`.
+
+| Entity | Holds |
+|---|---|
+| `SubscriptionPlan` | Code, names, monthly or yearly, price, doctor and receptionist limits, public or custom |
+| `ClinicSubscription` | One per clinic: plan, status, agreed price, period dates, trial and grace dates, next plan, cancel at period end |
+| `SubscriptionInvoice` | Number, period, net, VAT rate and amount, total, status. Unique per subscription, period and kind. |
+| `SubscriptionEvent` | Append-only history of every change, and who made it |
+| `SubscriptionPayment` | One attempt or manual entry: method, amount, status, Paymob IDs, reason for failure |
+| `PaymobSavedCard`, `PaymobIntention`, `PaymobCallback` | As in OnSite, with the improvements above |
+
+Rules:
+
+- Amounts are `BigDecimal`. Convert to piastres only when calling Paymob.
+- Subscription money **never** enters a clinic's ledger. That ledger is the clinic's own cash.
+- Price changes apply to new subscriptions. Existing ones keep their agreed price until moved.
+
+## Plans and limits
+
+From the landing page: **Solo** at 499 EGP (1 doctor, 2 receptionists) and **Clinic** at 999 EGP (3 doctors,
+more than 2 receptionists). Each clinic or branch has its own subscription.
+
+Limits are checked in three places: adding staff, reactivating staff, and copying staff from another clinic.
+An owner who also sees patients counts as a doctor when they have shifts; confirm this fits Solo.
+
+## Status
+
+```
+TRIALING ──pays──► ACTIVE ──renewal unpaid──► PAST_DUE ──grace ends──► READ_ONLY
+    └──trial ends unpaid────────────────────────►┘                        │
+ACTIVE ◄───────────────────────── pays ───────────────────────────────────┘
+COMPED: free until a date, set by your team
+```
+
+- **Cancel** keeps access until the period ends, then `READ_ONLY`. OnSite falls back to a free plan; there
+  isn't one here.
+- **Upgrade** creates an invoice for the price difference over the remaining days, and applies when paid.
+- **Downgrade** applies at the period end, and only if the current staff fit the smaller plan.
+- Periods are counted from the original start day, so 31 January leads to 28 February and then 31 March.
+
+## Phase A: core with manual payments (L)
+
+1. Entities, plans, trial on signup, `COMPED` for existing clinics.
+2. Daily job: trial end, renewal invoice, grace end. Safe to run twice because of the unique invoice key.
+3. Owner API and app screen: plan, status, days left, invoices, usage against limits.
+4. Console: change plan, extend a trial, comp, void an invoice, and record an InstaPay, cash or bank payment
+   with its reference. All audited.
+5. Status is calculated but **nothing is blocked yet**.
+
+Done when: a clinic can go from signup to trial, invoice, manual payment and renewal, with tests covering
+month ends, daylight saving and a job that runs twice.
+
+## Phase B: Paymob checkout (M)
+
+1. The owner pays an invoice on Paymob's page by card or mobile wallet. The card is not saved.
+2. Callback at `/api/ex/public/paymob/callback`, which is already public. Verify the signature from the query
+   string, store the callback, check amount and currency, then mark the payment and invoice together.
+3. The browser returning from Paymob proves nothing. Only the callback marks an invoice paid.
+4. A second successful payment on a paid invoice is recorded and flagged to your team for a refund.
+5. Follow OnSite in the apps: checkout on the web only, and phone apps show status, behind a flag. Check the
+   current App Store and Google Play rules before adding any payment link to them.
+6. Accounts have no email and Paymob requires a valid one, so use a real fallback address.
+
+## Phase C: saved cards, renewals and retries (M)
+
+Keep OnSite's rules, which come from real incidents:
+
+- Saving a card charges 5 EGP to verify it, and the screen says so first.
+- One collection per invoice at a time, and at least 1 hour between attempts.
+- Retry every 24 hours, 4 attempts per card. A new card starts a new count.
+- If the reply can't be read, the charge stays pending. It is never marked failed.
+- The last card can't be removed while a paid plan renews.
+- Send one receipt per payment, claimed in the database first.
+
+There is no SMS or email channel yet, so failures appear as in-app notices (plan 3) and in the console's
+"needs attention" page.
+
+## Phase D: read-only for unpaid clinics (S, but risky)
+
+One interceptor on `/api/ex/clinics/{clinicId}/**` refuses writes with `402 subscriptionreadonly`. Still
+allowed: all reading, CSV export, paying, day close, patient receipts and complaints.
+
+**The app must change first.** Its offline queue deletes any item the server rejects, showing only a failure
+message. A receptionist who recorded payments offline would lose them when the clinic became read-only. The
+queue must keep items on `402` and send them after payment. So:
+
+1. Release the app update.
+2. Wait until active devices have it.
+3. Turn enforcement on, by a setting, for one test clinic first.
+
+Read-only starts at the clinic's midnight through `ClinicClockEx`, never in the middle of a shift.
+
+## Later
+
+- **Egyptian e-invoices.** OnSite files them through its own signing service. ClinicOS subscriptions are sales
+  by the same company, so ask your accountant whether filing must start with the first paid invoice.
+- Yearly plans (the model supports them), coupons, and message charges once a provider exists.
+
+## Copy to change when live
+
+`terms.sections.billing.body`, `privacy.sections.yourRights.body`, both dates, and the landing page if VAT is
+added on top. Both languages.

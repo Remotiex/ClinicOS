@@ -1,0 +1,60 @@
+{
+  "exConsole": {
+    "forTeam": "Admin site for the ClinicOS team.",
+    "signOut": "Sign out",
+    "field": {
+      "login": "Login",
+      "password": "Password",
+      "newPassword": "New password",
+      "repeatPassword": "Repeat the new password",
+      "name": "Name",
+      "role": "Role"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "remember": "Keep me signed in",
+      "submit": "Sign in",
+      "failed": "Couldn't sign in. Check your login and password, then try again.",
+      "help": "Forgot your password? Ask a ClinicOS admin."
+    },
+    "firstPassword": {
+      "title": "Choose your password",
+      "intro": "It replaces the temporary one. Use at least {{ min }} characters.",
+      "submit": "Save and continue",
+      "tooShort": "Use at least {{ min }} characters.",
+      "different": "The two passwords are different."
+    },
+    "clinicAccount": {
+      "title": "This site is for the ClinicOS team",
+      "body": "You're signed in with a clinic account. To manage your clinic, open the ClinicOS app and sign in with your phone number."
+    },
+    "staffAccount": {
+      "title": "New staff account",
+      "intro": "For people who work at ClinicOS. You'll get a temporary password to pass on, and they choose their own when they first sign in.",
+      "loginHint": "Starts with an English letter. Letters, numbers, dots, dashes and underscores.",
+      "submit": "Create account",
+      "created": "Account created",
+      "once": "Copy the password now. It won't be shown again.",
+      "temporaryPassword": "Temporary password",
+      "another": "Create another",
+      "allUsers": "All users"
+    },
+    "role": {
+      "ADMIN": "Admin: everything, including staff accounts",
+      "OPS": "Operations: sees clinics",
+      "MANAGEMENT": "Management: sees clinics"
+    },
+    "menu": {
+      "main": "Management",
+      "clinics": "Clinics",
+      "newStaff": "New staff account"
+    },
+    "error": {
+      "offline": "Couldn't reach the server. Check your connection and try again.",
+      "general": "That didn't work. Please try again."
+    }
+  },
+  "error": {
+    "samepassword": "Choose a password other than the temporary one."
+  }
+}

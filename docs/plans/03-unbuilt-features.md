@@ -2,25 +2,25 @@
 
 ## The filter
 
-| Feature | Needs a provider? | Where |
-|---|---|---|
-| Doctor adds services; queue total; free amount | No | Wave B |
-| Full audit log | No | Wave A |
-| In-app notices of changed terms | Yes, step 8 | Wave C |
-| CSV export | Yes, step 8 | Wave C |
-| Screenshot upload (built, step 11) | No. Only an S3 bucket in your own AWS account. | Wave C |
-| Salary and hybrid pay (built, step 11) | No | Wave C |
-| Patients accepting the policy (built, step 11) | No, using a link in the WhatsApp message staff already send | Wave C |
-| Automatic no-shows (built, step 11) | No | Wave C |
-| Waitlist, substitute doctors (built, step 11) | Partly. Staff can run them by phone; automatic offers need messaging. | Wave D |
-| Doctor view across clinics, PDF reports (built, step 11) | No | Wave D |
-| Subscriptions and read-only accounts (built, steps 6 to 9) | Paymob | Plan 2 |
-| **Sending receipts to patients** | **Yes, SMS or WhatsApp API** | Blocked |
-| **Automatic booking messages and reminders** | **Yes** | Blocked |
-| **One-time codes** | **Yes** | Blocked |
-| **Patients booking online** | **Yes.** The spec requires a verified phone. | Blocked |
-| **Patients paying online** | **Yes.** Each clinic would need its own payment account. | Blocked |
-| **Message charges** | **Yes** | Blocked |
+| Feature                                                    | Needs a provider?                                                     | Where   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- | ------- |
+| Doctor adds services; queue total; free amount             | No                                                                    | Wave B  |
+| Full audit log                                             | No                                                                    | Wave A  |
+| In-app notices of changed terms                            | Yes, step 8                                                           | Wave C  |
+| CSV export                                                 | Yes, step 8                                                           | Wave C  |
+| Screenshot upload (built, step 11)                         | No. Only an S3 bucket in your own AWS account.                        | Wave C  |
+| Salary and hybrid pay (built, step 11)                     | No                                                                    | Wave C  |
+| Patients accepting the policy (built, step 11)             | No, using a link in the WhatsApp message staff already send           | Wave C  |
+| Automatic no-shows (built, step 11)                        | No                                                                    | Wave C  |
+| Waitlist, substitute doctors (built, step 11)              | Partly. Staff can run them by phone; automatic offers need messaging. | Wave D  |
+| Doctor view across clinics, PDF reports (built, step 11)   | No                                                                    | Wave D  |
+| Subscriptions and read-only accounts (built, steps 6 to 9) | Paymob                                                                | Plan 2  |
+| **Sending receipts to patients**                           | **Yes, SMS or WhatsApp API**                                          | Blocked |
+| **Automatic booking messages and reminders**               | **Yes**                                                               | Blocked |
+| **One-time codes**                                         | **Yes**                                                               | Blocked |
+| **Patients booking online**                                | **Yes.** The spec requires a verified phone.                          | Blocked |
+| **Patients paying online**                                 | **Yes.** Each clinic would need its own payment account.              | Blocked |
+| **Message charges**                                        | **Yes**                                                               | Blocked |
 
 Receipts must not use the WhatsApp link as a shortcut. The receptionist is the person the receipt checks, so
 they can't be the one who sends it.
@@ -65,7 +65,6 @@ As built:
 - **Item 4 (step 11):** only while nothing is paid. A doctor on a salary who doesn't see amounts can't set a price.
 - **Item 5:** the booking screen uses the shift's date and the chosen service's own window, as the server does.
 
-
 1. Doctors can add and remove services on **their own** patients' visits while in the room or just served.
    Payments stay with the desk.
 2. A "Services" button on the doctor's queue.
@@ -80,15 +79,15 @@ payment, and the settlement matches a hand calculation.
 
 ## Wave C (order matters)
 
-| # | Feature | What to build | Size |
-|---|---|---|---|
-| 1 (built) | In-app notices | Notice and read-receipt tables, a console page to publish, a banner in the app. Also used for billing warnings and terms changes. | M |
-| 2 (built) | CSV export | Owner only: patients, visits, payments, settlements. Streamed, audited, Arabic opens correctly in Excel, and cells starting with `=`, `+`, `-` or `@` are neutralised. | M |
-| 3 | Audit log for owners | Read endpoint and screen | S |
-| 4 (built) | Screenshot upload | Private S3 bucket, short-lived upload and view links, size and type limits, deletion after a set time. The app's AWS role has no S3 access today. Works when the photo is taken offline. | M |
-| 5 (built) | Automatic no-shows | At day close, list confirmed patients who never arrived and let staff confirm in one tap | S |
-| 6 (built) | Policy acceptance | A private booking page at `/b/{token}`, linked from the WhatsApp message staff already send. It shows the policy and price, and stores the accepted version and time. | M |
-| 7 (built) | Salary and hybrid pay | Monthly salary accrual once per doctor per month, settlement view, hidden visit amounts (FR-54). The app saves `amount`, the data model says `monthly`: pick one. Needs decision 7. | L |
+| #         | Feature               | What to build                                                                                                                                                                            | Size |
+| --------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 1 (built) | In-app notices        | Notice and read-receipt tables, a console page to publish, a banner in the app. Also used for billing warnings and terms changes.                                                        | M    |
+| 2 (built) | CSV export            | Owner only: patients, visits, payments, settlements. Streamed, audited, Arabic opens correctly in Excel, and cells starting with `=`, `+`, `-` or `@` are neutralised.                   | M    |
+| 3         | Audit log for owners  | Read endpoint and screen                                                                                                                                                                 | S    |
+| 4 (built) | Screenshot upload     | Private S3 bucket, short-lived upload and view links, size and type limits, deletion after a set time. The app's AWS role has no S3 access today. Works when the photo is taken offline. | M    |
+| 5 (built) | Automatic no-shows    | At day close, list confirmed patients who never arrived and let staff confirm in one tap                                                                                                 | S    |
+| 6 (built) | Policy acceptance     | A private booking page at `/b/{token}`, linked from the WhatsApp message staff already send. It shows the policy and price, and stores the accepted version and time.                    | M    |
+| 7 (built) | Salary and hybrid pay | Monthly salary accrual once per doctor per month, settlement view, hidden visit amounts (FR-54). The app saves `amount`, the data model says `monthly`: pick one. Needs decision 7.      | L    |
 
 **Notices as built (step 8).** Admin and Operations publish in the console, in Arabic and English, to owners or to
 everyone in a clinic. A published notice can't be edited, only withdrawn. A clinic doesn't see notices from before it
@@ -114,6 +113,7 @@ is theirs.
   `{"monthly":3000,"doctor_pct_above":{"threshold":20000,"pct":30}}`. A month is posted once it is over. If an agreement
   covers part of a month, salary and threshold count by day. Salaried doctors don't see visit amounts unless the owner
   allows it. The dashboard shows salaries next to the clinic's share, not deducted from it.
+  The settlement's headline is everything still owed, so a month that wasn't paid out stays payable in the next one.
 
 ## Wave D — built (step 11)
 

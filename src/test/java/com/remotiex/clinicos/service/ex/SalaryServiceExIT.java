@@ -130,6 +130,25 @@ class SalaryServiceExIT extends AbstractVisitExIT {
             );
     }
 
+    @Test
+    void lastMonthsSalaryIsStillOwedThisMonth() {
+        agreement(CompModel.SALARY, SALARY, month.minusMonths(1).atDay(1), null);
+        salaries.accrue(doctor.getId(), today);
+        SettlementDtoEx before = settlements.report(clinicId, doctor.getId(), month.atDay(1), month.atEndOfMonth());
+        assertThat(before.net()).isEqualByComparingTo("0");
+        assertThat(before.broughtForward()).isEqualByComparingTo("-9000");
+        assertThat(before.direction()).isEqualTo("CLINIC_OWES_DOCTOR");
+        assertThat(before.amountOwed()).isEqualByComparingTo("9000");
+
+        PayoutVM payout = new PayoutVM();
+        payout.setAmount(before.amountOwed());
+        settlements.payout(clinicId, doctor.getId(), payout);
+        em.flush();
+        SettlementDtoEx after = settlements.report(clinicId, doctor.getId(), month.atDay(1), month.atEndOfMonth());
+        assertThat(after.direction()).as("not: the doctor owes 9000").isEqualTo("SETTLED");
+        assertThat(after.amountOwed()).isEqualByComparingTo("0");
+    }
+
     /** FR-54, unless the owner allows it. */
     @Test
     void aSalariedDoctorDoesNotSeeWhatVisitsBringIn() {

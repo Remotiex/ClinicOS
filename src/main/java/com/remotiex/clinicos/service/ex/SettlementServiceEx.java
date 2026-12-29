@@ -106,6 +106,7 @@ public class SettlementServiceEx {
                 from,
                 to,
                 BigDecimal.ZERO,
+                BigDecimal.ZERO,
                 "SETTLED",
                 BigDecimal.ZERO,
                 List.of(),
@@ -143,10 +144,12 @@ public class SettlementServiceEx {
             .toList();
 
         BigDecimal net = entries.stream().map(SettlementEntryDtoEx::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal broughtForward = entryRepositoryEx.balanceBefore(clinicId, payable.getId(), fromAt);
+        BigDecimal balance = broughtForward.add(net);
         String direction =
-            net.compareTo(BigDecimal.ZERO) < 0
+            balance.compareTo(BigDecimal.ZERO) < 0
                 ? "CLINIC_OWES_DOCTOR"
-                : (net.compareTo(BigDecimal.ZERO) > 0 ? "DOCTOR_OWES_CLINIC" : "SETTLED");
+                : (balance.compareTo(BigDecimal.ZERO) > 0 ? "DOCTOR_OWES_CLINIC" : "SETTLED");
 
         return new SettlementDtoEx(
             doctorMemberId,
@@ -154,8 +157,9 @@ public class SettlementServiceEx {
             from,
             to,
             net,
+            broughtForward,
             direction,
-            net.abs(),
+            balance.abs(),
             byKind,
             entries,
             salaryMonths(clinicId, payable)

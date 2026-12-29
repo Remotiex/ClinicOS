@@ -10,9 +10,12 @@ import java.util.List;
 /**
  * The settlement number, and everything behind it (FR-21 + FR-46 dispute pack).
  *
- * <p>{@code net} is the sum of the doctor's DOCTOR_PAYABLE entries in the period. The SIGN is the
- * direction (FR-53 bidirectional rent): negative ⇒ the clinic owes the doctor; positive ⇒ the doctor
- * owes the clinic. {@code direction} spells that out so the FE never has to guess.
+ * <p>{@code net} is the sum of the doctor's DOCTOR_PAYABLE entries in the period, {@code broughtForward}
+ * the sum of everything before it. The SIGN is the direction (FR-53 bidirectional rent): negative ⇒ the
+ * clinic owes the doctor; positive ⇒ the doctor owes the clinic.
+ *
+ * <p>{@code direction} and {@code amountOwed} are the two together: what is owed at the end of the
+ * period. A month that wasn't paid out, such as a salary, stays owed in the next one.
  */
 public record SettlementDtoEx(
     Long doctorMemberId,
@@ -20,6 +23,7 @@ public record SettlementDtoEx(
     LocalDate from,
     LocalDate to,
     BigDecimal net,
+    BigDecimal broughtForward,
     String direction,
     BigDecimal amountOwed,
     List<KindTotalDtoEx> byKind,

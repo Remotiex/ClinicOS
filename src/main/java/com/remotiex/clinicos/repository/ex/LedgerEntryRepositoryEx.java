@@ -26,6 +26,13 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
     @Query("select coalesce(sum(e.amount), 0) from LedgerEntry e where e.clinic.id = :clinicId and e.account.id = :accountId")
     BigDecimal balanceOf(@Param("clinicId") Long clinicId, @Param("accountId") Long accountId);
 
+    /** Balance of one account just before a moment. */
+    @Query(
+        "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t " +
+            "where e.clinic.id = :clinicId and e.account.id = :accountId and t.at < :before"
+    )
+    BigDecimal balanceBefore(@Param("clinicId") Long clinicId, @Param("accountId") Long accountId, @Param("before") Instant before);
+
     /** One visit's balance on accounts of a type, e.g. what the patient still owes for it (PATIENT_CREDIT). */
     @Query(
         "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t join e.account a " +

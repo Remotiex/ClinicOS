@@ -80,7 +80,7 @@ forgets their password needs a new account until phase C adds the reset.
 - **Signed out:** a ClinicOS sign-in page. Logo, one line saying it is for the ClinicOS team, login, password,
   language switch. No menu, no version number, no register link.
 - **Signed in:** straight to the user's start page. Operations go to "Needs attention", management to the
-  dashboard. Until those exist, both go to the clinics list.
+  dashboard, admins to the clinics list.
 - **Clinic accounts** (no staff role): a short message pointing to the ClinicOS app.
 
 Arabic and English, right-to-left, phone width. Colours: Ink Teal `#003A48` and Pulse `#08B6AF`.
@@ -162,7 +162,7 @@ from the plan below:
 - **Page pieces** in `app/ex/ui/` are written for `react-bootstrap`, not copied: OnSite's depend on its own design
   system. Pages load their data with `useFetchEx`, not the store.
 - **Texts** are in the existing `ex-console.json`.
-- **Start page:** operations start on "Needs attention", admins and management on the clinics list.
+- **Start page:** operations start on "Needs attention", management on the dashboard, admins on the clinics list.
 - **Clinic is ready** when it has an active doctor, service, shift and booking policy, and every active doctor has a
   current pay agreement.
 - **Payments per day** come from each payment's first receipt. The ledger would count a corrected payment twice.
@@ -209,13 +209,29 @@ phone-only, so the email reset cannot help them), deactivate a member, open What
 
 Not included: signing in as a clinic user. It exposes patient data and needs its own decision.
 
-## Phase D: management dashboard (M)
+## Phase D: management dashboard (M) — built
 
-- Growth: new clinics, clinics that finished setup, clinics with a first booking, active clinics per week.
-- Usage: bookings, no-show rate, share of visits with a payment recorded.
-- Revenue (from plan 2): monthly recurring revenue, trials started and converted, unpaid amount, failed
-  payments, cancellations, per plan.
-- Total value recorded by clinics, as one platform-wide figure. Per-clinic takings stay out of this page.
+`/ex/admin/dashboard`, for admins and management, over the last 7, 30 or 90 days. `AdminDashboardExIT`,
+`SecurityConfigurationExIT` and `console-pages.ex.spec.tsx` cover it. Only totals: it names no clinic or patient.
+What each figure counts:
 
-Queries over all clinics start as plain SQL with a short cache. The database is a `db.t4g.micro`, so
-measure before adding more, and move to a nightly summary table if a page takes over a second.
+| Figure | Definition |
+|---|---|
+| New clinics | Signed up in the period. "Set up" and "with a booking" are those of them that have got there since: the day a clinic finished setup isn't recorded. |
+| Active clinics | Clinics with any booking event. The 12 weekly bars are blocks of seven days ending today. |
+| Bookings, visits | By the day of the visit, up to today. No-show rate = no-shows out of no-shows and finished visits. |
+| Visits with a payment | Finished visits with a recorded amount above zero. Doctors who collect their own fees have none. |
+| Recorded by clinics | Payments by the day of their first receipt, after corrections. Hidden while fewer than 3 clinics recorded any, because it would give one clinic's takings away. |
+| Monthly revenue | Agreed prices of paying (`ACTIVE`) clinics before VAT, yearly ones divided by 12. |
+| Received | Subscription payments with VAT, without those fully refunded through Paymob. A partial refund isn't deducted. |
+| Overdue | Open renewals whose period has begun, from clinics that have paid before. |
+| Trials converted | First payment ever, after a trial. Not the same clinics as "trials started", so there is no rate. |
+| Declined payments | Declined checkouts and card charges, retries included, without the check of a new card. |
+| Cancellations | Cancelled in the period and not resumed. |
+
+An owner's further clinic now starts as `PAST_DUE`, not as a trial of zero days, so that trials can be counted.
+
+**Speed.** Measured with 200 clinics, 300,000 bookings and 200,000 payments on a developer Mac: 0.6 s for 30 days
+and 0.9 s for 90, then instant for a minute from the cache. Two indexes that start with the date keep most of it
+independent of history. The `db.t4g.micro` will be slower: if the page takes over a second there, move to a nightly
+summary table.

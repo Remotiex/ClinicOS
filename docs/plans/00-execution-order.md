@@ -24,7 +24,7 @@ ClinicOS is not in production, so no step handles old data or older app versions
 | 7 (built) | Paymob checkout, saved cards, renewals and retries | 2, phases B and C | L | Needs invoices from step 6. |
 | 8 (built) | In-app notices and CSV export | 3, wave C, items 1 and 2 | M | Clinics must be warned, and able to export, before anything locks. |
 | 9 (built) | Turn on read-only for unpaid clinics | 2, phase D | S | Needs step 8. The app's offline queue must keep rejected items first (plan 2, phase D). |
-| 10 | Management dashboard with revenue | 1, phase D | M | Needs real subscription data. |
+| 10 (built) | Management dashboard with revenue | 1, phase D | M | Needs real subscription data. |
 | 11 | Remaining features | 3, rest of C, then D | L | Ordered inside plan 3. |
 
 ## Decisions

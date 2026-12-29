@@ -119,7 +119,36 @@ const NOTICE = {
   readers: 3,
 };
 
+const planRow = { trialing: 0, active: 0, comped: 0, pastDue: 0, readOnly: 0, monthly: 0 };
+const DASHBOARD = {
+  from: '2026-11-30',
+  to: '2026-12-29',
+  at: '2026-12-29T10:00:00Z',
+  growth: { total: 12, created: 5, ready: 3, booked: 2, active: 9 },
+  weeks: [
+    { from: '2026-12-16', to: '2026-12-22', activeClinics: 4 },
+    { from: '2026-12-23', to: '2026-12-29', activeClinics: 8 },
+  ],
+  usage: { bookings: 100, visits: 70, noShows: 10, paidVisits: 63, recorded: null },
+  revenue: {
+    monthly: 2498,
+    received: 568.86,
+    unpaid: 1138.86,
+    unpaidClinics: 1,
+    trialsStarted: 5,
+    converted: 2,
+    failedPayments: 3,
+    failedClinics: 1,
+    cancelled: 0,
+    plans: [
+      { ...planRow, nameEn: 'Solo', nameAr: 'باقة', active: 3, monthly: 1497 },
+      { ...planRow, active: 1, monthly: 1001 },
+    ],
+  },
+};
+
 const answers: Record<string, unknown> = {
+  'api/admin/ex/dashboard': DASHBOARD,
   'api/admin/ex/clinics?': [CLINIC],
   'api/admin/ex/clinics/7/overview': OVERVIEW,
   'api/admin/ex/clinics/7/activity': [
@@ -176,15 +205,16 @@ describe('The console', () => {
   });
 
   it.each([
-    ['ROLE_ADMIN', true, true],
-    ['ROLE_OPS', true, false],
-    ['ROLE_MANAGEMENT', false, false],
-  ])('shows %s only its own menu', async (role, support, admin) => {
+    ['ROLE_ADMIN', true, true, true],
+    ['ROLE_OPS', true, false, false],
+    ['ROLE_MANAGEMENT', false, false, true],
+  ])('shows %s only its own menu', async (role, support, admin, figures) => {
     const { container } = open(role, '/ex/admin/clinics');
     await screen.findByText('Smile Clinic');
     const menu = [...container.querySelectorAll('[data-cy="consoleMenu"] a')].map(link => link.getAttribute('href'));
     expect(menu).toContain('/ex/admin/clinics');
     expect(menu).toContain('/logout');
+    expect(menu.includes('/ex/admin/dashboard')).toBe(figures);
     expect(menu.includes('/ex/admin/attention')).toBe(support);
     expect(menu.includes('/ex/admin/messages')).toBe(support);
     expect(menu.includes('/ex/admin/notices')).toBe(support);
@@ -203,6 +233,26 @@ describe('The console', () => {
     await waitFor(() => expect(get.mock.lastCall![0]).toContain('page=2'));
     fireEvent.click(screen.getByText('Setup not finished'));
     await waitFor(() => expect(get.mock.lastCall![0]).toBe('api/admin/ex/clinics?query=smile&filter=SETUP_UNFINISHED&page=0'));
+  });
+
+  it('works out the rates, and hides a total that would give a clinic away', async () => {
+    const { container } = open('ROLE_MANAGEMENT', '/ex/admin/dashboard');
+    expect(await screen.findByText('12.5%')).not.toBeNull();
+    expect(screen.queryByText('90%')).not.toBeNull();
+    expect(screen.queryByText('Custom plans')).not.toBeNull();
+    expect(container.querySelector('[data-cy="recordedHidden"] dd')!.textContent).toContain('at least 3 clinics');
+    const bars = [...container.querySelectorAll<HTMLElement>('.bars-ex li div div')].map(bar => bar.style.inlineSize);
+    expect(bars).toEqual(['50%', '100%']);
+    expect(container.querySelector('main')!.innerHTML).not.toContain('translation-not-found');
+
+    fireEvent.click(screen.getByText('Last 7 days'));
+    await waitFor(() => expect(vi.mocked(axios.get).mock.lastCall![0]).toBe('api/admin/ex/dashboard?days=7'));
+  });
+
+  it('keeps operations from the figures', () => {
+    const { container } = open('ROLE_OPS', '/ex/admin/dashboard');
+    expect(container.querySelector('.tiles-ex')).toBeNull();
+    expect(vi.mocked(axios.get)).not.toHaveBeenCalledWith(expect.stringContaining('dashboard'), expect.anything());
   });
 
   it('explains a doctor’s pay and survives a policy it cannot read', async () => {

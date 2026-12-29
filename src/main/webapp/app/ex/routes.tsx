@@ -7,7 +7,8 @@ import ClinicsEx from 'app/ex/clinics/clinics.ex';
 import MessagesEx from 'app/ex/clinics/messages.ex';
 import NoticesEx from 'app/ex/clinics/notices.ex';
 import StaffAccountCreateEx from 'app/ex/console/staff-account-create.ex';
-import { STAFF_AUTHORITIES, SUPPORT_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
+import { DASHBOARD_AUTHORITIES, STAFF_AUTHORITIES, SUPPORT_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
+import DashboardEx from 'app/ex/dashboard/dashboard.ex';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import PageNotFound from 'app/shared/error/page-not-found';
@@ -21,6 +22,7 @@ const only = (authorities: string[], page: React.ReactNode) => <PrivateRoute has
  */
 export default () => (
   <ErrorBoundaryRoutes>
+    <Route path="admin/dashboard" element={only(DASHBOARD_AUTHORITIES, <DashboardEx />)} />
     <Route path="admin/clinics" element={only(STAFF_AUTHORITIES, <ClinicsEx />)} />
     <Route path="admin/clinics/:clinicId/:tab?" element={only(STAFF_AUTHORITIES, <ClinicEx />)} />
     <Route path="admin/attention" element={only(SUPPORT_AUTHORITIES, <AttentionEx />)} />

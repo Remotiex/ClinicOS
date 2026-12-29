@@ -17,6 +17,14 @@ export const mustChoosePassword = (authorities: string[]) => hasAnyAuthority(aut
 export const SUPPORT_AUTHORITIES: string[] = [Authority.ADMIN, 'ROLE_OPS'];
 export const canSupport = (authorities: string[]) => hasAnyAuthority(authorities, SUPPORT_AUTHORITIES);
 
-/** Where staff land after signing in: operations start from the problems, everyone else from the clinics. */
-export const startPage = (authorities: string[]) =>
-  hasAnyAuthority(authorities, ['ROLE_OPS']) ? '/ex/admin/attention' : '/ex/admin/clinics';
+/** Management and admins: growth, usage and revenue over all clinics. */
+export const DASHBOARD_AUTHORITIES: string[] = [Authority.ADMIN, 'ROLE_MANAGEMENT'];
+export const canSeeDashboard = (authorities: string[]) => hasAnyAuthority(authorities, DASHBOARD_AUTHORITIES);
+
+/** Where staff land after signing in: operations start from the problems, management from the dashboard. */
+export const startPage = (authorities: string[]) => {
+  if (hasAnyAuthority(authorities, ['ROLE_OPS'])) {
+    return '/ex/admin/attention';
+  }
+  return hasAnyAuthority(authorities, ['ROLE_MANAGEMENT']) ? '/ex/admin/dashboard' : '/ex/admin/clinics';
+};

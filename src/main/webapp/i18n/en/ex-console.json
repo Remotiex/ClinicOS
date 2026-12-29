@@ -57,7 +57,8 @@
       "allUsers": "All users",
       "system": "System",
       "development": "Development",
-      "notices": "Notices"
+      "notices": "Notices",
+      "dashboard": "Dashboard"
     },
     "error": {
       "offline": "Couldn't reach the server. Check your connection and try again.",
@@ -538,6 +539,73 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw this notice?",
       "withdrawBody": "Clinics stop seeing it. It stays in this list."
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "All clinics together. Figures of a single clinic are on its own page.",
+      "period": "{{ from }} to {{ to }}. Counted {{ at }}.",
+      "revenue": {
+        "title": "Revenue",
+        "subtitle": "What clinics pay ClinicOS for their subscription.",
+        "monthly": "Monthly revenue",
+        "monthlyHint": "What paying clinics pay a month now, before VAT. A yearly price counts as one twelfth.",
+        "received": "Received",
+        "receivedHint": "Subscription payments in this period, with VAT. Fully refunded ones are left out.",
+        "unpaid": "Overdue now",
+        "unpaidHint": "With VAT. Clinics: {{ clinics }}. Only clinics that have paid before.",
+        "trialsStarted": "Trials started",
+        "trialsStartedHint": "In this period.",
+        "converted": "Trials turned into customers",
+        "convertedHint": "Clinics that had a trial and paid for the first time in this period. The trial may have started earlier.",
+        "failedPayments": "Declined online payments",
+        "failedPaymentsHint": "In this period, retries included. Clinics: {{ clinics }}.",
+        "cancelled": "Cancellations",
+        "cancelledHint": "Clinics that cancelled in this period and haven't resumed."
+      },
+      "plans": {
+        "title": "Clinics by plan, now",
+        "empty": "No clinic has a subscription yet.",
+        "plan": "Plan",
+        "custom": "Custom plans",
+        "trialing": "Trial",
+        "active": "Paying",
+        "comped": "Free",
+        "pastDue": "Unpaid",
+        "readOnly": "Read-only"
+      },
+      "growth": {
+        "title": "Growth",
+        "total": "Clinics",
+        "totalHint": "All that ever signed up.",
+        "created": "New clinics",
+        "createdHint": "Signed up in this period.",
+        "ready": "New and set up",
+        "readyHint": "Of the {{ created }} new clinics, how many have finished setup.",
+        "booked": "New with a booking",
+        "bookedHint": "Of the {{ created }} new clinics, how many have had a booking.",
+        "active": "Active clinics",
+        "activeHint": "Clinics with booking activity in this period."
+      },
+      "weeks": {
+        "title": "Active clinics per week",
+        "hint": "Clinics with booking activity in each of the last 12 weeks. The last week ends today.",
+        "range": "{{ from }} – {{ to }}"
+      },
+      "usage": {
+        "title": "Usage",
+        "bookings": "Bookings",
+        "bookingsHint": "With a visit day in this period, cancelled ones included.",
+        "visits": "Finished visits",
+        "visitsHint": "Closed at the desk.",
+        "noShowRate": "No-show rate",
+        "noShowRateHint": "{{ noShows }} no-shows out of {{ all }} no-shows and finished visits.",
+        "paidShare": "Visits with a payment",
+        "paidShareHint": "{{ paid }} of {{ visits }} finished visits. The others may be free, unpaid or paid to the doctor directly.",
+        "recorded": "Recorded by clinics",
+        "recordedHint": "Payments from patients in this period, after corrections. This is the clinics' money, not ours.",
+        "recordedHidden": "Recorded by clinics",
+        "recordedHiddenHint": "Shown once at least 3 clinics have recorded payments in this period, so it can't give away what one clinic takes."
+      }
     }
   },
   "error": {

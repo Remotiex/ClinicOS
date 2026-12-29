@@ -33,6 +33,7 @@ const show = (authorities: string[] | null, entry: any = '/') => {
           <Route index element={<ConsoleHomeEx />} />
           <Route path="login" element={<ConsoleHomeEx />} />
           <Route path="ex/admin/clinics" element={<div>clinics list</div>} />
+          <Route path="ex/admin/dashboard" element={<div>the figures</div>} />
           <Route path="ex/admin/attention" element={<div>problems</div>} />
           <Route path="ex/admin/clinics/7" element={<div>clinic seven</div>} />
           <Route path="new" element={<StaffAccountCreateEx />} />
@@ -68,7 +69,7 @@ describe('ConsoleHomeEx', () => {
 
   it.each([
     ['ROLE_ADMIN', 'clinics list'],
-    ['ROLE_MANAGEMENT', 'clinics list'],
+    ['ROLE_MANAGEMENT', 'the figures'],
     ['ROLE_OPS', 'problems'],
   ])('takes %s to its start page', (role, page) => {
     show([role]);

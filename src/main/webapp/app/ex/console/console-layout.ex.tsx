@@ -9,6 +9,7 @@ import {
   faBell,
   faBook,
   faBullhorn,
+  faChartLine,
   faCogs,
   faHeart,
   faHospital,
@@ -31,7 +32,7 @@ import { hasAnyAuthority } from 'app/shared/auth/private-route';
 import { Authority } from 'app/shared/jhipster/constants';
 import { setLocale } from 'app/shared/reducers/locale';
 
-import { canSupport } from './staff-roles.ex';
+import { canSeeDashboard, canSupport } from './staff-roles.ex';
 
 interface ILink {
   to: string;
@@ -82,6 +83,9 @@ export const ConsoleLayoutEx = ({ children }: { children: React.ReactNode }) => 
   };
 
   const clinicLinks: ILink[] = [{ to: '/ex/admin/clinics', icon: faHospital, text: 'exConsole.menu.clinics' }];
+  if (canSeeDashboard(account.authorities)) {
+    clinicLinks.unshift({ to: '/ex/admin/dashboard', icon: faChartLine, text: 'exConsole.menu.dashboard' });
+  }
   if (canSupport(account.authorities)) {
     clinicLinks.push(
       { to: '/ex/admin/attention', icon: faBell, text: 'exConsole.menu.attention' },

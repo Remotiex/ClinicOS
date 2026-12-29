@@ -98,9 +98,13 @@ public class SubscriptionServiceEx {
             // A custom plan was agreed for one clinic only.
             plan = Boolean.TRUE.equals(last.getIsPublic()) ? last : choices.getLast();
         }
-        ClinicSubscription subscription = new ClinicSubscription().clinic(clinic).status(TRIALING).cancelAtPeriodEnd(false);
+        boolean trial = others.isEmpty();
+        ClinicSubscription subscription = new ClinicSubscription()
+            .clinic(clinic)
+            .status(trial ? TRIALING : PAST_DUE)
+            .cancelAtPeriodEnd(false);
         usePlan(subscription, plan);
-        coverUntil(subscription, clock.today().plusDays(others.isEmpty() ? SubscriptionRulesEx.TRIAL_DAYS : 0));
+        coverUntil(subscription, clock.today().plusDays(trial ? SubscriptionRulesEx.TRIAL_DAYS : 0));
         subscriptions.save(subscription);
         event(subscription, SubscriptionEventType.STARTED, plan.getCode());
         advance(subscription);

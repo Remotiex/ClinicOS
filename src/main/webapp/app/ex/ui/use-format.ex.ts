@@ -12,11 +12,17 @@ export const useFormatEx = () => {
   const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 
   return {
+    arabic,
     number,
+    /** 0.125 as 12.5%. */
+    percent: (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value),
     money: (value: number) => translate('exConsole.common.currency', { amount: number(value) }),
     /** A server day such as 2026-12-29. */
     day: (value: string) =>
       new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)),
+    /** A server day without its year. */
+    shortDay: (value: string) =>
+      new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`)),
     /** A moment, shown as the day it was in Egypt. */
     date: (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: CLINIC_TIME_ZONE }).format(new Date(value)),
     dateTime: (value: string) =>

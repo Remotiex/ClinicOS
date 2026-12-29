@@ -117,7 +117,11 @@ export const ClinicsEx = () => {
                 </>
               ),
             },
-            { key: 'setup', header: translate('exConsole.clinics.setup'), render: setup },
+            {
+              key: 'setup',
+              header: translate('exConsole.clinics.setup'),
+              render: row => <div className="clinics-ex-setup">{setup(row)}</div>,
+            },
             {
               key: 'subscription',
               header: label('clinic.tab', 'subscription'),

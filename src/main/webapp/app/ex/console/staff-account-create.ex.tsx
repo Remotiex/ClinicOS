@@ -5,6 +5,8 @@ import { Link } from 'react-router';
 
 import axios from 'axios';
 
+import { PageHeaderEx } from 'app/ex/ui/page-header.ex';
+
 import { serverErrorEx } from './server-error.ex';
 import { STAFF_ROLES, StaffRole } from './staff-roles.ex';
 
@@ -45,9 +47,7 @@ export const StaffAccountCreateEx = () => {
   if (created) {
     return (
       <div className="staff-account-ex" data-cy="staffAccountCreated">
-        <h2>
-          <Translate contentKey="exConsole.staffAccount.created">Account created</Translate>
-        </h2>
+        <PageHeaderEx title={<Translate contentKey="exConsole.staffAccount.created">Account created</Translate>} />
         <Alert variant="warning">
           <Translate contentKey="exConsole.staffAccount.once">Copy the password now. It is not shown again.</Translate>
         </Alert>
@@ -79,12 +79,10 @@ export const StaffAccountCreateEx = () => {
 
   return (
     <form className="staff-account-ex" onSubmit={submit}>
-      <h2>
-        <Translate contentKey="exConsole.staffAccount.title">New staff account</Translate>
-      </h2>
-      <p>
-        <Translate contentKey="exConsole.staffAccount.intro">You get a temporary password to pass on.</Translate>
-      </p>
+      <PageHeaderEx
+        title={<Translate contentKey="exConsole.staffAccount.title">New staff account</Translate>}
+        subtitle={<Translate contentKey="exConsole.staffAccount.intro">You get a temporary password to pass on.</Translate>}
+      />
       {error && <Alert variant="danger">{error}</Alert>}
       <div className="entry-ex-field">
         <label htmlFor="staff-name">

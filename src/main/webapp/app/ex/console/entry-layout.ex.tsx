@@ -20,10 +20,10 @@ export const EntryLayoutEx = ({ children }: { children: React.ReactNode }) => {
       <div className="entry-ex-brand">
         <div className="entry-ex-name">
           <img src="content/images/clinicos-icon.svg" alt="" />
-          <span dir="ltr">ClinicOS</span>
+          <span dir="ltr">Clinic OS</span>
         </div>
         <p>
-          <Translate contentKey="exConsole.forTeam">For the ClinicOS team.</Translate>
+          <Translate contentKey="exConsole.forTeam">For the Clinic OS team.</Translate>
         </p>
       </div>
       <main className="entry-ex-main">

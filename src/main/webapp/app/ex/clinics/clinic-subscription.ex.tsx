@@ -44,7 +44,43 @@ interface IProps {
   support: boolean;
 }
 
-/** What the clinic pays ClinicOS, and everything the team can do about it. */
+/** The server notes the facts of an event as words such as "SUB-7 SOLO 568.86 EGP". */
+const EventDetail = ({ text, plans }: { text: string; plans: ISubscriptionPlanEx[] }) => {
+  const { arabic, day, money } = useFormatEx();
+  const show = (word: string) => {
+    const plan = plans.find(({ code }) => code === word);
+    if (plan) {
+      return arabic ? plan.nameAr : plan.nameEn;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(word)) {
+      return day(word);
+    }
+    return /^[\d.]+EGP$/.test(word) ? money(parseFloat(word)) : word;
+  };
+  return (
+    <small>
+      {text
+        .replace(/([\d.]+) EGP/, '$1EGP')
+        .split(' ')
+        .map((word, index) => (
+          <React.Fragment key={word}>
+            {index > 0 && translate('exConsole.common.separator')}
+            <bdi>{show(word)}</bdi>
+          </React.Fragment>
+        ))}
+    </small>
+  );
+};
+
+const EventActor = ({ login }: { login: string }) => {
+  if (login === 'system') {
+    return translate('exConsole.subscription.system');
+  }
+  // The owner had no account yet.
+  return login === 'anonymousUser' ? translate('exConsole.subscription.signUp') : <bdi>{login}</bdi>;
+};
+
+/** What the clinic pays Clinic OS, and everything the team can do about it. */
 export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
   const { date, dateTime, day, label, money, number } = useFormatEx();
   const arabic = useAppSelector(state => state.locale.currentLocale) !== 'en';
@@ -309,7 +345,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
               render: event => (
                 <>
                   {label('subscription.event', event.type)}
-                  {event.detail && <small dir="ltr">{event.detail}</small>}
+                  {event.detail && <EventDetail text={event.detail} plans={[plan, ...subscription.plans]} />}
                 </>
               ),
             },
@@ -317,7 +353,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
             {
               key: 'who',
               header: translate('exConsole.audit.who'),
-              render: event => (event.actor === 'system' ? t('system') : <bdi>{event.actor}</bdi>),
+              render: event => <EventActor login={event.actor} />,
             },
           ]}
         />

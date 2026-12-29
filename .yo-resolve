@@ -39,4 +39,6 @@ src/main/webapp/{index.html,manifest.webapp,favicon.ico} skip
 src/main/webapp/content/css/loading.css skip
 src/main/webapp/content/images/{jhipster_,logo-jhipster}* skip
 src/main/webapp/i18n/*/{home,global,activate}.json skip
+# Hand-edited: JHipster leaves parts of this one in English.
+src/main/webapp/i18n/ar-ly/user-management.json skip
 src/test/java/com/remotiex/clinicos/web/rest/AccountResourceIT.java skip

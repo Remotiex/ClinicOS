@@ -1,6 +1,6 @@
 {
-  "name": "ClinicOS Admin",
-  "short_name": "ClinicOS Admin",
+  "name": "Clinic OS Admin",
+  "short_name": "Clinic OS Admin",
   "icons": [
     {
       "src": "./content/images/clinicos-icon-192.png",

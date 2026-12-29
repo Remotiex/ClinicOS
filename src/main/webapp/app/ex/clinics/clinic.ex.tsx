@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Button } from 'react-bootstrap';
 import { Translate, translate } from 'react-jhipster';
 import { Link, NavLink, Navigate, useParams } from 'react-router';
@@ -33,6 +33,13 @@ const Clinic = ({ clinicId, tab }: { clinicId: string; tab: string }) => {
   const address = `/ex/admin/clinics/${clinicId}`;
   const { data, reload, ...state } = useFetchEx<IClinicOverviewEx>(`api/admin/ex/clinics/${encodeURIComponent(clinicId)}/overview`);
 
+  // On a phone the tabs scroll sideways, and the open one may be past the edge.
+  const navRef = useRef<HTMLElement>(null);
+  const loaded = !!data;
+  useEffect(() => {
+    navRef.current?.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab, loaded]);
+
   // Management may not read the audit log, and the server refuses it too.
   const tabs = ['overview', 'activity', 'staff', 'subscription', ...(support ? ['audit'] : [])];
   if (!tabs.includes(tab)) {
@@ -52,7 +59,9 @@ const Clinic = ({ clinicId, tab }: { clinicId: string; tab: string }) => {
               title={data.settings.name}
               subtitle={
                 <>
-                  <bdi>{data.summary.ownerFullName ?? '—'}</bdi> · <bdi dir="ltr">{data.summary.ownerPhone ?? '—'}</bdi>
+                  <bdi>{data.summary.ownerFullName ?? '—'}</bdi>
+                  {translate('exConsole.common.separator')}
+                  <bdi dir="ltr">{data.summary.ownerPhone ?? '—'}</bdi>
                 </>
               }
               actions={
@@ -65,7 +74,7 @@ const Clinic = ({ clinicId, tab }: { clinicId: string; tab: string }) => {
                 )
               }
             />
-            <nav className="tabs-ex" aria-label={translate('exConsole.clinic.sections')}>
+            <nav ref={navRef} className="tabs-ex" aria-label={translate('exConsole.clinic.sections')}>
               {tabs.map(name => (
                 <NavLink key={name} to={name === 'overview' ? address : `${address}/${name}`} end>
                   {label('clinic.tab', name)}

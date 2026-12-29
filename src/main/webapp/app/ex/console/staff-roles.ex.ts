@@ -1,7 +1,7 @@
 import { hasAnyAuthority } from 'app/shared/auth/private-route';
 import { Authority } from 'app/shared/jhipster/constants';
 
-/** Roles of the ClinicOS team. Same names as StaffRoleEx on the server, which does the enforcing. */
+/** Roles of the Clinic OS team. Same names as StaffRoleEx on the server, which does the enforcing. */
 export const STAFF_ROLES = ['ADMIN', 'OPS', 'MANAGEMENT'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 

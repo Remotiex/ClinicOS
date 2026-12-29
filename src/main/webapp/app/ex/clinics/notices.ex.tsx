@@ -22,7 +22,7 @@ const TEXTS = [
 ] as const;
 const EMPTY = { kind: 'INFO', audience: 'OWNERS', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', lastDay: '' };
 
-/** What clinics read in the app from the ClinicOS team. Route: /ex/admin/notices */
+/** What clinics read in the app from the Clinic OS team. Route: /ex/admin/notices */
 export const NoticesEx = () => {
   const { label, number, day, date } = useFormatEx();
   const { data, reload, ...state } = useFetchEx<INoticeEx[]>(ADDRESS);
@@ -62,7 +62,7 @@ export const NoticesEx = () => {
     <>
       <PageHeaderEx
         title={<Translate contentKey="exConsole.notices.title">Notices</Translate>}
-        subtitle={<Translate contentKey="exConsole.notices.subtitle">Shown to clinics in the ClinicOS app.</Translate>}
+        subtitle={<Translate contentKey="exConsole.notices.subtitle">Shown to clinics in the Clinic OS app.</Translate>}
         actions={
           draft ? null : (
             <Button onClick={() => setDraft(EMPTY)}>

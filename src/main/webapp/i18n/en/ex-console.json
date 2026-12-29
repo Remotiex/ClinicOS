@@ -1,6 +1,11 @@
 {
   "exConsole": {
-    "forTeam": "Admin site for the ClinicOS team.",
+    "notFound": {
+      "title": "Page not found",
+      "body": "The address may be wrong, or the page was removed.",
+      "home": "Go to the start page"
+    },
+    "forTeam": "Admin site for the Clinic OS team.",
     "signOut": "Sign out",
     "field": {
       "login": "Login",
@@ -15,7 +20,7 @@
       "remember": "Keep me signed in",
       "submit": "Sign in",
       "failed": "Couldn't sign in. Check your login and password, then try again.",
-      "help": "Forgot your password? Ask a ClinicOS admin."
+      "help": "Forgot your password? Ask a Clinic OS admin."
     },
     "firstPassword": {
       "title": "Choose your password",
@@ -25,12 +30,12 @@
       "different": "The two passwords are different."
     },
     "clinicAccount": {
-      "title": "This site is for the ClinicOS team",
-      "body": "You're signed in with a clinic account. To manage your clinic, open the ClinicOS app and sign in with your phone number."
+      "title": "This site is for the Clinic OS team",
+      "body": "You're signed in with a clinic account. To manage your clinic, open the Clinic OS app and sign in with your phone number."
     },
     "staffAccount": {
       "title": "New staff account",
-      "intro": "For people who work at ClinicOS. You'll get a temporary password to pass on, and they choose their own when they first sign in.",
+      "intro": "For people who work at Clinic OS. You'll get a temporary password to pass on, and they choose their own when they first sign in.",
       "loginHint": "Starts with an English letter. Letters, numbers, dots, dashes and underscores.",
       "submit": "Create account",
       "created": "Account created",
@@ -53,7 +58,7 @@
       "skip": "Skip to the content",
       "attention": "Needs attention",
       "messages": "Messages",
-      "team": "ClinicOS team",
+      "team": "Clinic OS team",
       "allUsers": "All users",
       "system": "System",
       "development": "Development",
@@ -196,7 +201,7 @@
       "who": "Who",
       "what": "What",
       "reason": "Reason",
-      "team": "ClinicOS team",
+      "team": "Clinic OS team",
       "empty": "Nothing recorded yet.",
       "note": "Amounts, and reasons typed by the clinic, aren't shown here: they can hold patient details.",
       "PatientAccount": {
@@ -410,6 +415,7 @@
         "WALLET": "Mobile wallet"
       },
       "history": "History",
+      "signUp": "At sign-up",
       "system": "Automatic",
       "event": {
         "STARTED": "Started",
@@ -515,7 +521,7 @@
     "notices": {
       "language": "en",
       "title": "Notices",
-      "subtitle": "Clinics read these in the ClinicOS app. A notice can’t be changed after publishing: withdraw it and publish a new one.",
+      "subtitle": "Clinics read these in the Clinic OS app. A notice can’t be changed after publishing: withdraw it and publish a new one.",
       "new": "New notice",
       "empty": "No notices yet.",
       "notice": "Notice",
@@ -553,7 +559,7 @@
       "period": "{{ from }} to {{ to }}. Counted {{ at }}.",
       "revenue": {
         "title": "Revenue",
-        "subtitle": "What clinics pay ClinicOS for their subscription.",
+        "subtitle": "What clinics pay Clinic OS for their subscription.",
         "monthly": "Monthly revenue",
         "monthlyHint": "What paying clinics pay a month now, before VAT. A yearly price counts as one twelfth.",
         "received": "Received",
@@ -617,7 +623,7 @@
   },
   "error": {
     "samepassword": "Choose a password other than the temporary one.",
-    "teamaccount": "This account belongs to the ClinicOS team, so its password can't be reset here.",
+    "teamaccount": "This account belongs to the Clinic OS team, so its password can't be reset here.",
     "noaccount": "This person has no account to sign in with.",
     "cannotchangeowner": "The owner can't be deactivated.",
     "planlimit": "The clinic's plan has no room for them. Change the plan first.",

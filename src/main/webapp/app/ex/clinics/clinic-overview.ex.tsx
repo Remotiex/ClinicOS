@@ -39,7 +39,7 @@ const Facts = ({ facts }: { facts: [title: string, value: React.ReactNode][] }) 
 );
 
 export const ClinicOverviewEx = ({ overview }: { overview: IClinicOverviewEx }) => {
-  const { day, label, money, number, weekday } = useFormatEx();
+  const { day, label, money, number, time, weekday } = useFormatEx();
   const { summary, settings, activePolicy, staff, services, shifts, compensation } = overview;
   const t = (key: string, values?: Record<string, unknown>) => translate(`exConsole.clinic.${key}`, values);
   const status = (active?: boolean | null) => label('value.status', active ? 'ACTIVE' : 'DEACTIVATED');
@@ -136,9 +136,9 @@ export const ClinicOverviewEx = ({ overview }: { overview: IClinicOverviewEx }) 
               key: 'time',
               header: t('time'),
               render: shift => (
-                <bdi dir="ltr">
-                  {shift.startTime}–{shift.endTime}
-                </bdi>
+                <span className="text-nowrap">
+                  {time(shift.startTime)} – {time(shift.endTime)}
+                </span>
               ),
             },
             { key: 'capacity', header: t('capacity'), render: shift => number(shift.capacity) },

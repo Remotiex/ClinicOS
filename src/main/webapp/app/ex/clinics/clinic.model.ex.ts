@@ -188,7 +188,7 @@ export interface IOnlinePaymentEx {
   unconfirmed: boolean;
 }
 
-/** What the clinic pays ClinicOS, never what its patients pay. */
+/** What the clinic pays Clinic OS, never what its patients pay. */
 export interface IClinicSubscriptionEx {
   subscription: {
     status: SubscriptionStatus;

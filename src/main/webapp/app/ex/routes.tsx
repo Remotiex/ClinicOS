@@ -6,12 +6,12 @@ import ClinicEx from 'app/ex/clinics/clinic.ex';
 import ClinicsEx from 'app/ex/clinics/clinics.ex';
 import MessagesEx from 'app/ex/clinics/messages.ex';
 import NoticesEx from 'app/ex/clinics/notices.ex';
+import { NotFoundEx } from 'app/ex/console/entry-page.ex';
 import StaffAccountCreateEx from 'app/ex/console/staff-account-create.ex';
 import { DASHBOARD_AUTHORITIES, STAFF_AUTHORITIES, SUPPORT_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
 import DashboardEx from 'app/ex/dashboard/dashboard.ex';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
-import PageNotFound from 'app/shared/error/page-not-found';
 import { Authority } from 'app/shared/jhipster/constants';
 
 const only = (authorities: string[], page: React.ReactNode) => <PrivateRoute hasAnyAuthorities={authorities}>{page}</PrivateRoute>;
@@ -29,6 +29,6 @@ export default () => (
     <Route path="admin/messages" element={only(SUPPORT_AUTHORITIES, <MessagesEx />)} />
     <Route path="admin/notices" element={only(SUPPORT_AUTHORITIES, <NoticesEx />)} />
     <Route path="admin/staff-accounts/new" element={only([Authority.ADMIN], <StaffAccountCreateEx />)} />
-    <Route path="*" element={<PageNotFound />} />
+    <Route path="*" element={<NotFoundEx />} />
   </ErrorBoundaryRoutes>
 );

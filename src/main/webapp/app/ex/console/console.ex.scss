@@ -73,6 +73,16 @@ $side-width: 16rem;
   max-width: 24rem;
   margin: auto;
   padding-block: 1.5rem;
+
+  // The password reset pages bring a grid of their own.
+  .row {
+    margin-inline: 0;
+
+    > * {
+      width: 100%;
+      padding-inline: 0;
+    }
+  }
 }
 
 .entry-ex-field {
@@ -125,6 +135,26 @@ $side-width: 16rem;
     --bs-btn-active-bg: #00526a;
     --bs-btn-disabled-bg: #{$ink};
     --bs-btn-disabled-border-color: #{$ink};
+  }
+
+  // The system pages that JHipster makes use these two.
+  .btn-success {
+    --bs-btn-bg: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-bg: #00526a;
+    --bs-btn-hover-border-color: #00526a;
+    --bs-btn-active-bg: #00526a;
+  }
+
+  .btn-info {
+    --bs-btn-color: #{$ink};
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #{$ink};
+    --bs-btn-hover-border-color: #{$ink};
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #{$ink};
   }
 
   .btn-outline-primary {
@@ -356,6 +386,48 @@ $side-width: 16rem;
   max-width: 80rem;
   padding: 2rem;
   outline: none;
+
+  // The system pages that JHipster makes: the same title as ours, and wide tables scroll by themselves.
+  h2[id$='-page-heading'],
+  h2[id$='-title'],
+  h2[data-cy='userManagementDetailsHeading'] {
+    font-size: 1.75rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  table:not(.table-ex) {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .row > *,
+  .d-table td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .d-table {
+    table-layout: fixed;
+  }
+
+  // One line of level buttons per logger, reached by scrolling the table.
+  table[aria-describedby='logs-page-heading'] td {
+    min-width: 12rem;
+
+    &:last-child {
+      white-space: nowrap;
+    }
+  }
+
+  // This page is in English only, and its sentences scramble from right to left.
+  &:has(#metrics-page-heading) {
+    direction: ltr;
+  }
+}
+
+.clinics-ex-setup {
+  min-width: 11rem;
 }
 
 @media (min-width: 992px) {
@@ -536,6 +608,10 @@ $side-width: 16rem;
 }
 
 .console-ex .badge-ex-off {
+  background: $grey !important;
+}
+
+.console-ex .badge.bg-info {
   background: $grey !important;
 }
 
@@ -746,6 +822,13 @@ $side-width: 16rem;
   justify-content: flex-end;
   gap: 0.5rem;
   margin-top: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .table-ex th,
+  .table-ex td {
+    padding-inline: 0.625rem;
+  }
 }
 
 @media (max-width: 767.98px) {

@@ -354,7 +354,7 @@ public class PaymobServiceEx {
                 .needsRefund(false)
                 .startedAt(Instant.now())
         );
-        String description = invoice != null ? "ClinicOS " + SubscriptionServiceEx.number(invoice) : "ClinicOS card check";
+        String description = invoice != null ? "Clinic OS " + SubscriptionServiceEx.number(invoice) : "ClinicOS card check";
         UserProfile payer = owner.getUserProfile();
         return new Prepared(
             attempt.getId(),

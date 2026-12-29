@@ -1,15 +1,15 @@
 import React, { Suspense } from 'react';
-import { Navigate, Route } from 'react-router';
+import { Navigate, Outlet, Route } from 'react-router';
 
 import ConsoleHomeEx from 'app/ex/console/console-home.ex';
 import { STAFF_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
+import { EntryPageEx, NotFoundEx } from 'app/ex/console/entry-page.ex';
 import ExRoutes from 'app/ex/routes'; // Ex: custom (non-generated) routes
 import PasswordResetFinish from 'app/modules/account/password-reset/finish/password-reset-finish';
 import PasswordResetInit from 'app/modules/account/password-reset/init/password-reset-init';
 import Logout from 'app/modules/login/logout';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
-import PageNotFound from 'app/shared/error/page-not-found';
 import { Authority } from 'app/shared/jhipster/constants';
 
 const loading = <div>loading ...</div>;
@@ -34,7 +34,14 @@ const AppRoutes = () => {
                 </PrivateRoute>
               }
             />
-            <Route path="reset">
+            <Route
+              path="reset"
+              element={
+                <EntryPageEx>
+                  <Outlet />
+                </EntryPageEx>
+              }
+            >
               <Route path="request" element={<PasswordResetInit />} />
               <Route path="finish" element={<PasswordResetFinish />} />
             </Route>
@@ -57,7 +64,7 @@ const AppRoutes = () => {
               </PrivateRoute>
             }
           />
-          <Route path="*" element={<PageNotFound />} />
+          <Route path="*" element={<NotFoundEx />} />
         </ErrorBoundaryRoutes>
       </Suspense>
     </div>

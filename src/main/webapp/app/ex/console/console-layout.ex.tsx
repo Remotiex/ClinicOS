@@ -43,7 +43,7 @@ interface ILink {
 const Brand = () => (
   <div className="console-ex-brand">
     <img src="content/images/clinicos-icon.svg" alt="" />
-    <span dir="ltr">ClinicOS</span>
+    <span dir="ltr">Clinic OS</span>
   </div>
 );
 
@@ -67,7 +67,7 @@ const Links = ({ title, links, onFollow }: { title?: string; links: ILink[]; onF
   </>
 );
 
-/** Around every page for the ClinicOS team: the side menu, which is a drawer on phones and tablets. */
+/** Around every page for the Clinic OS team: the side menu, which is a drawer on phones and tablets. */
 export const ConsoleLayoutEx = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);

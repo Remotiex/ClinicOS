@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.remotiex.clinicos.IntegrationTest;
 import com.remotiex.clinicos.security.AuthoritiesConstants;
+import com.remotiex.clinicos.security.ex.AuthoritiesConstantsEx;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,6 +48,12 @@ class SecurityConfigurationExIT {
     @CsvSource({
         "GET,/api/admin/ex/clinics",
         "GET,/api/admin/ex/clinics/1/overview",
+        "GET,/api/admin/ex/clinics/1/activity",
+        "GET,/api/admin/ex/clinics/1/audit",
+        "GET,/api/admin/ex/attention",
+        "GET,/api/admin/ex/messages",
+        "POST,/api/admin/ex/clinics/1/staff/1/password-reset",
+        "PUT,/api/admin/ex/clinics/1/staff/1/status",
         "GET,/api/admin/ex/not-built-yet",
         "POST,/api/admin/ex/staff-accounts",
         "POST,/api/ex/staff-account/password",
@@ -54,17 +61,47 @@ class SecurityConfigurationExIT {
         "GET,/api/activate",
     })
     void clinicUsersAreRefused(String method, String path) throws Exception {
-        int status = mockMvc
+        assertThat(as(AuthoritiesConstants.USER, method, path)).isEqualTo(403);
+    }
+
+    /** 403: refused. Anything else got past the access rules, here to an unknown clinic or an empty body. */
+    @ParameterizedTest
+    @CsvSource({
+        "GET,/api/admin/ex/clinics,200,200,200",
+        "GET,/api/admin/ex/clinics/0/overview,404,404,404",
+        "GET,/api/admin/ex/clinics/0/activity,404,404,404",
+        "GET,/api/admin/ex/clinics/0/audit,404,404,403",
+        "GET,/api/admin/ex/attention,200,200,403",
+        "GET,/api/admin/ex/messages,200,200,403",
+        "POST,/api/admin/ex/clinics/0/staff/0/password-reset,400,400,403",
+        "PUT,/api/admin/ex/clinics/0/staff/0/status,400,400,403",
+        "POST,/api/admin/ex/staff-accounts,400,403,403",
+        "GET,/api/admin/ex/not-built-yet,404,403,403",
+        "GET,/api/admin/users,200,403,403",
+    })
+    void eachTeamRoleReachesItsOwnPages(String method, String path, int admin, int ops, int management) throws Exception {
+        assertThat(as(AuthoritiesConstants.ADMIN, method, path))
+            .as("admin")
+            .isEqualTo(admin);
+        assertThat(as(AuthoritiesConstantsEx.OPS, method, path))
+            .as("operations")
+            .isEqualTo(ops);
+        assertThat(as(AuthoritiesConstantsEx.MANAGEMENT, method, path))
+            .as("management")
+            .isEqualTo(management);
+    }
+
+    private int as(String authority, String method, String path) throws Exception {
+        return mockMvc
             .perform(
                 request(HttpMethod.valueOf(method), path)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{}")
-                    .with(user("clinic-user").authorities(new SimpleGrantedAuthority(AuthoritiesConstants.USER)))
+                    .with(user("someone").authorities(new SimpleGrantedAuthority(authority)))
             )
             .andReturn()
             .getResponse()
             .getStatus();
-        assertThat(status).isEqualTo(403);
     }
 
     private int anonymous(String method, String path) throws Exception {

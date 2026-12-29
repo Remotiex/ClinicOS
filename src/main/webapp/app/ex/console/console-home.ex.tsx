@@ -7,7 +7,7 @@ import ClinicAccountEx from './clinic-account.ex';
 import EntryLayoutEx from './entry-layout.ex';
 import FirstPasswordEx from './first-password.ex';
 import SignInEx from './sign-in.ex';
-import { START_PAGE, isStaff, mustChoosePassword } from './staff-roles.ex';
+import { isStaff, mustChoosePassword, startPage } from './staff-roles.ex';
 
 /** "/" and "/login": the sign-in page, or the right place for whoever is signed in. */
 export const ConsoleHomeEx = () => {
@@ -19,7 +19,7 @@ export const ConsoleHomeEx = () => {
     return null;
   }
   if (isAuthenticated && isStaff(account.authorities)) {
-    return <Navigate to={from ?? START_PAGE} replace />;
+    return <Navigate to={from ?? startPage(account.authorities)} replace />;
   }
 
   let content = <SignInEx />;

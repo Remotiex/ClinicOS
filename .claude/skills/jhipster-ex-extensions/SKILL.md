@@ -171,6 +171,11 @@ app/ex/
     booking.model.ex.ts          // IBookingEx extends IBooking
 ```
 
+Console pages: `app/ex/clinics/`, with the shared pieces of `app/ex/ui/` (`PageHeaderEx`, `DataTableEx`, `LoadingEx`,
+`useFetchEx`, `useFormatEx`). Add the page to `app/ex/routes.tsx` and to the menu in
+`app/ex/console/console-layout.ex.tsx`. Load clinic data with `useFetchEx`, not a reducer: the store logs its actions
+in development.
+
 ## Naming convention (same `Ex` rule, FE spelling)
 The mandated `Ex` suffix maps to frontend idiom as: **component/const/type name gets `Ex`**, and the
 **filename gets `.ex` before its extension**, mirroring the generated sibling.

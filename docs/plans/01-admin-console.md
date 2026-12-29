@@ -152,7 +152,25 @@ profile. Platform staff need to be recorded too.
 Fields go in the JDL and regenerate normally. JHipster also creates `faker` changelogs, which must never
 run against real data; phase A keeps that context off.
 
-## Phase C: shell, roles and daily operations (L)
+## Phase C: shell, roles and daily operations (L) — built
+
+`AdminConsoleExIT`, `SecurityConfigurationExIT` and `console-pages.ex.spec.tsx` cover it. As built, where it differs
+from the plan below:
+
+- **Layout:** the side menu surrounds the generated admin and account pages too, so there is one way around. It is a
+  drawer below 992 px. `Header` is no longer used.
+- **Page pieces** in `app/ex/ui/` are written for `react-bootstrap`, not copied: OnSite's depend on its own design
+  system. Pages load their data with `useFetchEx`, not the store.
+- **Texts** are in the existing `ex-console.json`.
+- **Start page:** operations start on "Needs attention", admins and management on the clinics list.
+- **Clinic is ready** when it has an active doctor, service, shift and booking policy, and every active doctor has a
+  current pay agreement.
+- **Payments per day** come from each payment's first receipt. The ledger would count a corrected payment twice.
+- **Audit log:** only admins and operations. The console leaves out the recorded values, and the reasons a clinic
+  typed, because both can hold a patient's details. Reasons typed by the ClinicOS team are shown.
+- **WhatsApp to the owner** is a plain link, with no reason or audit entry: it changes nothing in the clinic.
+- **Password reset** is refused for an account that also has a ClinicOS team role. It does not sign out devices that
+  are already signed in, because their tokens stay valid until they expire.
 
 **Structure.** Everything is under `app/ex/console/`, with its own layout (side menu, no JHipster header).
 Outside that folder this phase needs two hand edits, both in skip-listed files: a route in `routes.tsx` and a
@@ -162,7 +180,7 @@ into `app/ex/ui/`, restyled with ClinicOS colours. OnSite built some on `reactst
 `react-bootstrap`, so dialogs need adapting. Text goes in new `ex-*.json` files in both languages.
 Phone width is a requirement, as in OnSite.
 
-**Roles.** Already created in phase A2; today all three can read the clinics list and clinic page. Enforced on the server, not only in the menu.
+**Roles.** Already created in phase A2; the rules for each page are in `SecurityConfigurationEx`. Enforced on the server, not only in the menu.
 
 | Role | Sees | Can do |
 |---|---|---|
@@ -177,9 +195,9 @@ page tells clinics their data stays with them.
 
 | Page | Content | Data available today? |
 |---|---|---|
-| Clinics | Search, filters, paging, owner, last activity, setup progress | Yes. Last activity is the newest `BookingEvent.at`. The endpoint has no paging yet. |
+| Clinics | Search, filters, paging, owner, last activity, setup progress | Yes. Last activity is the newest `BookingEvent.at`. |
 | Clinic: Overview | Setup checklist: staff, services, shifts, compensation, policy | Yes |
-| Clinic: Activity | Bookings, no-shows, payments and day closes per day | Yes. Payment dates come from the ledger. |
+| Clinic: Activity | Bookings, no-shows, payments and day closes per day | Yes. Payment dates come from the first receipt. |
 | Clinic: Staff | Members, roles, status | Yes |
 | Clinic: Audit | Who changed what | Yes, once wave A of plan 3 closes the gaps |
 | Clinic: Subscription | Plan, invoices, payments | Plan 2 |

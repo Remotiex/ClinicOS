@@ -18,7 +18,7 @@ ClinicOS is not in production, so no step handles old data or older app versions
 | 1 (built) | Make regeneration safe, then remove registration and JHipster branding | 1, phases A and A2 | M | Today a forced regeneration breaks public sign-in. Every later step adds entities. |
 | 2 (built) | Fix the money bugs; hide salary and hybrid pay | 3, wave A | M | Wrong money and missing audit entries should not wait for new features. |
 | 3 (built) | Add the missing timestamps | 1, phase B | S | Dates not recorded today cannot be recovered later. |
-| 4 | Console shell, roles, clinics list and clinic page | 1, phase C | L | Billing needs somewhere for your team to work. |
+| 4 (built) | Console shell, roles, clinics list and clinic page | 1, phase C | L | Billing needs somewhere for your team to work. |
 | 5 | Doctor adds services; total on the queue | 3, wave B | M | Independent of 3 and 4, so it can run in parallel. |
 | 6 | Subscription core with manual payments | 2, phase A | L | You can sell and record InstaPay or cash before Paymob is wired. |
 | 7 | Paymob checkout, saved cards, renewals and retries | 2, phases B and C | L | Needs invoices from step 6. |

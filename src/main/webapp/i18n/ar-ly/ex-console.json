@@ -41,20 +41,274 @@
     },
     "role": {
       "ADMIN": "أدمن: كل حاجة، وكمان حسابات الموظفين",
-      "OPS": "العمليات: يشوف العيادات",
-      "MANAGEMENT": "الإدارة: تشوف العيادات"
+      "OPS": "العمليات: العيادات والمشاكل والرسائل ومساعدة العيادات",
+      "MANAGEMENT": "الإدارة: تشوف العيادات ونشاطها من غير تعديل"
     },
     "menu": {
-      "main": "المتابعة",
+      "main": "القائمة الرئيسية",
       "clinics": "العيادات",
-      "newStaff": "حساب موظف جديد"
+      "newStaff": "حساب موظف جديد",
+      "open": "فتح القائمة",
+      "close": "قفل القائمة",
+      "skip": "روح للمحتوى",
+      "attention": "محتاج متابعة",
+      "messages": "الرسائل",
+      "team": "فريق ClinicOS",
+      "allUsers": "كل المستخدمين",
+      "system": "النظام",
+      "development": "نسخة تطوير"
     },
     "error": {
       "offline": "مقدرناش نوصل للسيرفر. راجع الإنترنت وجرّب تاني.",
-      "general": "حصلت مشكلة. جرّب تاني."
+      "general": "حصلت مشكلة. جرّب تاني.",
+      "notFound": "العيادة دي مش موجودة."
+    },
+    "common": {
+      "loading": "بيحمّل…",
+      "retry": "جرّب تاني",
+      "none": "مفيش",
+      "never": "مفيش لسه",
+      "cancel": "إلغاء",
+      "done": "تمام",
+      "previous": "السابق",
+      "next": "التالي",
+      "page": "صفحة {{ page }} من {{ pages }}",
+      "total": "الإجمالي: {{ total }}",
+      "yes": "أيوه",
+      "no": "لأ",
+      "clinic": "العيادة",
+      "currency": "{{ amount }} جنيه",
+      "separator": "، "
+    },
+    "clinics": {
+      "title": "العيادات",
+      "search": "دوّر باسم العيادة أو المالك أو الموبايل",
+      "submitSearch": "بحث",
+      "empty": "مفيش عيادات بالمواصفات دي.",
+      "owner": "المالك",
+      "setup": "التجهيز",
+      "lastActivity": "آخر نشاط",
+      "created": "تاريخ الانضمام",
+      "ready": "جاهزة",
+      "missing": "ناقص: {{ steps }}",
+      "filter": {
+        "label": "عرض",
+        "ALL": "الكل",
+        "READY": "جاهزة",
+        "SETUP_UNFINISHED": "التجهيز مخلصش",
+        "IDLE": "من غير نشاط ٧ أيام"
+      }
+    },
+    "step": {
+      "doctor": "الدكتور",
+      "services": "الخدمات",
+      "shifts": "الشيفتات",
+      "pay": "حساب الدكتور",
+      "policy": "سياسة الحجز"
+    },
+    "clinic": {
+      "back": "كل العيادات",
+      "whatsappOwner": "واتساب المالك",
+      "sections": "صفحات العيادة",
+      "tab": {
+        "overview": "نظرة عامة",
+        "activity": "النشاط",
+        "staff": "الفريق",
+        "audit": "سجل التعديلات"
+      },
+      "setup": "التجهيز",
+      "stepDone": "تم",
+      "stepMissing": "ناقص",
+      "details": "البيانات",
+      "specialty": "التخصص",
+      "address": "العنوان",
+      "phone": "التليفون",
+      "whatsapp": "الواتساب",
+      "confirmation": "تأكيد الحجز",
+      "queue": "ترتيب الدور",
+      "price": "السعر",
+      "followup": "المتابعة",
+      "followupValue": "{{ price }} خلال {{ days }} يوم",
+      "doctor": "الدكتور",
+      "wholeClinic": "العيادة كلها",
+      "service": "الخدمة",
+      "status": "الحالة",
+      "day": "اليوم",
+      "time": "الوقت",
+      "capacity": "العدد",
+      "booking": "الحجز",
+      "model": "الحساب",
+      "collects": "مين بيحصّل",
+      "from": "من",
+      "until": "لحد",
+      "now": "دلوقتي",
+      "percentage": "{{ percent }}٪ للدكتور",
+      "percentageKind": "{{ kind }}: {{ percent }}٪",
+      "rent": "{{ amount }} لكل شيفت",
+      "policyWindow": "الإلغاء المجاني",
+      "policyHours": "لحد {{ hours }} ساعة قبل الميعاد",
+      "policyDeposit": "عربون للحجز",
+      "policyNotes": "ملاحظات",
+      "noServices": "مفيش خدمات لسه.",
+      "noShifts": "مفيش شيفتات لسه.",
+      "noPay": "مفيش اتفاقات حساب لسه.",
+      "noPolicy": "مفيش سياسة حجز لسه."
+    },
+    "activity": {
+      "bookings": "الحجوزات",
+      "visits": "الكشوفات اللي خلصت",
+      "noShows": "محضروش",
+      "payments": "المدفوعات",
+      "date": "التاريخ",
+      "dayClose": "قفل اليوم",
+      "notClosed": "متقفلش",
+      "exact": "الكاش مظبوط",
+      "short": "ناقص {{ amount }}",
+      "over": "زيادة {{ amount }}",
+      "period": "الفترة",
+      "note": "الحجوزات محسوبة على يوم الزيارة، والمدفوعات على يوم تسجيلها."
+    },
+    "staff": {
+      "name": "الاسم",
+      "role": "الدور",
+      "phone": "الموبايل",
+      "status": "الحالة",
+      "actions": "إجراءات",
+      "reset": "تغيير كلمة السر",
+      "deactivate": "إيقاف",
+      "activate": "تفعيل",
+      "resetTitle": "تغيير كلمة سر {{ name }}؟",
+      "resetBody": "كلمة السر الحالية هتقف، وهيظهرلك واحدة مؤقتة تبلّغها. الأجهزة اللي مسجلة دخول هتفضل زي ما هي.",
+      "deactivateTitle": "إيقاف {{ name }}؟",
+      "deactivateBody": "مش هيقدر يفتح العيادة دي. تقدر تفعّله تاني بعدين.",
+      "activateTitle": "تفعيل {{ name }}؟",
+      "activateBody": "هيقدر يفتح العيادة دي تاني.",
+      "reason": "السبب",
+      "reasonHint": "هيتحفظ في سجل التعديلات. متكتبش بيانات مرضى.",
+      "newPassword": "كلمة السر المؤقتة الجديدة",
+      "passOn": "كلّم صاحب الحساب على رقمه وبلّغه بيها. مش هتظهر تاني."
+    },
+    "audit": {
+      "when": "إمتى",
+      "who": "مين",
+      "what": "عمل إيه",
+      "reason": "السبب",
+      "team": "فريق ClinicOS",
+      "empty": "مفيش حاجة متسجلة لسه.",
+      "note": "المبالغ والأسباب اللي كتبتها العيادة مش بتظهر هنا، لأن ممكن يكون فيها بيانات مرضى.",
+      "PatientAccount": {
+        "BLOCK": "حظر رقم مريض",
+        "UNBLOCK": "فك حظر رقم مريض"
+      },
+      "BookingLine": {
+        "ADD": "إضافة خدمة لفاتورة",
+        "REMOVE": "حذف خدمة من فاتورة"
+      },
+      "DayClose": {
+        "CLOSE": "قفل اليوم"
+      },
+      "Settlement": {
+        "PAYOUT": "تسجيل دفعة لدكتور"
+      },
+      "PaymentComplaint": {
+        "RESOLVE_ADJUST": "حل شكوى بتصحيح الدفعة",
+        "RESOLVE_DISMISS": "رفض شكوى"
+      },
+      "Clinic": {
+        "COPY_FROM_CLINIC": "نسخ التجهيز من عيادة تانية"
+      },
+      "Payment": {
+        "RECORD": "تسجيل دفعة",
+        "EDIT": "تصحيح دفعة",
+        "VOID": "إلغاء دفعة"
+      },
+      "ClinicMember": {
+        "PASSWORD_RESET": "تغيير كلمة سر عضو في الفريق",
+        "DEACTIVATE": "إيقاف عضو في الفريق",
+        "ACTIVATE": "تفعيل عضو في الفريق"
+      }
+    },
+    "attention": {
+      "title": "محتاج متابعة",
+      "subtitle": "عيادات ممكن تحتاج مكالمة.",
+      "allGood": "مفيش حاجة محتاجة متابعة دلوقتي.",
+      "count": "العدد",
+      "OPEN_COMPLAINTS": {
+        "title": "شكاوى دفع مفتوحة",
+        "since": "الأقدم"
+      },
+      "CASH_DIFFERENCE": {
+        "title": "فروق كاش في آخر ٧ أيام",
+        "since": "الأحدث"
+      },
+      "IDLE": {
+        "title": "من غير نشاط حجوزات ٧ أيام",
+        "since": "آخر نشاط"
+      },
+      "SETUP_UNFINISHED": {
+        "title": "التجهيز مخلصش",
+        "since": "تاريخ الانضمام"
+      }
+    },
+    "messages": {
+      "title": "الرسائل",
+      "subtitle": "عدد رسايل كل عيادة، من غير محتواها. لسه مفيش شركة رسائل أو واتساب متوصلة، فالرسائل الجديدة بتفضل في الانتظار.",
+      "empty": "مفيش رسائل في الفترة دي.",
+      "waiting": "في الانتظار",
+      "sent": "اتبعتت",
+      "delivered": "وصلت",
+      "failed": "فشلت"
+    },
+    "value": {
+      "role": {
+        "OWNER": "المالك",
+        "DOCTOR": "دكتور",
+        "RECEPTIONIST": "استقبال"
+      },
+      "status": {
+        "ACTIVE": "نشط",
+        "DEACTIVATED": "موقوف"
+      },
+      "confirmation": {
+        "AUTO": "تلقائي",
+        "APPROVAL": "موافقة على كل حجز"
+      },
+      "queue": {
+        "STRICT_NUMBER": "بالرقم",
+        "ARRIVAL_ORDER": "بالحضور"
+      },
+      "kind": {
+        "KASHF": "كشف",
+        "ESTESHARA": "استشارة",
+        "PROCEDURE": "إجراء",
+        "FILE_FEE": "رسوم فتح ملف",
+        "OTHER": "أخرى"
+      },
+      "booking": {
+        "NUMBER": "بالأرقام",
+        "SLOTS": "بمواعيد زمنية"
+      },
+      "model": {
+        "PERCENTAGE": "نسبة",
+        "SHIFT_RENT": "إيجار شيفت",
+        "SALARY": "مرتب",
+        "HYBRID": "مختلط"
+      },
+      "collects": {
+        "CLINIC": "العيادة",
+        "DOCTOR": "الدكتور"
+      }
+    },
+    "lastDays": {
+      "7": "آخر ٧ أيام",
+      "30": "آخر ٣٠ يوم",
+      "90": "آخر ٩٠ يوم"
     }
   },
   "error": {
-    "samepassword": "اختار كلمة سر غير المؤقتة."
+    "samepassword": "اختار كلمة سر غير المؤقتة.",
+    "teamaccount": "الحساب ده لفريق ClinicOS، فمينفعش نغيّر كلمة سره من هنا.",
+    "noaccount": "الشخص ده ملوش حساب يدخل بيه.",
+    "cannotchangeowner": "مينفعش توقف المالك."
   }
 }

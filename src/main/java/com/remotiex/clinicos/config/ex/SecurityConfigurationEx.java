@@ -49,7 +49,14 @@ public class SecurityConfigurationEx {
                     .requestMatchers("/api/ex/public/**").permitAll()
                     // Choosing a password at the first sign-in.
                     .requestMatchers("/api/ex/staff-account/**").hasAnyAuthority(ADMIN_PENDING, OPS_PENDING, MANAGEMENT_PENDING)
-                    .requestMatchers(HttpMethod.GET, "/api/admin/ex/clinics/**").hasAnyAuthority(ADMIN, OPS, MANAGEMENT)
+                    // The console. Management only looks, and not at who did what.
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/admin/ex/clinics", "/api/admin/ex/clinics/*/overview", "/api/admin/ex/clinics/*/activity"
+                    ).hasAnyAuthority(ADMIN, OPS, MANAGEMENT)
+                    .requestMatchers(
+                        HttpMethod.GET, "/api/admin/ex/clinics/*/audit", "/api/admin/ex/attention", "/api/admin/ex/messages"
+                    ).hasAnyAuthority(ADMIN, OPS)
+                    .requestMatchers("/api/admin/ex/clinics/*/staff/**").hasAnyAuthority(ADMIN, OPS)
                     .requestMatchers("/api/admin/ex/**").hasAuthority(ADMIN)
                     // Includes /api/register and /api/activate: JHipster's registration is closed.
                     .anyRequest().denyAll()

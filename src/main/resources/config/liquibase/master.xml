@@ -82,5 +82,6 @@
     <include file="config/liquibase/changelog/20261229094509_updated_entity_AuditLog.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229094509_updated_entity_migrate_AuditLog.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229094509_updated_entity_constraints_AuditLog.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229120000_ex_booking_event_activity_index.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

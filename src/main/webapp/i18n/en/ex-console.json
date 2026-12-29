@@ -41,20 +41,274 @@
     },
     "role": {
       "ADMIN": "Admin: everything, including staff accounts",
-      "OPS": "Operations: sees clinics",
-      "MANAGEMENT": "Management: sees clinics"
+      "OPS": "Operations: clinics, problems, messages and support actions",
+      "MANAGEMENT": "Management: sees clinics and their activity, read only"
     },
     "menu": {
-      "main": "Management",
+      "main": "Main menu",
       "clinics": "Clinics",
-      "newStaff": "New staff account"
+      "newStaff": "New staff account",
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "skip": "Skip to the content",
+      "attention": "Needs attention",
+      "messages": "Messages",
+      "team": "ClinicOS team",
+      "allUsers": "All users",
+      "system": "System",
+      "development": "Development"
     },
     "error": {
       "offline": "Couldn't reach the server. Check your connection and try again.",
-      "general": "That didn't work. Please try again."
+      "general": "That didn't work. Please try again.",
+      "notFound": "This clinic doesn't exist."
+    },
+    "common": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "none": "None",
+      "never": "Never",
+      "cancel": "Cancel",
+      "done": "Done",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{ page }} of {{ pages }}",
+      "total": "Total: {{ total }}",
+      "yes": "Yes",
+      "no": "No",
+      "clinic": "Clinic",
+      "currency": "{{ amount }} EGP",
+      "separator": ", "
+    },
+    "clinics": {
+      "title": "Clinics",
+      "search": "Search by clinic, owner or phone",
+      "submitSearch": "Search",
+      "empty": "No clinics match.",
+      "owner": "Owner",
+      "setup": "Setup",
+      "lastActivity": "Last activity",
+      "created": "Joined",
+      "ready": "Ready",
+      "missing": "Missing: {{ steps }}",
+      "filter": {
+        "label": "Show",
+        "ALL": "All",
+        "READY": "Ready",
+        "SETUP_UNFINISHED": "Setup not finished",
+        "IDLE": "No activity in 7 days"
+      }
+    },
+    "step": {
+      "doctor": "Doctor",
+      "services": "Services",
+      "shifts": "Shifts",
+      "pay": "Doctor pay",
+      "policy": "Booking policy"
+    },
+    "clinic": {
+      "back": "All clinics",
+      "whatsappOwner": "WhatsApp the owner",
+      "sections": "Clinic pages",
+      "tab": {
+        "overview": "Overview",
+        "activity": "Activity",
+        "staff": "Staff",
+        "audit": "Audit log"
+      },
+      "setup": "Setup",
+      "stepDone": "Done",
+      "stepMissing": "Missing",
+      "details": "Details",
+      "specialty": "Specialty",
+      "address": "Address",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "confirmation": "Booking confirmation",
+      "queue": "Queue order",
+      "price": "Price",
+      "followup": "Follow-up",
+      "followupValue": "{{ price }} within {{ days }} days",
+      "doctor": "Doctor",
+      "wholeClinic": "Whole clinic",
+      "service": "Service",
+      "status": "Status",
+      "day": "Day",
+      "time": "Time",
+      "capacity": "Capacity",
+      "booking": "Booking",
+      "model": "Pay",
+      "collects": "Payments collected by",
+      "from": "From",
+      "until": "Until",
+      "now": "Now",
+      "percentage": "{{ percent }}% to the doctor",
+      "percentageKind": "{{ kind }}: {{ percent }}%",
+      "rent": "{{ amount }} per shift",
+      "policyWindow": "Free cancellation",
+      "policyHours": "Up to {{ hours }} hours before",
+      "policyDeposit": "Deposit required",
+      "policyNotes": "Notes",
+      "noServices": "No services yet.",
+      "noShifts": "No shifts yet.",
+      "noPay": "No pay agreements yet.",
+      "noPolicy": "No booking policy yet."
+    },
+    "activity": {
+      "bookings": "Bookings",
+      "visits": "Completed visits",
+      "noShows": "No-shows",
+      "payments": "Payments",
+      "date": "Date",
+      "dayClose": "Day close",
+      "notClosed": "Not closed",
+      "exact": "Cash matched",
+      "short": "Short by {{ amount }}",
+      "over": "Over by {{ amount }}",
+      "period": "Period",
+      "note": "Bookings count on the day of the visit, payments on the day they were recorded."
+    },
+    "staff": {
+      "name": "Name",
+      "role": "Role",
+      "phone": "Phone",
+      "status": "Status",
+      "actions": "Actions",
+      "reset": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "resetTitle": "Reset the password of {{ name }}?",
+      "resetBody": "The current password stops working and you get a temporary one to pass on. Devices already signed in stay signed in.",
+      "deactivateTitle": "Deactivate {{ name }}?",
+      "deactivateBody": "They can no longer open this clinic. You can activate them again later.",
+      "activateTitle": "Activate {{ name }}?",
+      "activateBody": "They can open this clinic again.",
+      "reason": "Reason",
+      "reasonHint": "Saved in the audit log. Don't write patient details.",
+      "newPassword": "New temporary password",
+      "passOn": "Call them on their own number and pass it on. It won't be shown again."
+    },
+    "audit": {
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "reason": "Reason",
+      "team": "ClinicOS team",
+      "empty": "Nothing recorded yet.",
+      "note": "Amounts, and reasons typed by the clinic, aren't shown here: they can hold patient details.",
+      "PatientAccount": {
+        "BLOCK": "Blocked a patient's number",
+        "UNBLOCK": "Unblocked a patient's number"
+      },
+      "BookingLine": {
+        "ADD": "Added a service to a bill",
+        "REMOVE": "Removed a service from a bill"
+      },
+      "DayClose": {
+        "CLOSE": "Closed the day"
+      },
+      "Settlement": {
+        "PAYOUT": "Recorded a doctor payout"
+      },
+      "PaymentComplaint": {
+        "RESOLVE_ADJUST": "Resolved a complaint by correcting the payment",
+        "RESOLVE_DISMISS": "Dismissed a complaint"
+      },
+      "Clinic": {
+        "COPY_FROM_CLINIC": "Copied setup from another clinic"
+      },
+      "Payment": {
+        "RECORD": "Recorded a payment",
+        "EDIT": "Corrected a payment",
+        "VOID": "Cancelled a payment"
+      },
+      "ClinicMember": {
+        "PASSWORD_RESET": "Reset a staff member's password",
+        "DEACTIVATE": "Deactivated a staff member",
+        "ACTIVATE": "Activated a staff member"
+      }
+    },
+    "attention": {
+      "title": "Needs attention",
+      "subtitle": "Clinics that may need a call.",
+      "allGood": "Nothing needs attention right now.",
+      "count": "Count",
+      "OPEN_COMPLAINTS": {
+        "title": "Open payment complaints",
+        "since": "Oldest"
+      },
+      "CASH_DIFFERENCE": {
+        "title": "Cash differences in the last 7 days",
+        "since": "Latest"
+      },
+      "IDLE": {
+        "title": "No booking activity in 7 days",
+        "since": "Last activity"
+      },
+      "SETUP_UNFINISHED": {
+        "title": "Setup not finished",
+        "since": "Joined"
+      }
+    },
+    "messages": {
+      "title": "Messages",
+      "subtitle": "How many messages each clinic has, never what they say. No SMS or WhatsApp provider is connected yet, so new messages stay in Waiting.",
+      "empty": "No messages in this period.",
+      "waiting": "Waiting",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed"
+    },
+    "value": {
+      "role": {
+        "OWNER": "Owner",
+        "DOCTOR": "Doctor",
+        "RECEPTIONIST": "Receptionist"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "DEACTIVATED": "Deactivated"
+      },
+      "confirmation": {
+        "AUTO": "Automatic",
+        "APPROVAL": "Approve each"
+      },
+      "queue": {
+        "STRICT_NUMBER": "By number",
+        "ARRIVAL_ORDER": "By arrival"
+      },
+      "kind": {
+        "KASHF": "Examination",
+        "ESTESHARA": "Consultation",
+        "PROCEDURE": "Procedure",
+        "FILE_FEE": "File fee",
+        "OTHER": "Other"
+      },
+      "booking": {
+        "NUMBER": "By number",
+        "SLOTS": "By time slots"
+      },
+      "model": {
+        "PERCENTAGE": "Percentage split",
+        "SHIFT_RENT": "Shift rent",
+        "SALARY": "Salary",
+        "HYBRID": "Hybrid"
+      },
+      "collects": {
+        "CLINIC": "Clinic",
+        "DOCTOR": "Doctor"
+      }
+    },
+    "lastDays": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days"
     }
   },
   "error": {
-    "samepassword": "Choose a password other than the temporary one."
+    "samepassword": "Choose a password other than the temporary one.",
+    "teamaccount": "This account belongs to the ClinicOS team, so its password can't be reset here.",
+    "noaccount": "This person has no account to sign in with.",
+    "cannotchangeowner": "The owner can't be deactivated."
   }
 }

@@ -12,7 +12,7 @@
       "account": {
         "main": "الحساب",
         "settings": "الإعدادات",
-        "password": "كلمه السر",
+        "password": "كلمة السر",
         "sessions": "جلسات",
         "login": "تسجيل الدخول",
         "logout": "تسجيل الخروج"

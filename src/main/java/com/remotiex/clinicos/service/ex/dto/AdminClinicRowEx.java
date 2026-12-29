@@ -1,19 +1,18 @@
 package com.remotiex.clinicos.service.ex.dto;
 
-import com.remotiex.clinicos.domain.enumeration.ConfirmationMode;
-import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
+import java.time.Instant;
 
-/**
- * A row in the super-admin "onboarded clinics" dashboard: the clinic plus its OWNER's identity.
- */
+/** One clinic in the ClinicOS team's list. {@code lastActivityAt} is null when nothing was ever booked. */
 public record AdminClinicRowEx(
     Long clinicId,
     String name,
-    String slug,
     String specialty,
-    String address,
-    ConfirmationMode confirmationMode,
-    QueuePolicy queuePolicy,
+    Instant createdAt,
+    Instant lastActivityAt,
     String ownerFullName,
-    String ownerPhone
-) {}
+    String ownerPhone,
+    Setup setup
+) {
+    /** Which setup steps are done. {@code pay} means that every active doctor has a pay agreement. */
+    public record Setup(boolean doctor, boolean services, boolean shifts, boolean pay, boolean policy) {}
+}

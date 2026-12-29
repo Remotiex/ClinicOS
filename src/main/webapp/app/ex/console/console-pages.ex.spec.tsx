@@ -1,0 +1,220 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { MemoryRouter } from 'react-router';
+
+import { configureStore } from '@reduxjs/toolkit';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import axios from 'axios';
+import { TranslatorContext } from 'react-jhipster';
+import { Provider } from 'react-redux';
+
+import AppRoutes from 'app/routes';
+import sharedReducers from 'app/shared/reducers';
+import { initialState } from 'app/shared/reducers/authentication';
+import en from '../../../i18n/en/ex-console.json';
+
+import ConsoleLayoutEx from './console-layout.ex';
+
+const SETUP = { doctor: true, services: true, shifts: false, pay: true, policy: true };
+const CLINIC = {
+  clinicId: 7,
+  name: 'Smile Clinic',
+  createdAt: '2026-12-01T10:00:00Z',
+  lastActivityAt: null,
+  ownerFullName: 'Mona Owner',
+  ownerPhone: '201055500901',
+  setup: SETUP,
+};
+const OVERVIEW = {
+  summary: CLINIC,
+  settings: { clinicId: 7, name: 'Smile Clinic', slug: 'smile', confirmationMode: 'AUTO' },
+  activePolicy: { id: 1, version: 1, contentJson: 'not json', active: true },
+  staff: [
+    { memberId: 1, role: 'OWNER', status: 'ACTIVE', fullName: 'Mona Owner', phone: '201055500901' },
+    { memberId: 2, role: 'DOCTOR', status: 'ACTIVE', fullName: 'Dr Ali', phone: '201055500902' },
+  ],
+  services: [{ id: 1, kind: 'KASHF', nameAr: 'كشف', price: 300, active: true }],
+  shifts: [],
+  compensation: [
+    {
+      id: 1,
+      doctorMemberId: 2,
+      model: 'PERCENTAGE',
+      paramsJson: '{"doctor_pct":60,"by_kind":{"procedure":70}}',
+      effectiveFrom: '2026-12-01',
+    },
+  ],
+};
+
+const answers: Record<string, unknown> = {
+  'api/admin/ex/clinics?': [CLINIC],
+  'api/admin/ex/clinics/7/overview': OVERVIEW,
+  'api/admin/ex/clinics/7/activity': [
+    { date: '2026-12-29', bookings: 3, visits: 2, noShows: 1, payments: 2, cashDifference: -50 },
+    { date: '2026-12-28', bookings: 1, visits: 1, noShows: 0, payments: 1, cashDifference: null },
+  ],
+  'api/admin/ex/clinics/7/audit': [
+    { id: 2, at: '2026-12-29T10:00:00Z', actor: 'ops.one', byTeam: true, entityName: 'ClinicMember', action: 'DEACTIVATE', reason: 'left' },
+    { id: 1, at: '2026-12-29T09:00:00Z', actor: 'Mona Owner', byTeam: false, entityName: 'New', action: 'UNKNOWN' },
+  ],
+  'api/admin/ex/attention': [{ kind: 'IDLE', clinicId: 7, clinicName: 'Smile Clinic', count: 1, since: null }],
+  'api/admin/ex/messages': [{ clinicId: 7, clinicName: 'Smile Clinic', waiting: 4, sent: 0, delivered: 0, failed: 0 }],
+};
+
+const open = (role: string, entry: string) => {
+  const store = configureStore({
+    reducer: sharedReducers,
+    middleware: getDefault => getDefault({ serializableCheck: false }),
+    preloadedState: {
+      authentication: {
+        ...initialState,
+        sessionHasBeenFetched: true,
+        isAuthenticated: true,
+        account: { login: 'someone', authorities: [role] },
+      },
+      locale: { currentLocale: 'en', sourcePrefixes: [], lastChange: 0, loadedKeys: [], loadedLocales: [] },
+    } as any,
+  });
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[entry]}>
+        <ConsoleLayoutEx>
+          <AppRoutes />
+        </ConsoleLayoutEx>
+      </MemoryRouter>
+    </Provider>,
+  );
+};
+
+describe('The console', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    TranslatorContext.registerTranslations('en', en);
+    TranslatorContext.setLocale('en');
+    vi.spyOn(axios, 'get').mockImplementation(async url => {
+      const address = Object.keys(answers).find(known => url.startsWith(known));
+      return address ? { data: answers[address], headers: { 'x-total-count': '45' } } : Promise.reject(new Error(url));
+    });
+  });
+
+  it.each([
+    ['ROLE_ADMIN', true, true],
+    ['ROLE_OPS', true, false],
+    ['ROLE_MANAGEMENT', false, false],
+  ])('shows %s only its own menu', async (role, support, admin) => {
+    const { container } = open(role, '/ex/admin/clinics');
+    await screen.findByText('Smile Clinic');
+    const menu = [...container.querySelectorAll('[data-cy="consoleMenu"] a')].map(link => link.getAttribute('href'));
+    expect(menu).toContain('/ex/admin/clinics');
+    expect(menu).toContain('/logout');
+    expect(menu.includes('/ex/admin/attention')).toBe(support);
+    expect(menu.includes('/ex/admin/messages')).toBe(support);
+    expect(menu.includes('/ex/admin/staff-accounts/new')).toBe(admin);
+    expect(menu.includes('/admin/user-management')).toBe(admin);
+    expect(menu.includes('/admin/logs')).toBe(admin);
+  });
+
+  it('names the missing setup step, and searches, filters and pages through the address', async () => {
+    const get = vi.mocked(axios.get);
+    open('ROLE_ADMIN', '/ex/admin/clinics?query=smile&page=1');
+    expect(await screen.findByText('Missing: Shifts')).not.toBeNull();
+    expect(get.mock.lastCall![0]).toBe('api/admin/ex/clinics?query=smile&filter=ALL&page=1');
+
+    fireEvent.click(screen.getByText('Next'));
+    await waitFor(() => expect(get.mock.lastCall![0]).toContain('page=2'));
+    fireEvent.click(screen.getByText('Setup not finished'));
+    await waitFor(() => expect(get.mock.lastCall![0]).toBe('api/admin/ex/clinics?query=smile&filter=SETUP_UNFINISHED&page=0'));
+  });
+
+  it('explains a doctor’s pay and survives a policy it cannot read', async () => {
+    open('ROLE_MANAGEMENT', '/ex/admin/clinics/7');
+    expect(await screen.findByText('60% to the doctor')).not.toBeNull();
+    expect(screen.queryByText('Procedure: 70%')).not.toBeNull();
+    expect(screen.queryByText('300 EGP')).not.toBeNull();
+  });
+
+  it('keeps support actions and the audit log from management', async () => {
+    open('ROLE_MANAGEMENT', '/ex/admin/clinics/7/staff');
+    await screen.findByText('Dr Ali');
+    expect(screen.queryByText('Reset password')).toBeNull();
+    expect(screen.queryByText('Audit log')).toBeNull();
+    expect(screen.queryByText('WhatsApp the owner')).toBeNull();
+  });
+
+  it('adds up the activity and spells out a cash difference', async () => {
+    const { container } = open('ROLE_OPS', '/ex/admin/clinics/7/activity');
+    expect(await screen.findByText('Short by 50 EGP')).not.toBeNull();
+    expect(screen.queryByText('Not closed')).not.toBeNull();
+    expect([...container.querySelectorAll('.tiles-ex dd')].map(tile => tile.textContent)).toEqual(['4', '3', '1', '3']);
+  });
+
+  it('translates the audit log, and shows an action it does not know as it is', async () => {
+    open('ROLE_OPS', '/ex/admin/clinics/7/audit');
+    expect(await screen.findByText('Deactivated a staff member')).not.toBeNull();
+    expect(screen.queryByText('left')).not.toBeNull();
+    expect(screen.queryByText('UNKNOWN')).not.toBeNull();
+  });
+
+  it('resets a password only with a reason, and shows the new one once', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { phone: '201055500902', temporaryPassword: 'Temp123' } });
+    open('ROLE_OPS', '/ex/admin/clinics/7/staff');
+    await screen.findByText('Dr Ali');
+    fireEvent.click(screen.getAllByText('Reset password')[1]);
+
+    const form = document.querySelector('[data-cy="reasonDialog"]')!;
+    fireEvent.change(form.querySelector('input')!, { target: { value: '  ' } });
+    fireEvent.submit(form);
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.change(form.querySelector('input')!, { target: { value: ' forgot it ' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText('Temp123')).not.toBeNull();
+    expect(post).toHaveBeenCalledWith('api/admin/ex/clinics/7/staff/2/password-reset', { reason: 'forgot it' });
+
+    fireEvent.click(screen.getByText('Done'));
+    await waitFor(() => expect(screen.queryByText('Temp123')).toBeNull());
+  });
+
+  it('offers to deactivate anyone but the owner, and says why the server refused', async () => {
+    const put = vi.spyOn(axios, 'put').mockRejectedValue(
+      Object.assign(new Error('refused'), {
+        isAxiosError: true,
+        response: { status: 400, data: { message: 'error.cannotchangeowner' } },
+      }),
+    );
+    open('ROLE_ADMIN', '/ex/admin/clinics/7/staff');
+    await screen.findByText('Dr Ali');
+    expect(screen.getAllByText('Deactivate')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Deactivate'));
+    const form = document.querySelector('[data-cy="reasonDialog"]')!;
+    fireEvent.change(form.querySelector('input')!, { target: { value: 'left' } });
+    fireEvent.submit(form);
+    expect(await screen.findByText("The owner can't be deactivated.")).not.toBeNull();
+    expect(put).toHaveBeenCalledWith('api/admin/ex/clinics/7/staff/2/status', { status: 'DEACTIVATED', reason: 'left' });
+  });
+
+  it('lists problems and message counts with a way to the clinic', async () => {
+    const problems = open('ROLE_OPS', '/ex/admin/attention');
+    expect((await screen.findByText('Smile Clinic')).getAttribute('href')).toBe('/ex/admin/clinics/7/activity');
+    expect(problems.container.querySelector('[data-cy="IDLE"]')!.textContent).toContain('Never');
+    problems.unmount();
+
+    open('ROLE_OPS', '/ex/admin/messages');
+    expect((await screen.findByText('Smile Clinic')).getAttribute('href')).toBe('/ex/admin/clinics/7');
+    expect(screen.queryByText('4')).not.toBeNull();
+  });
+
+  it.each(['/ex/admin/attention', '/ex/admin/messages', '/ex/admin/staff-accounts/new', '/admin/logs'])(
+    'refuses management %s',
+    async page => {
+      const { container } = open('ROLE_MANAGEMENT', page);
+      await waitFor(() => expect(container.querySelector('.insufficient-authority')).not.toBeNull());
+    },
+  );
+
+  it('offers to try again after an error', async () => {
+    vi.mocked(axios.get).mockRejectedValueOnce(Object.assign(new Error('down'), { isAxiosError: true }));
+    open('ROLE_ADMIN', '/ex/admin/clinics');
+    fireEvent.click(await screen.findByText('Try again'));
+    expect(await screen.findByText('Smile Clinic')).not.toBeNull();
+  });
+});

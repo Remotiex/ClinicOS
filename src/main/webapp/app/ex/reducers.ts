@@ -1,13 +1,7 @@
-import clinicsAdminEx from 'app/ex/clinics-admin/clinics-admin.reducer.ex';
-import clinicOverviewEx from 'app/ex/clinics-admin/clinic-overview.reducer.ex';
-
 /**
- * Custom ("Ex") reducer map — fully owned by us, never regenerated. Spread into the root reducer
- * via the single wiring line in app/shared/reducers/index.ts.
+ * Custom ("Ex") reducer map, spread into the root reducer in app/shared/reducers/index.ts. Empty: the console's pages
+ * load their own data with useFetchEx, because the store logs its actions in development.
  */
-const exReducers = {
-  clinicsAdminEx,
-  clinicOverviewEx,
-};
+const exReducers = {};
 
 export default exReducers;

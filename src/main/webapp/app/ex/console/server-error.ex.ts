@@ -8,5 +8,8 @@ export const serverErrorEx = (error: unknown, knownKeys: string[]): string => {
   if (knownKeys.includes(key)) {
     return translate(key);
   }
+  if (isAxiosError(error) && error.response?.status === 404) {
+    return translate('exConsole.error.notFound');
+  }
   return translate(isAxiosError(error) && !error.response ? 'exConsole.error.offline' : 'exConsole.error.general');
 };

@@ -173,41 +173,31 @@ restart. Native Expo Go requests are not subject to browser CORS.
 
 ---
 
-## 3. Admin dashboard (in this repo)
+## 3. Admin console (in this repo)
 
-A super-admin page listing/searching onboarded clinics.
+For the ClinicOS team, not for clinics. Pages are in `app/ex/clinics/`, the layout and menu in
+`app/ex/console/console-layout.ex.tsx`, shared page pieces in `app/ex/ui/`.
 
-- **Route:** `/ex/admin/clinics` (gated to `ROLE_ADMIN`). Reachable from the **Management** dropdown
-  in the navbar (shown only to admins) → *Clinics*.
-- **Login:** the seeded platform admin — `admin` / `admin` in dev (login field is `admin`, not a phone).
-- **Endpoint it calls:** `GET /api/admin/ex/clinics?query=<optional>` (under `/api/admin/**`, so
-  `ROLE_ADMIN`-only). `query` matches any part of the clinic's name, slug, specialty,
-  address, phone or WhatsApp number; results are newest first. Each row includes the clinic + its OWNER's name/phone.
+- **Login:** `admin` / `admin` in dev. Other team accounts are created under "New staff account".
+- **Roles:** `ROLE_ADMIN` does everything, `ROLE_OPS` also supports clinics, `ROLE_MANAGEMENT` only looks at clinics.
+  The server's rules are in `SecurityConfigurationEx`: a new `/api/admin/ex` path is for admins only until it is
+  added there. The menu and `app/ex/routes.tsx` only decide what to show.
+- **Privacy:** no endpoint returns a patient's name, phone or visit details, only counts and dates.
 
-```jsonc
-// GET /api/admin/ex/clinics  → 200
-[
-  {
-    "clinicId": 1, "name": "Nile Clinic", "slug": "nile-clinic",
-    "specialty": "Internal Medicine", "address": "12 Tahrir St, Cairo",
-    "confirmationMode": "APPROVAL", "queuePolicy": "STRICT_NUMBER",
-    "ownerFullName": "Ahmed Hassan", "ownerPhone": "201001234567"
-  }
-]
-```
+All paths start with `/api/admin/ex`. Lists marked "paged" take `page` (from 0, 20 per page) and return the total in
+`X-Total-Count`.
 
-**Navbar:** the **Management** dropdown (`app/ex/menus/management-menu.ex.tsx`) is rendered from
-`header.tsx` for admins and links to this page. Add future super-admin pages as more `<MenuItem>`s in
-that component — the navbar is safe to edit because JHipster entity generation never touches it.
-
-**Clinic detail (read-only).** Clicking a clinic name opens `/ex/admin/clinics/:clinicId`, a read-only
-view of that clinic's full setup — settings, active policy, staff, price list, shifts, and
-compensation. It's backed by a **cross-tenant** admin endpoint (the owner setup endpoints in §4 would
-`403` for the super-admin, who isn't a clinic member):
-```
-GET /api/admin/ex/clinics/{clinicId}/overview   (ROLE_ADMIN)
-→ { settings, activePolicy|null, staff[], services[], shifts[], compensation[] }
-```
+| Method | Path | Roles | Returns |
+|---|---|---|---|
+| GET | `/clinics?query=&filter=ALL\|READY\|SETUP_UNFINISHED\|IDLE` | all | Paged: clinic, owner, setup steps, last activity |
+| GET | `/clinics/{id}/overview` | all | `{ summary, settings, activePolicy, staff[], services[], shifts[], compensation[] }` |
+| GET | `/clinics/{id}/activity?days=30` | all | One row per day, up to 92 days |
+| GET | `/clinics/{id}/audit` | admin, ops | Paged: who did what, without the recorded values |
+| POST | `/clinics/{id}/staff/{memberId}/password-reset` | admin, ops | Body `{ reason* }` → `{ phone, temporaryPassword }` |
+| PUT | `/clinics/{id}/staff/{memberId}/status` | admin, ops | Body `{ status*, reason* }`; not for the owner |
+| GET | `/attention` | admin, ops | Clinics with a problem, most urgent kind first |
+| GET | `/messages?days=30` | admin, ops | Message counts per clinic |
+| POST | `/staff-accounts` | admin | Creates a team account |
 
 ---
 

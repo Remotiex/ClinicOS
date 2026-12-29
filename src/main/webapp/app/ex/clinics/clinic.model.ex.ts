@@ -1,4 +1,58 @@
-/** Mirrors the backend AdminClinicOverviewDtoEx and its parts (GET /api/admin/ex/clinics/{id}/overview). */
+/** What the server sends to the console: see AdminClinicResourceEx and the DTOs it returns. */
+
+/** The setup steps, in the order a clinic goes through them. */
+export const SETUP_STEPS = ['doctor', 'services', 'shifts', 'pay', 'policy'] as const;
+export type SetupStep = (typeof SETUP_STEPS)[number];
+
+export interface IClinicRowEx {
+  clinicId: number;
+  name: string;
+  specialty?: string | null;
+  createdAt: string;
+  lastActivityAt?: string | null;
+  ownerFullName?: string | null;
+  ownerPhone?: string | null;
+  setup: Record<SetupStep, boolean>;
+}
+
+export interface IActivityDayEx {
+  date: string;
+  bookings: number;
+  visits: number;
+  noShows: number;
+  payments: number;
+  cashDifference?: number | null;
+}
+
+export interface IAuditEntryEx {
+  id: number;
+  at: string;
+  actor: string;
+  byTeam: boolean;
+  entityName: string;
+  entityId?: string | null;
+  action: string;
+  reason?: string | null;
+}
+
+export const ATTENTION_KINDS = ['OPEN_COMPLAINTS', 'CASH_DIFFERENCE', 'IDLE', 'SETUP_UNFINISHED'] as const;
+
+export interface IAttentionEx {
+  kind: (typeof ATTENTION_KINDS)[number];
+  clinicId: number;
+  clinicName: string;
+  count: number;
+  since?: string | null;
+}
+
+export interface IMessageCountsEx {
+  clinicId: number;
+  clinicName: string;
+  waiting: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+}
 
 export interface IClinicSettingsEx {
   clinicId: number;
@@ -65,7 +119,8 @@ export interface ICompensationEx {
   effectiveTo?: string | null;
 }
 
-export interface IAdminClinicOverviewEx {
+export interface IClinicOverviewEx {
+  summary: IClinicRowEx;
   settings: IClinicSettingsEx;
   activePolicy?: IClinicPolicyEx | null;
   staff: IStaffEx[];

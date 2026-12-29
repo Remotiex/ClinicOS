@@ -13,5 +13,10 @@ const PENDING_AUTHORITIES = STAFF_ROLES.map(role => `ROLE_${role}_PENDING`);
 export const isStaff = (authorities: string[]) => hasAnyAuthority(authorities, STAFF_AUTHORITIES);
 export const mustChoosePassword = (authorities: string[]) => hasAnyAuthority(authorities, PENDING_AUTHORITIES);
 
-/** Where staff land after signing in. Every role gets the clinics list until the other pages exist. */
-export const START_PAGE = '/ex/admin/clinics';
+/** Operations and admins: problems, messages, the audit log and support actions. Management only looks at clinics. */
+export const SUPPORT_AUTHORITIES: string[] = [Authority.ADMIN, 'ROLE_OPS'];
+export const canSupport = (authorities: string[]) => hasAnyAuthority(authorities, SUPPORT_AUTHORITIES);
+
+/** Where staff land after signing in: operations start from the problems, everyone else from the clinics. */
+export const startPage = (authorities: string[]) =>
+  hasAnyAuthority(authorities, ['ROLE_OPS']) ? '/ex/admin/attention' : '/ex/admin/clinics';

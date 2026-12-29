@@ -33,6 +33,7 @@ const show = (authorities: string[] | null, entry: any = '/') => {
           <Route index element={<ConsoleHomeEx />} />
           <Route path="login" element={<ConsoleHomeEx />} />
           <Route path="ex/admin/clinics" element={<div>clinics list</div>} />
+          <Route path="ex/admin/attention" element={<div>problems</div>} />
           <Route path="ex/admin/clinics/7" element={<div>clinic seven</div>} />
           <Route path="new" element={<StaffAccountCreateEx />} />
         </Routes>
@@ -65,9 +66,13 @@ describe('ConsoleHomeEx', () => {
     expect((container.querySelector('#username') as HTMLInputElement).value).toBe(' someone ');
   });
 
-  it.each(['ROLE_ADMIN', 'ROLE_OPS', 'ROLE_MANAGEMENT'])('takes %s to the clinics list', role => {
+  it.each([
+    ['ROLE_ADMIN', 'clinics list'],
+    ['ROLE_MANAGEMENT', 'clinics list'],
+    ['ROLE_OPS', 'problems'],
+  ])('takes %s to its start page', (role, page) => {
     show([role]);
-    expect(screen.queryByText('clinics list')).not.toBeNull();
+    expect(screen.queryByText(page)).not.toBeNull();
   });
 
   it('returns staff to the page they asked for', () => {

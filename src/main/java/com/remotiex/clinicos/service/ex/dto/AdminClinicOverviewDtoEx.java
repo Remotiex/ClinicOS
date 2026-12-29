@@ -7,6 +7,7 @@ import java.util.List;
  * {@code activePolicy} may be null (no policy published yet).
  */
 public record AdminClinicOverviewDtoEx(
+    AdminClinicRowEx summary,
     ClinicSettingsDtoEx settings,
     ClinicPolicyDtoEx activePolicy,
     List<StaffDtoEx> staff,

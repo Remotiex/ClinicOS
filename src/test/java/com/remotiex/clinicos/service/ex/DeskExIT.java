@@ -9,7 +9,9 @@ import com.remotiex.clinicos.domain.enumeration.*;
 import com.remotiex.clinicos.service.ex.dto.*;
 import com.remotiex.clinicos.web.rest.ex.vm.CancelBookingVM;
 import com.remotiex.clinicos.web.rest.ex.vm.CreateBookingVM;
+import com.remotiex.clinicos.web.rest.ex.vm.DayCloseVM;
 import com.remotiex.clinicos.web.rest.ex.vm.NoShowsVM;
+import com.remotiex.clinicos.web.rest.ex.vm.PayoutVM;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +27,9 @@ class DeskExIT extends AbstractVisitExIT {
 
     @Autowired
     private DayCloseServiceEx dayClose;
+
+    @Autowired
+    private SettlementServiceEx settlements;
 
     @Autowired
     private WaitlistServiceEx waitlist;
@@ -95,6 +100,36 @@ class DeskExIT extends AbstractVisitExIT {
         assertRefused("dayinfuture", () -> dayClose.markNoShows(clinicId, new NoShowsVM(clock.today().plusDays(1), Set.of())));
         signIn(doctor);
         assertForbidden(() -> dayClose.markNoShows(clinicId, new NoShowsVM(clock.today(), Set.of())));
+    }
+
+    // --- The drawer ---
+
+    @Test
+    void onlyCashIsExpectedInTheDrawer() {
+        pay("100");
+        Long transfer = pay("50", PaymentMethod.INSTAPAY);
+        pay("40", PaymentMethod.WALLET);
+        pay("30", PaymentMethod.CARD_POS);
+        assertDrawer("100");
+
+        correct(transfer, "60");
+        assertDrawer("100");
+        correct(transfer, "0");
+        assertDrawer("100");
+        assertThat(balance(LedgerAccountType.DOCTOR_PAYABLE).negate()).as("the split ignores the method").isEqualByComparingTo("102");
+
+        payDoctor("25", false);
+        assertDrawer("100");
+        payDoctor("20", true);
+        assertThat(auditOf("Settlement"))
+            .extracting(AuditLog::getAfterJson)
+            .containsExactly("amount=25; paidFrom=other", "amount=20; paidFrom=drawer");
+        assertDrawer("80");
+
+        DayCloseVM vm = new DayCloseVM();
+        vm.setDate(clock.today());
+        vm.setCountedCash(new BigDecimal("80"));
+        assertThat(dayClose.close(clinicId, vm).discrepancy()).isEqualByComparingTo("0");
     }
 
     // --- Waitlist ---
@@ -331,6 +366,18 @@ class DeskExIT extends AbstractVisitExIT {
         vm.setContentJson(content);
         settings.publishPolicy(clinicId, vm);
         em.flush();
+    }
+
+    private void payDoctor(String amount, boolean fromDrawer) {
+        PayoutVM vm = new PayoutVM();
+        vm.setAmount(new BigDecimal(amount));
+        vm.setFromDrawer(fromDrawer);
+        settlements.payout(clinicId, doctor.getId(), vm);
+    }
+
+    private void assertDrawer(String expected) {
+        em.flush();
+        assertThat(dayClose.preview(clinicId, clock.today()).expectedCash()).isEqualByComparingTo(expected);
     }
 
     private BookingState state(Long booking) {

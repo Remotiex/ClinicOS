@@ -85,6 +85,7 @@ class ExportServiceExIT extends AbstractVisitExIT {
         Long paymentId = pay("300");
         correct(paymentId, "200");
         PayoutVM payout = new PayoutVM();
+        payout.setFromDrawer(false);
         payout.setAmount(new BigDecimal("50"));
         payout.setNote("=cash");
         settlements.payout(clinicId, doctor.getId(), payout);

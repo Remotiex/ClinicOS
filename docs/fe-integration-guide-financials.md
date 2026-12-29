@@ -129,7 +129,7 @@ Bill = كشف 400 + فتح ملف 50, paid 450, doctor on 60%:
   كشف      400 × 60%  = 240 → doctor
   فتح ملف   50 ×  0%  =   0 → doctor     (100% clinic — FR-64)
 
-CLINIC_CASH      +450
+CLINIC_CASH      +450      ← CLINIC_BANK for InstaPay, wallet and card payments
 CLINIC_REVENUE   −210
 DOCTOR_PAYABLE   −240      ← negative = the clinic owes the doctor
 ```
@@ -261,9 +261,11 @@ number, each linked to its `bookingId`. Build the "explain this number" drill-do
 
 ### `POST /doctors/{memberId}/settlement/payout` — owner hands over the money
 ```jsonc
-{ "amount": 2500.00, "note": "July settlement" }
+{ "amount": 2500.00,
+  "fromDrawer": true,           // required. Cash from the drawer: the day close expects less in it
+  "note": "July settlement" }
 ```
-Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` and returns the refreshed settlement.
+Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` (`CLINIC_BANK` when `fromDrawer` is false) and returns the refreshed settlement.
 
 ---
 
@@ -327,7 +329,7 @@ call as often as you like. Compute `discrepancy = countedCash − expectedCash` 
 ```jsonc
 // 200
 { "date": "2026-07-13",
-  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement: no transfers, wallet or card payments
   "alreadyClosed": false,       // true ⇒ POST would 400 alreadyclosed; show the closed state instead
   "shiftsToClose": 2,
   "pendingRentAccruals": 1 }    // renting doctors whose rent will be accrued on close
@@ -345,7 +347,7 @@ reconciles the drawer, and closes the day's shifts.
 
 // 201
 { "id": 12, "date": "2026-07-13",
-  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement: no transfers, wallet or card payments
   "countedCash": 5400.00,
   "discrepancy": -100.00,       // counted − expected. Negative = short. FLAG THIS to the owner.
   "shiftsClosed": 2, "rentAccruals": 1 }

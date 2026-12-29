@@ -14,7 +14,9 @@ Use `BigDecimal` for all amounts — never floating point.
 ## Double-entry ledger — the invariants
 Entities: `LedgerAccount` (per clinic), `LedgerTransaction` (a posting event), `LedgerEntry` (the
 individual debit/credit lines). Account types (`LedgerAccountType`):
-`CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME`.
+`CLINIC_CASH, CLINIC_BANK, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME, SALARY_EXPENSE`.
+`CLINIC_CASH` is the drawer. Money that never was in it (InstaPay, wallet, card, a payout by transfer) goes to
+`CLINIC_BANK`: use `LedgerAccountProvisionerEx.moneyAccount`. "Collected" means both.
 
 1. **Sum = 0.** Every `LedgerTransaction`'s entries must sum to zero (debits = credits). This is a
    hard invariant, enforced in code (MySQL can't).
@@ -56,7 +58,7 @@ Visit payment 400 cash, doctor 60%:
   CLINIC_CASH +400 | CLINIC_REVENUE −160 | DOCTOR_PAYABLE −240
 
 Prepayment 200 (Instapay), then applied at check-in:
-  prepayment:         CLINIC_CASH +200      | PATIENT_CREDIT −200
+  prepayment:         CLINIC_BANK +200      | PATIENT_CREDIT −200
   prepayment_applied: PATIENT_CREDIT +200   | CLINIC_REVENUE −80 | DOCTOR_PAYABLE −120
 
 Shift rent 500, collection_by=CLINIC (clinic collected 3000 of the renting doctor's visits):
@@ -68,7 +70,7 @@ No-show forfeit 100, policy split 50/50:
   PATIENT_CREDIT +100 | CLINIC_REVENUE −50 | DOCTOR_PAYABLE −50
 
 Settlement payout (owner hands doctor 12,400):
-  DOCTOR_PAYABLE +12400 | CLINIC_CASH −12400
+  DOCTOR_PAYABLE +12400 | CLINIC_CASH −12400   (CLINIC_BANK if not from the drawer)
 ```
 Balances are **always queries over entries** — there are no balance columns anywhere. A settlement
 report = entries on `DOCTOR_PAYABLE(doctor)` over a period, grouped by kind; the dispute pack is the

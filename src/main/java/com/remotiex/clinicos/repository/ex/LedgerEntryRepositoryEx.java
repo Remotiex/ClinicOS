@@ -86,13 +86,13 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
     /** Money received in a window for one doctor's visits, by the day of the visit. {@code visitsTo} may be null. */
     @Query(
         "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t join e.account a join t.shiftInstance s " +
-            "where e.clinic.id = :clinicId and a.type = :type and s.doctorMember.id = :doctorId and t.at >= :from and t.at < :to " +
+            "where e.clinic.id = :clinicId and a.type in :types and s.doctorMember.id = :doctorId and t.at >= :from and t.at < :to " +
             "and s.date >= :visitsFrom and (:visitsTo is null or s.date <= :visitsTo)"
     )
     BigDecimal collectedForDoctor(
         @Param("clinicId") Long clinicId,
         @Param("doctorId") Long doctorId,
-        @Param("type") LedgerAccountType type,
+        @Param("types") List<LedgerAccountType> types,
         @Param("from") Instant from,
         @Param("to") Instant to,
         @Param("visitsFrom") LocalDate visitsFrom,

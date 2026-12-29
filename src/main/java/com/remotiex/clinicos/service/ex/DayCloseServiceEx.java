@@ -48,7 +48,8 @@ import org.springframework.web.server.ResponseStatusException;
  *   <li><b>Shift rent accrues</b> for every renting doctor who worked that day (FR-53) —
  *       {@code DOCTOR_PAYABLE +rent | RENT_INCOME -rent}. This is what makes the rent settlement
  *       bidirectional.</li>
- *   <li><b>Cash is reconciled:</b> counted drawer vs. the day's CLINIC_CASH movement. The discrepancy is
+ *   <li><b>Cash is reconciled:</b> counted drawer vs. the day's CLINIC_CASH movement, which leaves out
+ *       transfers, wallet and card payments. The discrepancy is
  *       stored and flagged to the owner — never silently swallowed.</li>
  *   <li>The day's shifts are CLOSED.</li>
  * </ol>

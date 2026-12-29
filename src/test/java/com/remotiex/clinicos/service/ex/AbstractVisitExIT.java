@@ -128,8 +128,12 @@ abstract class AbstractVisitExIT {
     }
 
     Long pay(String amount) {
+        return pay(amount, PaymentMethod.CASH);
+    }
+
+    Long pay(String amount, PaymentMethod method) {
         RecordPaymentVM vm = new RecordPaymentVM();
-        vm.setMethod(PaymentMethod.CASH);
+        vm.setMethod(method);
         vm.setAmount(new BigDecimal(amount));
         return payments.record(clinicId, bookingId, vm).paymentId();
     }

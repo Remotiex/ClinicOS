@@ -14,6 +14,7 @@ import com.remotiex.clinicos.domain.enumeration.CollectionBy;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
@@ -118,6 +119,7 @@ public class PaymentServiceEx {
             booking,
             vm.getAmount(),
             paymentRepositoryEx.totalPaidForBooking(bookingId).add(vm.getAmount()),
+            vm.getMethod(),
             TransactionKind.VISIT_PAYMENT,
             actor.getUserProfile(),
             null,
@@ -189,6 +191,7 @@ public class PaymentServiceEx {
                 booking,
                 correctedAmount,
                 paymentRepositoryEx.totalPaidForBooking(booking.getId()).subtract(before).add(correctedAmount),
+                payment.getMethod(),
                 kind,
                 actor,
                 kind == TransactionKind.OWNER_OVERRIDE ? reason : null,
@@ -221,7 +224,7 @@ public class PaymentServiceEx {
      * Money received for a visit. If checkout closed the visit with a balance, that balance was already
      * split with the doctor and booked as the patient's debt, so collecting it only clears the debt:
      * <pre>
-     *   CLINIC_CASH        +amount
+     *   CLINIC_CASH        +amount         (CLINIC_BANK unless the patient paid cash)
      *   PATIENT_CREDIT     -settled        (debt booked at checkout that this money pays off)
      *   CLINIC_REVENUE     -clinicShare    (split of what is left: amount - settled)
      *   DOCTOR_PAYABLE     -doctorShare
@@ -234,6 +237,7 @@ public class PaymentServiceEx {
         Booking booking,
         BigDecimal amount,
         BigDecimal totalPaid,
+        PaymentMethod method,
         TransactionKind kind,
         UserProfile actor,
         String overrideReason,
@@ -244,7 +248,7 @@ public class PaymentServiceEx {
         guardSelfCollected(split);
 
         List<PostingLine> lines = new ArrayList<>();
-        lines.add(new PostingLine(cashAccount(clinic), amount, "visit " + booking.getId()));
+        lines.add(new PostingLine(accounts.moneyAccount(clinic, method == PaymentMethod.CASH), amount, "visit " + booking.getId()));
         if (settled.signum() > 0) {
             LedgerAccount debt = accounts.patientAccount(clinic, LedgerAccountType.PATIENT_CREDIT, booking.getAccount());
             lines.add(new PostingLine(debt, settled.negate(), "balance paid, visit " + booking.getId()));
@@ -265,7 +269,7 @@ public class PaymentServiceEx {
     /**
      * The canonical visit posting:
      * <pre>
-     *   &lt;debit account&gt;  +amount        (CLINIC_CASH when collected, PATIENT_CREDIT when owed)
+     *   &lt;debit account&gt;  +amount        (PATIENT_CREDIT when owed)
      *   CLINIC_REVENUE     -clinicShare
      *   DOCTOR_PAYABLE     -doctorShare    (negative ⇒ the clinic owes the doctor)
      * </pre>
@@ -308,10 +312,6 @@ public class PaymentServiceEx {
         );
 
         return ledger.post(new PostingRequest(clinic, kind, lines, booking, booking.getShiftInstance(), actor, overrideReason, clientId));
-    }
-
-    LedgerAccount cashAccount(Clinic clinic) {
-        return accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_CASH);
     }
 
     /**

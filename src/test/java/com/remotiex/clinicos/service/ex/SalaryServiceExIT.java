@@ -9,6 +9,7 @@ import com.remotiex.clinicos.domain.LedgerTransaction;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
 import com.remotiex.clinicos.service.ex.dto.BillSummaryDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.SalaryStatusEx;
@@ -97,8 +98,9 @@ class SalaryServiceExIT extends AbstractVisitExIT {
     @Test
     void aHybridDoctorGetsAPercentageAboveTheThreshold() {
         agreement(CompModel.HYBRID, HYBRID, month.atDay(1), null);
-        pay("300");
-        assertLedger("300", "0", "0", "300");
+        pay("100");
+        pay("200", PaymentMethod.INSTAPAY);
+        assertLedger("100", "0", "0", "300");
         accrueNextMonth();
         assertThat(owed()).isEqualByComparingTo("3060");
         assertThat(balance(LedgerAccountType.SALARY_EXPENSE)).isEqualByComparingTo("3060");
@@ -117,6 +119,7 @@ class SalaryServiceExIT extends AbstractVisitExIT {
         agreement(CompModel.SALARY, SALARY, month.minusMonths(2).atDay(1), null);
         salaries.accrue(doctor.getId(), today);
         PayoutVM payout = new PayoutVM();
+        payout.setFromDrawer(false);
         payout.setAmount(new BigDecimal("12000"));
         settlements.payout(clinicId, doctor.getId(), payout);
         em.flush();
@@ -141,6 +144,7 @@ class SalaryServiceExIT extends AbstractVisitExIT {
         assertThat(before.amountOwed()).isEqualByComparingTo("9000");
 
         PayoutVM payout = new PayoutVM();
+        payout.setFromDrawer(false);
         payout.setAmount(before.amountOwed());
         settlements.payout(clinicId, doctor.getId(), payout);
         em.flush();

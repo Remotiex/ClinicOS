@@ -142,7 +142,7 @@ public class SalaryServiceEx {
         return entries.collectedForDoctor(
             doctor.getClinic().getId(),
             doctor.getId(),
-            LedgerAccountType.CLINIC_CASH,
+            List.of(LedgerAccountType.CLINIC_CASH, LedgerAccountType.CLINIC_BANK),
             clock.startOfDay(month.atDay(1)),
             clock.endOfDayExclusive(month.atEndOfMonth()),
             agreement.getEffectiveFrom(),

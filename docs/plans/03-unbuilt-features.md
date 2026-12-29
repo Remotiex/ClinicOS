@@ -126,8 +126,8 @@ is theirs.
   works for two owners can't use one account yet (FR-55).
 - **PDF:** the settlement opens the browser's print window, where it can be saved as a PDF. Website only.
 
-**Found while testing, not fixed:** the day close expects InstaPay, wallet and card payments to be in the cash drawer,
-because every method is posted to `CLINIC_CASH`. Each such payment shows up as missing cash.
+**Found while testing, fixed after:** the day close expected InstaPay, wallet and card payments to be in the cash
+drawer. They are now posted to `CLINIC_BANK`, and the owner says whether a payout comes from the drawer.
 
 The original list:
 

@@ -22,7 +22,12 @@ public class LedgerAccountProvisionerEx {
         this.ledgerAccountRepositoryEx = ledgerAccountRepositoryEx;
     }
 
-    /** Clinic-level: CLINIC_CASH, CLINIC_REVENUE, RENT_INCOME. */
+    /** Where the clinic's money is: in the drawer (CLINIC_CASH), or anywhere else (CLINIC_BANK). */
+    public LedgerAccount moneyAccount(Clinic clinic, boolean inDrawer) {
+        return clinicAccount(clinic, inDrawer ? LedgerAccountType.CLINIC_CASH : LedgerAccountType.CLINIC_BANK);
+    }
+
+    /** Clinic-level: CLINIC_CASH, CLINIC_BANK, CLINIC_REVENUE, RENT_INCOME, SALARY_EXPENSE. */
     public LedgerAccount clinicAccount(Clinic clinic, LedgerAccountType type) {
         return ledgerAccountRepositoryEx
             .findOneByClinic_IdAndTypeAndDoctorMemberIsNullAndPatientAccountIsNull(clinic.getId(), type)

@@ -193,7 +193,7 @@ public class SettlementServiceEx {
         return result;
     }
 
-    /** The owner hands the doctor his money: DOCTOR_PAYABLE +amount | CLINIC_CASH -amount. */
+    /** The owner hands the doctor his money: DOCTOR_PAYABLE +amount | CLINIC_CASH or CLINIC_BANK -amount. */
     @Transactional
     public SettlementDtoEx payout(Long clinicId, Long doctorMemberId, PayoutVM vm) {
         ClinicMember owner = tenant.requireOwner(clinicId);
@@ -203,7 +203,7 @@ public class SettlementServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
         LedgerAccount payable = accounts.doctorAccount(clinic, LedgerAccountType.DOCTOR_PAYABLE, doctor);
-        LedgerAccount cash = accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_CASH);
+        LedgerAccount money = accounts.moneyAccount(clinic, vm.getFromDrawer());
 
         ledger.post(
             new PostingRequest(
@@ -211,7 +211,7 @@ public class SettlementServiceEx {
                 TransactionKind.SETTLEMENT_PAYOUT,
                 List.of(
                     new PostingLine(payable, vm.getAmount(), "payout" + (vm.getNote() != null ? " — " + vm.getNote() : "")),
-                    new PostingLine(cash, vm.getAmount().negate(), "payout to doctor " + doctorMemberId)
+                    new PostingLine(money, vm.getAmount().negate(), "payout to doctor " + doctorMemberId)
                 ),
                 null,
                 null,
@@ -221,7 +221,15 @@ public class SettlementServiceEx {
             )
         );
 
-        audit.record(clinic, owner.getUserProfile(), "Settlement", doctorMemberId, "PAYOUT", null, "amount=" + vm.getAmount());
+        audit.record(
+            clinic,
+            owner.getUserProfile(),
+            "Settlement",
+            doctorMemberId,
+            "PAYOUT",
+            null,
+            "amount=" + vm.getAmount() + "; paidFrom=" + (vm.getFromDrawer() ? "drawer" : "other")
+        );
         LocalDate today = clock.today();
         return report(clinicId, doctorMemberId, today.minusMonths(1), today);
     }

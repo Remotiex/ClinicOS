@@ -54,7 +54,16 @@ and `BillingServiceExIT` cover the fixes. As built:
 8. **Hide salary and hybrid** in compensation setup until wave C. Today a clinic can choose them and then
    can't take payments for that doctor.
 
-## Wave B: billing from the doctor's room (M)
+## Wave B: billing from the doctor's room (M) — built, except item 4
+
+Item 4 (free amount) is not built. As built:
+
+- **Item 1:** a doctor can't give a discount or add another doctor's service. Adding a service, taking a payment
+  and closing the visit lock the visit, so two phones can't change it at the same moment.
+- **Item 3:** the row shows "Paid" or what is left once a payment exists. Before that it shows only the total,
+  because some rent doctors collect their own fees and the clinic records no payment.
+- **Item 5:** the booking screen uses the shift's date and the chosen service's own window, as the server does.
+
 
 1. Doctors can add and remove services on **their own** patients' visits while in the room or just served.
    Payments stay with the desk.

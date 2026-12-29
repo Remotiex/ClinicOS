@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -95,6 +96,7 @@ public class PaymentServiceEx {
         this.audit = audit;
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED) // Reads after the lock must see what the last holder saved.
     public PaymentDtoEx record(Long clinicId, Long bookingId, RecordPaymentVM vm) {
         ClinicMember actor = tenant.requireMember(clinicId, DESK);
 
@@ -356,7 +358,7 @@ public class PaymentServiceEx {
 
     private Booking load(Long clinicId, Long bookingId) {
         return bookingRepositoryEx
-            .findOneByIdAndClinic_Id(bookingId, clinicId)
+            .findOneForBilling(bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
     }
 

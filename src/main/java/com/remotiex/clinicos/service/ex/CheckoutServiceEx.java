@@ -15,6 +15,7 @@ import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
 import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -58,10 +59,11 @@ public class CheckoutServiceEx {
         this.events = events;
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED) // Reads after the lock must see what the last holder saved.
     public BookingDtoEx checkout(Long clinicId, Long bookingId) {
         ClinicMember actor = tenant.requireMember(clinicId, DESK);
         Booking booking = bookingRepositoryEx
-            .findOneByIdAndClinic_Id(bookingId, clinicId)
+            .findOneForBilling(bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
 
         BookingState from = booking.getState();

@@ -189,11 +189,12 @@ ShiftInstanceDtoEx   { id, templateId, doctorMemberId, doctorName, date, startTi
 SlotDtoEx            { slotIndex, startTime, endTime, taken, bookingId, patientName }
 BookingDtoEx         { bookingId, shiftInstanceId, state, queueNumber, queuePosition, isSkipped,
                        isOverbook, source, cancellationReason, profileId, patientName, patientPhone,
-                       visitTypeServiceId, visitTypeName, parentBookingId, clientId }
+                       visitTypeServiceId, visitTypeName, parentBookingId, clientId,
+                       totalDue, totalPaid }   // the bill; filled by GET …/queue only, else null
 
 BookingLineDtoEx     { id, serviceItemId, serviceName, kind, priceAtTime, discount,
                        discountReason, net }
-BillSummaryDtoEx     { bookingId, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
+BillSummaryDtoEx     { bookingId, patientName, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
 PaymentDtoEx         { paymentId, bookingId, method, amount, transactionId,
                        receiptId, receiptNo, receiptVersion,
                        receiptStatus,   // QUEUED = not sent to the patient yet

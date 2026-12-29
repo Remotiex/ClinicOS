@@ -67,6 +67,7 @@ Same rule for a procedure added mid-visit: its own line, its own kind, its own s
 ```jsonc
 {
   "bookingId": 501,
+  "patientName": "يوسف حسن",
   "lines": [
     { "id": 9, "serviceItemId": 14, "serviceName": "كشف", "kind": "KASHF",
       "priceAtTime": 400.00, "discount": 0.00, "discountReason": null, "net": 400.00 }
@@ -78,13 +79,21 @@ Same rule for a procedure added mid-visit: its own line, its own kind, its own s
 ```
 
 ### `POST /bookings/{bookingId}/lines` — mid-visit addition (FR-44)
-"كشف + an injection decided in the room." Owner/Receptionist. Returns the updated bill.
+"كشف + an injection decided in the room." Owner/Receptionist, or the **treating doctor** (the doctor of the
+visit's shift). Returns the updated bill.
 ```jsonc
 { "serviceItemId": 22, "discount": 50, "discountReason": "ذمة", "clientId": "…uuid" }
 ```
-Rejected on a closed visit (`400 visitclosed`).
+Rejected on a closed visit (`400 visitclosed`). For a doctor also:
+- another doctor's visit, or any `discount` → `403`
+- a patient who isn't `IN_ROOM` or `SERVED` → `400 notcalledin`
+- a service that belongs to another doctor → `400 invalidservice`
+
+Payments and closing the visit stay Owner/Receptionist. The desk may have the bill open while the doctor adds to
+it, so **refetch it whenever the checkout screen is opened or focused**.
 
 ### `DELETE /bookings/{bookingId}/lines/{lineId}`
+Same roles and the same limits for a doctor.
 Only while the visit is open (`400 visitclosed` otherwise) and **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
 **edit the payment** instead, so a corrected receipt goes out.
 

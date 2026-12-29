@@ -9,6 +9,7 @@ import java.util.List;
  */
 public record BillSummaryDtoEx(
     Long bookingId,
+    String patientName,
     List<BookingLineDtoEx> lines,
     BigDecimal totalDue,
     BigDecimal totalPaid,

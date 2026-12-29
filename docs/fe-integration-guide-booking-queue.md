@@ -286,7 +286,9 @@ Any active member. Returns bookings **already sorted by `queuePosition`** — re
   "profileId": 31, "patientName": "يوسف حسن", "patientPhone": "201001234567",
   "visitTypeServiceId": 14, "visitTypeName": "كشف",
   "parentBookingId": null,   // set when this is an استشارة following a كشف
-  "clientId": null
+  "clientId": null,
+  "totalDue": 400.00,        // the visit's bill — filled HERE only; null from every other endpoint
+  "totalPaid": 0.00
 }]
 ```
 

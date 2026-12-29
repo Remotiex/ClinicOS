@@ -14,6 +14,7 @@ import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx.ProfileDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.util.SlotUtilEx;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -85,6 +86,11 @@ public final class OpsMapperEx {
     }
 
     public static BookingDtoEx from(Booking b) {
+        return from(b, null, null);
+    }
+
+    /** A queue row: the visit with what it owes and what it has paid. */
+    public static BookingDtoEx from(Booking b, BigDecimal totalDue, BigDecimal totalPaid) {
         PatientProfile profile = b.getProfile();
         PatientAccount account = b.getAccount();
         ServiceItem visit = b.getVisitTypeService();
@@ -104,7 +110,9 @@ public final class OpsMapperEx {
             visit != null ? visit.getId() : null,
             visit != null ? visit.getNameAr() : null,
             b.getParentBooking() != null ? b.getParentBooking().getId() : null,
-            b.getClientId()
+            b.getClientId(),
+            totalDue,
+            totalPaid
         );
     }
 }

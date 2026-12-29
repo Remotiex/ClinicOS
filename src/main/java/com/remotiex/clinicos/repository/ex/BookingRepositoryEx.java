@@ -2,6 +2,7 @@ package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.Booking;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,6 +23,14 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
 
     @EntityGraph(attributePaths = { "profile", "visitTypeService" })
     Optional<Booking> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
+    /**
+     * The visit, locked until the transaction ends. Everything that changes what a visit owes takes this lock,
+     * so a service can't be added while the desk is taking the payment or closing the visit.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id and b.clinic.id = :clinicId")
+    Optional<Booking> findOneForBilling(@Param("id") Long id, @Param("clinicId") Long clinicId);
 
     /** The live queue: number is fixed, position is mutable (skip/return). */
     @EntityGraph(attributePaths = { "profile", "account", "visitTypeService" })

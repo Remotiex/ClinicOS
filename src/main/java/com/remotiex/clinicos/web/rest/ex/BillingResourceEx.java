@@ -31,7 +31,7 @@ public class BillingResourceEx {
         return billing.summary(clinicId, bookingId);
     }
 
-    /** FR-44: add a service to an open visit (mid-visit addition). Price frozen now. */
+    /** FR-44: add a service to an open visit, by the desk or the treating doctor. Price frozen now. */
     @PostMapping("/bookings/{bookingId}/lines")
     public ResponseEntity<BillSummaryDtoEx> addLine(
         @PathVariable Long clinicId,

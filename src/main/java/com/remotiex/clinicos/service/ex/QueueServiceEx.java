@@ -8,6 +8,7 @@ import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
+import com.remotiex.clinicos.service.ex.BillingServiceEx.VisitTotals;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
 import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
@@ -15,6 +16,7 @@ import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.CancelBookingVM;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,11 +44,18 @@ public class QueueServiceEx {
     private final TenantContextEx tenant;
     private final BookingRepositoryEx bookingRepositoryEx;
     private final BookingEventRecorderEx events;
+    private final BillingServiceEx billing;
 
-    public QueueServiceEx(TenantContextEx tenant, BookingRepositoryEx bookingRepositoryEx, BookingEventRecorderEx events) {
+    public QueueServiceEx(
+        TenantContextEx tenant,
+        BookingRepositoryEx bookingRepositoryEx,
+        BookingEventRecorderEx events,
+        BillingServiceEx billing
+    ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
         this.events = events;
+        this.billing = billing;
     }
 
     /**
@@ -60,12 +69,16 @@ public class QueueServiceEx {
     @Transactional(readOnly = true)
     public List<BookingDtoEx> getQueue(Long clinicId, Long shiftInstanceId) {
         tenant.requireMember(clinicId);
+        Map<Long, VisitTotals> totals = billing.totalsInShift(clinicId, shiftInstanceId);
         return bookingRepositoryEx
             .findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(shiftInstanceId)
             .stream()
             .filter(b -> b.getClinic() != null && clinicId.equals(b.getClinic().getId()))
             .sorted(SERVING_ORDER)
-            .map(OpsMapperEx::from)
+            .map(b -> {
+                VisitTotals bill = totals.getOrDefault(b.getId(), VisitTotals.NONE);
+                return OpsMapperEx.from(b, bill.due(), bill.paid());
+            })
             .toList();
     }
 
@@ -129,7 +142,7 @@ public class QueueServiceEx {
     }
 
     // SERVED → DONE is NOT here: checkout must post the ledger (and a receivable for a walkout),
-    // so it lives in CheckoutServiceEx. Money never enters the queue service.
+    // so it lives in CheckoutServiceEx. The queue shows each visit's total but never moves money.
 
     public BookingDtoEx noShow(Long clinicId, Long bookingId) {
         return transition(clinicId, bookingId, BookingState.NO_SHOW, "no-show", DESK);

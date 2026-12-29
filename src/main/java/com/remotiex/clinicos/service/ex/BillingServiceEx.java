@@ -2,9 +2,13 @@ package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.Booking;
 import com.remotiex.clinicos.domain.BookingLine;
+import com.remotiex.clinicos.domain.ClinicMember;
+import com.remotiex.clinicos.domain.PatientProfile;
 import com.remotiex.clinicos.domain.ServiceItem;
+import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
+import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx.BookingTotal;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
@@ -15,9 +19,12 @@ import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.AddBookingLineVM;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -29,7 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class BillingServiceEx {
 
-    private static final MemberRole[] DESK = { MemberRole.OWNER, MemberRole.RECEPTIONIST };
+    private static final MemberRole[] DESK_OR_DOCTOR = { MemberRole.OWNER, MemberRole.RECEPTIONIST, MemberRole.DOCTOR };
 
     private final TenantContextEx tenant;
     private final BookingRepositoryEx bookingRepositoryEx;
@@ -54,11 +61,18 @@ public class BillingServiceEx {
         this.audit = audit;
     }
 
-    /** FR-44: add a service to an open visit. Rejected once the visit is closed. */
+    /**
+     * FR-44: add a service to an open visit. Rejected once the visit is closed. A doctor may do it too, on
+     * their own patient's visit, but discounts stay with the desk.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED) // Reads after the lock must see what the last holder saved.
     public BillSummaryDtoEx addLine(Long clinicId, Long bookingId, AddBookingLineVM vm) {
-        var actor = tenant.requireMember(clinicId, DESK);
-        Booking booking = load(clinicId, bookingId);
-        requireOpen(booking);
+        var actor = tenant.requireMember(clinicId, DESK_OR_DOCTOR);
+        Booking booking = loadForChange(clinicId, bookingId, actor);
+        boolean byDoctor = actor.getRole() == MemberRole.DOCTOR;
+        if (byDoctor && vm.getDiscount() != null && vm.getDiscount().signum() != 0) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner or a receptionist can give a discount");
+        }
 
         // Offline idempotency.
         if (vm.getClientId() != null) {
@@ -70,6 +84,7 @@ public class BillingServiceEx {
 
         ServiceItem service = serviceItemRepositoryEx
             .findOneByIdAndClinic_Id(vm.getServiceItemId(), clinicId)
+            .filter(s -> !byDoctor || s.getDoctorMember() == null || s.getDoctorMember().getId().equals(actor.getId()))
             .orElseThrow(() -> new BadRequestAlertException("Service not found in this clinic", "bookingLine", "invalidservice"));
 
         requireValidDiscount(service.getPrice(), vm.getDiscount(), vm.getDiscountReason());
@@ -116,9 +131,10 @@ public class BillingServiceEx {
     }
 
     /** Remove a line — only while the visit is open and nothing has been paid yet. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BillSummaryDtoEx removeLine(Long clinicId, Long bookingId, Long lineId) {
-        var actor = tenant.requireMember(clinicId, DESK);
-        requireOpen(load(clinicId, bookingId));
+        var actor = tenant.requireMember(clinicId, DESK_OR_DOCTOR);
+        loadForChange(clinicId, bookingId, actor);
         if (paymentRepositoryEx.totalPaidForBooking(bookingId).compareTo(BigDecimal.ZERO) > 0) {
             throw new BadRequestAlertException(
                 "This visit already has a payment — edit the payment instead (a corrected receipt is re-sent)",
@@ -138,7 +154,7 @@ public class BillingServiceEx {
     @Transactional(readOnly = true)
     public BillSummaryDtoEx summary(Long clinicId, Long bookingId) {
         tenant.requireMember(clinicId);
-        load(clinicId, bookingId);
+        PatientProfile patient = load(clinicId, bookingId).getProfile();
         List<BookingLineDtoEx> lines = bookingLineRepositoryEx
             .findByBooking_IdOrderByIdAsc(bookingId)
             .stream()
@@ -146,7 +162,28 @@ public class BillingServiceEx {
             .toList();
         BigDecimal due = lines.stream().map(BookingLineDtoEx::net).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal paid = paymentRepositoryEx.totalPaidForBooking(bookingId);
-        return new BillSummaryDtoEx(bookingId, lines, due, paid, due.subtract(paid));
+        return new BillSummaryDtoEx(bookingId, patient != null ? patient.getFullName() : null, lines, due, paid, due.subtract(paid));
+    }
+
+    /** What every visit in a shift owes and has paid, for the queue (no auth check — callers have already authorized). */
+    @Transactional(readOnly = true)
+    public Map<Long, VisitTotals> totalsInShift(Long clinicId, Long shiftInstanceId) {
+        Map<Long, BigDecimal> paid = paymentRepositoryEx
+            .totalsPaidInShift(clinicId, shiftInstanceId)
+            .stream()
+            .collect(Collectors.toMap(BookingTotal::getBookingId, BookingTotal::getTotal));
+        return bookingLineRepositoryEx
+            .totalsDueInShift(clinicId, shiftInstanceId)
+            .stream()
+            .collect(
+                Collectors.toMap(BookingTotal::getBookingId, due ->
+                    new VisitTotals(due.getTotal(), paid.getOrDefault(due.getBookingId(), BigDecimal.ZERO))
+                )
+            );
+    }
+
+    public record VisitTotals(BigDecimal due, BigDecimal paid) {
+        public static final VisitTotals NONE = new VisitTotals(BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     /** Total due, for the payment/checkout path (no auth check — callers have already authorized). */
@@ -162,6 +199,27 @@ public class BillingServiceEx {
         return bookingRepositoryEx
             .findOneByIdAndClinic_Id(bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+
+    /** The visit, locked, once it is certain that this member may change its bill now. */
+    private Booking loadForChange(Long clinicId, Long bookingId, ClinicMember actor) {
+        Booking booking = bookingRepositoryEx
+            .findOneForBilling(bookingId, clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+        boolean byDoctor = actor.getRole() == MemberRole.DOCTOR;
+        if (byDoctor && !isTreatedBy(booking, actor)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This is another doctor's patient");
+        }
+        requireOpen(booking);
+        if (byDoctor && booking.getState() != BookingState.IN_ROOM && booking.getState() != BookingState.SERVED) {
+            throw new BadRequestAlertException("The patient has not been called in yet", "bookingLine", "notcalledin");
+        }
+        return booking;
+    }
+
+    private static boolean isTreatedBy(Booking booking, ClinicMember doctor) {
+        ClinicMember treating = booking.getShiftInstance() != null ? booking.getShiftInstance().getDoctorMember() : null;
+        return treating != null && treating.getId().equals(doctor.getId());
     }
 
     private static void requireOpen(Booking booking) {

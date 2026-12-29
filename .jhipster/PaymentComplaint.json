@@ -22,6 +22,16 @@
       "fieldType": "ComplaintStatus",
       "fieldValidateRules": ["required"],
       "fieldValues": "OPEN,RESOLVED_ADJUSTED,DISMISSED"
+    },
+    {
+      "fieldName": "createdAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "Empty while the complaint is open.",
+      "fieldName": "resolvedAt",
+      "fieldType": "Instant"
     }
   ],
   "incrementalChangelog": false,

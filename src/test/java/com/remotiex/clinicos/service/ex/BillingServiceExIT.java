@@ -151,6 +151,7 @@ class BillingServiceExIT extends AbstractVisitExIT {
                 .confirmationMode(clinic.getConfirmationMode())
                 .queuePolicy(clinic.getQueuePolicy())
                 .firstVisitFeeScope(clinic.getFirstVisitFeeScope())
+                .createdAt(clinic.getCreatedAt())
         );
         PatientAccount theirs = save(new PatientAccount().clinic(other).phone("201055500904").isBlocked(false));
         em.flush();

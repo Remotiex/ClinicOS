@@ -10,6 +10,7 @@ import com.remotiex.clinicos.web.rest.ex.vm.EditPaymentVM;
 import com.remotiex.clinicos.web.rest.ex.vm.RecordPaymentVM;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,7 @@ abstract class AbstractVisitExIT {
                 .confirmationMode(ConfirmationMode.AUTO)
                 .queuePolicy(QueuePolicy.STRICT_NUMBER)
                 .firstVisitFeeScope(FirstVisitFeeScope.NONE)
+                .createdAt(Instant.now())
         );
         User user = new User();
         user.setLogin(OWNER);

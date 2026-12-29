@@ -15,6 +15,7 @@ import com.remotiex.clinicos.service.ex.dto.ClinicSignupResultEx;
 import com.remotiex.clinicos.service.ex.util.SlugUtilEx;
 import com.remotiex.clinicos.web.rest.ex.vm.AddClinicVM;
 import com.remotiex.clinicos.web.rest.ex.vm.ClinicSignupVM;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -110,7 +111,8 @@ public class ClinicOnboardingServiceEx {
             .confirmationMode(confirmationMode != null ? confirmationMode : ConfirmationMode.APPROVAL)
             .queuePolicy(queuePolicy != null ? queuePolicy : QueuePolicy.STRICT_NUMBER)
             .firstVisitFeeScope(FirstVisitFeeScope.NONE)
-            .pendingTtlMinutes(120);
+            .pendingTtlMinutes(120)
+            .createdAt(Instant.now());
         clinicRepositoryEx.save(clinic);
 
         ClinicMember member = new ClinicMember().role(MemberRole.OWNER).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(owner);

@@ -13,7 +13,7 @@ import com.remotiex.clinicos.domain.ClinicMessage;
  */
 public interface MessageSenderEx {
     /**
-     * Deliver the message and update its {@code status} / cost in place. Implementations must not throw
+     * Deliver the message and update its {@code status}, {@code sentAt} and cost in place. Implementations must not throw
      * for a transient failure — mark the message FAILED and let it be retried, so a delivery problem can
      * never roll back a recorded payment.
      */

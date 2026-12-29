@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.Instant;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -75,6 +76,10 @@ public class Clinic implements Serializable {
     @Min(value = 0)
     @Column(name = "no_show_auto_hours")
     private Integer noShowAutoHours;
+
+    @NotNull
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -234,6 +239,19 @@ public class Clinic implements Serializable {
         this.noShowAutoHours = noShowAutoHours;
     }
 
+    public Instant getCreatedAt() {
+        return this.createdAt;
+    }
+
+    public Clinic createdAt(Instant createdAt) {
+        this.setCreatedAt(createdAt);
+        return this;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -269,6 +287,7 @@ public class Clinic implements Serializable {
             ", firstVisitFeeScope='" + getFirstVisitFeeScope() + "'" +
             ", pendingTtlMinutes=" + getPendingTtlMinutes() +
             ", noShowAutoHours=" + getNoShowAutoHours() +
+            ", createdAt='" + getCreatedAt() + "'" +
             "}";
     }
 }

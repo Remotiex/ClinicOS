@@ -72,7 +72,7 @@ COMPED: free until a date, set by your team
 
 ## Phase A: core with manual payments (L)
 
-1. Entities, plans, trial on signup, `COMPED` for existing clinics.
+1. Entities, plans, trial on signup.
 2. Daily job: trial end, renewal invoice, grace end. Safe to run twice because of the unique invoice key.
 3. Owner API and app screen: plan, status, days left, invoices, usage against limits.
 4. Console: change plan, extend a trial, comp, void an invoice, and record an InstaPay, cash or bank payment
@@ -116,9 +116,8 @@ allowed: all reading, CSV export, paying, day close, patient receipts and compla
 message. A receptionist who recorded payments offline would lose them when the clinic became read-only. The
 queue must keep items on `402` and send them after payment. So:
 
-1. Release the app update.
-2. Wait until active devices have it.
-3. Turn enforcement on, by a setting, for one test clinic first.
+1. Change the queue in the app.
+2. Turn enforcement on.
 
 Read-only starts at the clinic's midnight through `ClinicClockEx`, never in the middle of a shift.
 

@@ -3,17 +3,20 @@ package com.remotiex.clinicos.domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.MessageChannel;
 import com.remotiex.clinicos.domain.enumeration.MessageStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.Instant;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * FR-31: every outbound message is a metered row.
  */
+@Schema(description = "FR-31: every outbound message is a metered row.")
 @Entity
 @Table(name = "clinic_message")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -60,6 +63,17 @@ public class ClinicMessage implements Serializable {
     @DecimalMin(value = "0")
     @Column(name = "cost", precision = 21, scale = 2, nullable = false)
     private BigDecimal cost;
+
+    @NotNull
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    /**
+     * When it left for the provider. Empty until then.
+     */
+    @Schema(description = "When it left for the provider. Empty until then.")
+    @Column(name = "sent_at")
+    private Instant sentAt;
 
     @ManyToOne(optional = false)
     @NotNull
@@ -178,6 +192,32 @@ public class ClinicMessage implements Serializable {
         this.cost = cost;
     }
 
+    public Instant getCreatedAt() {
+        return this.createdAt;
+    }
+
+    public ClinicMessage createdAt(Instant createdAt) {
+        this.setCreatedAt(createdAt);
+        return this;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getSentAt() {
+        return this.sentAt;
+    }
+
+    public ClinicMessage sentAt(Instant sentAt) {
+        this.setSentAt(sentAt);
+        return this;
+    }
+
+    public void setSentAt(Instant sentAt) {
+        this.sentAt = sentAt;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -235,6 +275,8 @@ public class ClinicMessage implements Serializable {
             ", paramsJson='" + getParamsJson() + "'" +
             ", status='" + getStatus() + "'" +
             ", cost=" + getCost() +
+            ", createdAt='" + getCreatedAt() + "'" +
+            ", sentAt='" + getSentAt() + "'" +
             "}";
     }
 }

@@ -82,6 +82,7 @@ entity Clinic {
   firstVisitFeeScope FirstVisitFeeScope required
   pendingTtlMinutes Integer min(5)
   noShowAutoHours Integer min(0)
+  createdAt Instant required
 }
 
 /** A user's role in one clinic. Same person can hold roles in many clinics (FR-55). */
@@ -249,6 +250,9 @@ entity PaymentComplaint {
   claimedAmount BigDecimal required min(0)
   note String maxlength(500)
   status ComplaintStatus required
+  createdAt Instant required
+  /** Empty while the complaint is open. */
+  resolvedAt Instant
 }
 
 /* ================== POLICY & MESSAGING ================== */
@@ -269,6 +273,9 @@ entity ClinicMessage {
   paramsJson TextBlob
   status MessageStatus required
   cost BigDecimal required min(0)
+  createdAt Instant required
+  /** When it left for the provider. Empty until then. */
+  sentAt Instant
 }
 
 /* ============ DOCTOR PERSONAL SPACE (no clinic FK) ============ */
@@ -299,6 +306,8 @@ entity AuditLog {
   beforeJson TextBlob
   afterJson TextBlob
   at Instant required
+  /** Who was signed in. Platform staff have no UserProfile, so actorUser can't name them. */
+  actorLogin String required maxlength(50)
 }
 
 /* ==================== RELATIONSHIPS ==================== */

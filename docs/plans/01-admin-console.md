@@ -132,16 +132,19 @@ confirmed the footer, `i18n` and `AccountResourceIT` lines the same way. The bac
 Done when: the regeneration check passes; both endpoints are refused; signup in the ClinicOS app still works;
 and no page, tab, icon or loading screen shows JHipster in either language.
 
-## Phase B: record the missing dates (S)
+## Phase B: record the missing dates (S) — built
 
-None of these tables has a date, so "new clinics this month" or "messages this month" cannot be answered.
+None of these tables had a date, so "new clinics this month" or "messages this month" could not be answered.
 
-| Entity | Add (nullable) | Old rows |
+| Entity | Required | Empty until it happens |
 |---|---|---|
-| `Clinic` | `createdAt` | Estimate from the owner's account date; wrong for later branches, so mark it as estimated |
-| `ClinicMessage` | `createdAt`, `sentAt` | Leave empty |
-| `PaymentComplaint` | `createdAt`, `resolvedAt` | Leave empty |
-| `AuditLog` | `actorLogin` | Leave empty |
+| `Clinic` | `createdAt` | |
+| `ClinicMessage` | `createdAt` | `sentAt`, set by the provider integration |
+| `PaymentComplaint` | `createdAt` | `resolvedAt` |
+| `AuditLog` | `actorLogin` | |
+
+ClinicOS isn't in production, so old rows are not filled in. A database that already has rows in these tables
+must be recreated: the new required columns can't be added to it.
 
 `actorLogin` is needed because `AuditLog` can only point at a `UserProfile`, which is the clinic-side
 profile. Platform staff need to be recorded too.

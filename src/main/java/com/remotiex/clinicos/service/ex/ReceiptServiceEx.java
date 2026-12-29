@@ -14,6 +14,7 @@ import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.PublicReceiptDtoEx;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -140,7 +141,8 @@ public class ReceiptServiceEx {
             .templateKey("receipt.recorded")
             .paramsJson(toJson(params))
             .status(MessageStatus.COMPOSED)
-            .cost(BigDecimal.ZERO);
+            .cost(BigDecimal.ZERO)
+            .createdAt(Instant.now());
         clinicMessageRepository.save(message);
 
         // Dispatch mutates status (QUEUED/SENT/FAILED). A transport failure must never roll back the

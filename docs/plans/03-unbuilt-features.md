@@ -30,13 +30,10 @@ they can't be the one who sends it.
 Items 1, 2, 5, 6 and 7 were not in your list. The text below describes each problem as it was; `PaymentServiceExIT`
 and `BillingServiceExIT` cover the fixes. As built:
 
-- **Item 2:** visits already split wrongly are not rewritten. One that is still being paid evens out when its
-  bill is covered.
 - **Item 5:** only the server is fixed. The app has no field for the follow-up price or window, and its booking
   screen shows the normal price, so both move to wave B.
 - **Item 6:** the owner or a receptionist blocks a phone number, with a reason, from the patient's page.
-- **Item 7:** receipts already marked as delivered are corrected by a database change.
-- **Item 8:** the server refuses both models too. Agreements that already use them stay as they are.
+- **Item 8:** the server refuses both models too.
 
 1. **A paid visit's line can be deleted.** `BillingServiceEx.removeLine` checks payments on the visit in the
    URL, but finds the line by clinic only. Calling it with an unpaid visit's ID and a paid visit's line ID

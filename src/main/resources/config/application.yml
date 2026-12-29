@@ -252,3 +252,12 @@ paymob:
   return-url: ${PAYMOB_RETURN_URL:}
   billing-email: ${PAYMOB_BILLING_EMAIL:}
   live-charge-clinic-ids: ${PAYMOB_LIVE_CHARGE_CLINIC_IDS:}
+
+# Screenshots of transfers, in a private S3 bucket. Off until a bucket is named. On ECS the container's role gives the
+# credentials; elsewhere set the two keys, and the endpoint for another S3-compatible server.
+payment-proofs:
+  bucket: ${PAYMENT_PROOFS_BUCKET:}
+  region: ${PAYMENT_PROOFS_REGION:eu-west-1}
+  endpoint: ${PAYMENT_PROOFS_ENDPOINT:}
+  access-key-id: ${PAYMENT_PROOFS_ACCESS_KEY_ID:}
+  secret-access-key: ${PAYMENT_PROOFS_SECRET_ACCESS_KEY:}

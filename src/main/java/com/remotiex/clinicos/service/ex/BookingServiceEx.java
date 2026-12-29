@@ -24,6 +24,7 @@ import com.remotiex.clinicos.service.ex.util.SlotUtilEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.CreateBookingVM;
 import java.math.BigDecimal;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -52,6 +53,7 @@ public class BookingServiceEx {
     private final BookingRepositoryEx bookingRepositoryEx;
     private final BookingEventRecorderEx events;
     private final BillingServiceEx billing;
+    private final WaitlistServiceEx waitlist;
 
     public BookingServiceEx(
         TenantContextEx tenant,
@@ -60,8 +62,10 @@ public class BookingServiceEx {
         ServiceItemRepositoryEx serviceItemRepositoryEx,
         BookingRepositoryEx bookingRepositoryEx,
         BookingEventRecorderEx events,
-        BillingServiceEx billing
+        BillingServiceEx billing,
+        WaitlistServiceEx waitlist
     ) {
+        this.waitlist = waitlist;
         this.tenant = tenant;
         this.shiftInstanceRepositoryEx = shiftInstanceRepositoryEx;
         this.patientProfileRepositoryEx = patientProfileRepositoryEx;
@@ -78,7 +82,7 @@ public class BookingServiceEx {
         if (vm.getClientId() != null) {
             var replay = bookingRepositoryEx.findOneByClientId(vm.getClientId());
             if (replay.isPresent()) {
-                return OpsMapperEx.from(replay.orElseThrow());
+                return OpsMapperEx.forDesk(replay.orElseThrow(), null, null);
             }
         }
 
@@ -135,6 +139,9 @@ public class BookingServiceEx {
                 ? claimSlot(shift, vm.getSlotIndex(), overbook)
                 : claimQueueNumber(shift, vm.getSlotIndex(), overbook);
 
+        boolean waited = waitlist.onBooked(shift.getId(), profile.getId());
+        BookingSource source = vm.getSource() != null ? vm.getSource() : BookingSource.RECEPTIONIST;
+
         Booking booking = new Booking()
             .clinic(shift.getClinic())
             .shiftInstance(shift)
@@ -145,9 +152,10 @@ public class BookingServiceEx {
             .state(BookingState.CONFIRMED)
             .queueNumber(queueNumber)
             .queuePosition(queueNumber) // position starts equal to the number; skip/return mutate it
-            .source(vm.getSource() != null ? vm.getSource() : BookingSource.RECEPTIONIST)
+            .source(waited ? BookingSource.WAITLIST : source)
             .isOverbook(overbook)
             .isSkipped(false)
+            .publicToken(UUID.randomUUID().toString().replace("-", ""))
             .clientId(vm.getClientId());
         try {
             // Flush now: for SLOTS this is what trips unique(shift_instance_id, queue_number) if someone
@@ -166,14 +174,14 @@ public class BookingServiceEx {
         events.record(booking, null, BookingState.CONFIRMED, ActorKind.USER, actor.getUserProfile(), overbook ? "overbook" : "booked");
 
         LOG.debug("Booked #{} into shift {} (overbook={})", queueNumber, shift.getId(), overbook);
-        return OpsMapperEx.from(booking);
+        return OpsMapperEx.forDesk(booking, null, null);
     }
 
     /**
      * FR-04: an استشارة costs its follow-up price while the visit falls inside the window after a completed
      * كشف. No window means no time limit. Everything else costs the normal price.
      */
-    private static BigDecimal priceFor(ServiceItem service, Booking parent, ShiftInstance shift) {
+    static BigDecimal priceFor(ServiceItem service, Booking parent, ShiftInstance shift) {
         boolean followsAnExam =
             service.getKind() == ServiceKind.ESTESHARA &&
             parent != null &&

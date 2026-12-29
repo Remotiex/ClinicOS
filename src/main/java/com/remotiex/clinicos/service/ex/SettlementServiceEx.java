@@ -3,6 +3,7 @@ package com.remotiex.clinicos.service.ex;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.LedgerAccount;
+import com.remotiex.clinicos.domain.LedgerEntry;
 import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
@@ -14,13 +15,19 @@ import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingLine;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingRequest;
 import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.KindTotalDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.SalaryMonthDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.SalaryStatusEx;
 import com.remotiex.clinicos.service.ex.dto.SettlementDtoEx.SettlementEntryDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.PayoutVM;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,6 +48,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class SettlementServiceEx {
+
+    private static final int SALARY_MONTHS = 12;
 
     private final TenantContextEx tenant;
     private final ClinicRepositoryEx clinicRepositoryEx;
@@ -100,6 +109,7 @@ public class SettlementServiceEx {
                 "SETTLED",
                 BigDecimal.ZERO,
                 List.of(),
+                List.of(),
                 List.of()
             );
         }
@@ -138,7 +148,45 @@ public class SettlementServiceEx {
                 ? "CLINIC_OWES_DOCTOR"
                 : (net.compareTo(BigDecimal.ZERO) > 0 ? "DOCTOR_OWES_CLINIC" : "SETTLED");
 
-        return new SettlementDtoEx(doctorMemberId, doctorName, from, to, net, direction, net.abs(), byKind, entries);
+        return new SettlementDtoEx(
+            doctorMemberId,
+            doctorName,
+            from,
+            to,
+            net,
+            direction,
+            net.abs(),
+            byKind,
+            entries,
+            salaryMonths(clinicId, payable)
+        );
+    }
+
+    private List<SalaryMonthDtoEx> salaryMonths(Long clinicId, LedgerAccount payable) {
+        Map<YearMonth, BigDecimal> months = new LinkedHashMap<>();
+        for (LedgerEntry e : entryRepositoryEx.findByAccount_IdAndTransaction_KindOrderByTransaction_AtDescIdDesc(
+            payable.getId(),
+            TransactionKind.SALARY_ACCRUAL
+        )) {
+            months.merge(YearMonth.from(e.getTransaction().getAt().atZone(clock.zone())), e.getAmount().negate(), BigDecimal::add);
+        }
+        // What is still owed belongs to the newest months.
+        BigDecimal owed = months.isEmpty()
+            ? BigDecimal.ZERO
+            : entryRepositoryEx.balanceOf(clinicId, payable.getId()).negate().max(BigDecimal.ZERO);
+        List<SalaryMonthDtoEx> result = new ArrayList<>();
+        for (var month : months.entrySet()) {
+            BigDecimal amount = month.getValue();
+            SalaryStatusEx status =
+                owed.signum() == 0
+                    ? SalaryStatusEx.PAID
+                    : (owed.compareTo(amount) < 0 ? SalaryStatusEx.PARTLY_PAID : SalaryStatusEx.PENDING);
+            owed = owed.subtract(amount).max(BigDecimal.ZERO);
+            if (result.size() < SALARY_MONTHS) {
+                result.add(new SalaryMonthDtoEx(month.getKey(), amount, status));
+            }
+        }
+        return result;
     }
 
     /** The owner hands the doctor his money: DOCTOR_PAYABLE +amount | CLINIC_CASH -amount. */

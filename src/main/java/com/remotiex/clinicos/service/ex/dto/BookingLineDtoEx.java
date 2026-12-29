@@ -12,5 +12,8 @@ public record BookingLineDtoEx(
     BigDecimal priceAtTime,
     BigDecimal discount,
     String discountReason,
-    BigDecimal net
+    BigDecimal net,
+    /** The price-list price, when another one was charged. Null otherwise. */
+    BigDecimal listPrice,
+    String priceReason
 ) {}

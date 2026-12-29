@@ -2,6 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.ShiftStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -12,7 +13,11 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).
+ * doctorMember is whoever treats; after a substitution, replacedDoctor is who was planned (FR-43).
  */
+@Schema(
+    description = "Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).\ndoctorMember is whoever treats; after a substitution, replacedDoctor is who was planned (FR-43)."
+)
 @Entity
 @Table(name = "shift_instance")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -71,7 +76,7 @@ public class ShiftInstance implements Serializable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonIgnoreProperties(value = { "clinic", "userProfile" }, allowSetters = true)
-    private ClinicMember substituteMember;
+    private ClinicMember replacedDoctor;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -205,16 +210,16 @@ public class ShiftInstance implements Serializable {
         return this;
     }
 
-    public ClinicMember getSubstituteMember() {
-        return this.substituteMember;
+    public ClinicMember getReplacedDoctor() {
+        return this.replacedDoctor;
     }
 
-    public void setSubstituteMember(ClinicMember clinicMember) {
-        this.substituteMember = clinicMember;
+    public void setReplacedDoctor(ClinicMember clinicMember) {
+        this.replacedDoctor = clinicMember;
     }
 
-    public ShiftInstance substituteMember(ClinicMember clinicMember) {
-        this.setSubstituteMember(clinicMember);
+    public ShiftInstance replacedDoctor(ClinicMember clinicMember) {
+        this.setReplacedDoctor(clinicMember);
         return this;
     }
 

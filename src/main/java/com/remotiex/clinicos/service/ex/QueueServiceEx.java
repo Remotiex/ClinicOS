@@ -45,17 +45,20 @@ public class QueueServiceEx {
     private final BookingRepositoryEx bookingRepositoryEx;
     private final BookingEventRecorderEx events;
     private final BillingServiceEx billing;
+    private final CompensationAllocatorEx compensation;
 
     public QueueServiceEx(
         TenantContextEx tenant,
         BookingRepositoryEx bookingRepositoryEx,
         BookingEventRecorderEx events,
-        BillingServiceEx billing
+        BillingServiceEx billing,
+        CompensationAllocatorEx compensation
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
         this.events = events;
         this.billing = billing;
+        this.compensation = compensation;
     }
 
     /**
@@ -68,7 +71,7 @@ public class QueueServiceEx {
      */
     @Transactional(readOnly = true)
     public List<BookingDtoEx> getQueue(Long clinicId, Long shiftInstanceId) {
-        tenant.requireMember(clinicId);
+        ClinicMember caller = tenant.requireMember(clinicId);
         Map<Long, VisitTotals> totals = billing.totalsInShift(clinicId, shiftInstanceId);
         return bookingRepositoryEx
             .findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(shiftInstanceId)
@@ -76,8 +79,13 @@ public class QueueServiceEx {
             .filter(b -> b.getClinic() != null && clinicId.equals(b.getClinic().getId()))
             .sorted(SERVING_ORDER)
             .map(b -> {
+                if (compensation.hidesVisitAmounts(caller, b.getShiftInstance().getDate())) {
+                    return OpsMapperEx.from(b);
+                }
                 VisitTotals bill = totals.getOrDefault(b.getId(), VisitTotals.NONE);
-                return OpsMapperEx.from(b, bill.due(), bill.paid());
+                return caller.getRole() == MemberRole.DOCTOR
+                    ? OpsMapperEx.from(b, bill.due(), bill.paid(), null)
+                    : OpsMapperEx.forDesk(b, bill.due(), bill.paid());
             })
             .toList();
     }

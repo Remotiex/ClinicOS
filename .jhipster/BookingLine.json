@@ -27,6 +27,19 @@
       "fieldName": "clientId",
       "fieldType": "UUID",
       "fieldValidateRules": ["unique"]
+    },
+    {
+      "documentation": "The price-list price, when the owner or the doctor charged another one. Empty otherwise.",
+      "fieldName": "listPrice",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "priceReason",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
     }
   ],
   "incrementalChangelog": false,

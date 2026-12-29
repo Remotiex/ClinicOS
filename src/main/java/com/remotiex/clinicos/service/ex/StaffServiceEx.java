@@ -32,6 +32,7 @@ public class StaffServiceEx {
     private final ClinicMemberRepository clinicMemberRepository;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final SubscriptionServiceEx subscriptions;
+    private final CompensationServiceEx compensation;
 
     public StaffServiceEx(
         TenantContextEx tenant,
@@ -39,9 +40,11 @@ public class StaffServiceEx {
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepository clinicMemberRepository,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        SubscriptionServiceEx subscriptions
+        SubscriptionServiceEx subscriptions,
+        CompensationServiceEx compensation
     ) {
         this.subscriptions = subscriptions;
+        this.compensation = compensation;
         this.tenant = tenant;
         this.accountProvisioning = accountProvisioning;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -85,6 +88,9 @@ public class StaffServiceEx {
         }
         if (vm.getStatus() == MemberStatus.ACTIVE && member.getStatus() != MemberStatus.ACTIVE) {
             subscriptions.requireRoomFor(clinicId, member.getRole());
+        }
+        if (member.getStatus() != vm.getStatus()) {
+            compensation.onStatusChange(member, vm.getStatus());
         }
         member.setStatus(vm.getStatus());
         clinicMemberRepository.save(member);

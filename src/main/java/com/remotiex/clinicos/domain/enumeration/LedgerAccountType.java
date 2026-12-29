@@ -9,4 +9,5 @@ public enum LedgerAccountType {
     DOCTOR_PAYABLE,
     PATIENT_CREDIT,
     RENT_INCOME,
+    SALARY_EXPENSE,
 }

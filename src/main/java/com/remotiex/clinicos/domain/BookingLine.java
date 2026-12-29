@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -15,6 +16,7 @@ import org.hibernate.type.SqlTypes;
 /**
  * A line on a visit (FR-44 mid-visit additions). Price frozen at add time.
  */
+@Schema(description = "A line on a visit (FR-44 mid-visit additions). Price frozen at add time.")
 @Entity
 @Table(name = "booking_line")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -45,6 +47,18 @@ public class BookingLine implements Serializable {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "client_id", length = 36, unique = true)
     private UUID clientId;
+
+    /**
+     * The price-list price, when the owner or the doctor charged another one. Empty otherwise.
+     */
+    @Schema(description = "The price-list price, when the owner or the doctor charged another one. Empty otherwise.")
+    @DecimalMin(value = "0")
+    @Column(name = "list_price", precision = 21, scale = 2)
+    private BigDecimal listPrice;
+
+    @Size(max = 255)
+    @Column(name = "price_reason", length = 255)
+    private String priceReason;
 
     @ManyToOne(optional = false)
     @NotNull
@@ -134,6 +148,32 @@ public class BookingLine implements Serializable {
         this.clientId = clientId;
     }
 
+    public BigDecimal getListPrice() {
+        return this.listPrice;
+    }
+
+    public BookingLine listPrice(BigDecimal listPrice) {
+        this.setListPrice(listPrice);
+        return this;
+    }
+
+    public void setListPrice(BigDecimal listPrice) {
+        this.listPrice = listPrice;
+    }
+
+    public String getPriceReason() {
+        return this.priceReason;
+    }
+
+    public BookingLine priceReason(String priceReason) {
+        this.setPriceReason(priceReason);
+        return this;
+    }
+
+    public void setPriceReason(String priceReason) {
+        this.priceReason = priceReason;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -214,6 +254,8 @@ public class BookingLine implements Serializable {
             ", discount=" + getDiscount() +
             ", discountReason='" + getDiscountReason() + "'" +
             ", clientId='" + getClientId() + "'" +
+            ", listPrice=" + getListPrice() +
+            ", priceReason='" + getPriceReason() + "'" +
             "}";
     }
 }

@@ -3,7 +3,7 @@
     "changelogDate": "20260707113644"
   },
   "applications": ["clinicos"],
-  "documentation": "Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).",
+  "documentation": "Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).\\ndoctorMember is whoever treats; after a substitution, replacedDoctor is who was planned (FR-43).",
   "fields": [
     {
       "fieldName": "date",
@@ -67,7 +67,7 @@
     },
     {
       "otherEntityName": "clinicMember",
-      "relationshipName": "substituteMember",
+      "relationshipName": "replacedDoctor",
       "relationshipSide": "left",
       "relationshipType": "many-to-one"
     }

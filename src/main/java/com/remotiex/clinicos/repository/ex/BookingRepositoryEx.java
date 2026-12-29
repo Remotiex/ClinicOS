@@ -36,6 +36,32 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = { "profile", "account", "visitTypeService" })
     List<Booking> findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(Long shiftInstanceId);
 
+    /** Booked for a day and never arrived. A visit with a payment is left to the desk. */
+    @EntityGraph(attributePaths = { "profile", "shiftInstance.template", "shiftInstance.doctorMember.userProfile" })
+    @Query(
+        "select b from Booking b where b.clinic.id = :clinicId and b.shiftInstance.date = :date and b.state = :state " +
+            "and (select coalesce(sum(p.amount), 0) from Payment p where p.booking = b) = 0 " +
+            "order by b.shiftInstance.startTime, b.queueNumber, b.id"
+    )
+    List<Booking> findNotArrived(@Param("clinicId") Long clinicId, @Param("date") LocalDate date, @Param("state") BookingState state);
+
+    @EntityGraph(attributePaths = { "profile", "account", "visitTypeService.doctorMember" })
+    List<Booking> findByShiftInstance_IdAndStateInOrderByQueueNumberAsc(Long shiftInstanceId, Collection<BookingState> states);
+
+    boolean existsByShiftInstance_IdAndStateIn(Long shiftInstanceId, Collection<BookingState> states);
+
+    /** The patient's own page. The token is the credential. */
+    @EntityGraph(
+        attributePaths = {
+            "clinic",
+            "shiftInstance.template",
+            "shiftInstance.doctorMember.userProfile",
+            "visitTypeService",
+            "policyVersion",
+        }
+    )
+    Optional<Booking> findOneByPublicToken(String publicToken);
+
     /** FR-09 duplicate protection: same person, same shift, still live. */
     boolean existsByShiftInstance_IdAndProfile_IdAndStateIn(Long shiftInstanceId, Long profileId, Collection<BookingState> states);
 

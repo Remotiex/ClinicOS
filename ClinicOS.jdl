@@ -48,7 +48,7 @@ enum SubstitutionResponse { PENDING, STAY, CANCEL }
 enum ServiceKind { KASHF, ESTESHARA, PROCEDURE, FILE_FEE, OTHER }
 enum CompModel { PERCENTAGE, SHIFT_RENT, SALARY, HYBRID }
 enum CollectionBy { CLINIC, DOCTOR }
-enum LedgerAccountType { CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME }
+enum LedgerAccountType { CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME, SALARY_EXPENSE }
 enum TransactionKind {
   VISIT_PAYMENT, PREPAYMENT, PREPAYMENT_APPLIED, REFUND, NO_SHOW_FORFEIT,
   SHIFT_RENT_ACCRUAL, SETTLEMENT_PAYOUT, OWNER_OVERRIDE, CORRECTION_REVERSAL, SALARY_ACCRUAL
@@ -137,7 +137,8 @@ entity ShiftTemplate {
   active Boolean required
 }
 
-/** Materialized per date. nextQueueNumber drives atomic number assignment (FR-48). */
+/** Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).
+    doctorMember is whoever treats; after a substitution, replacedDoctor is who was planned (FR-43). */
 entity ShiftInstance {
   date LocalDate required
   startTime String required maxlength(5)
@@ -158,6 +159,10 @@ entity Booking {
   cancellationReason String maxlength(255)
   expiresAt Instant
   clientId UUID unique
+  /** Opens the patient's page for this booking. The token is the credential. */
+  publicToken String unique maxlength(64)
+  /** When policyVersion was accepted on that page. */
+  policyAcceptedAt Instant
 }
 
 /** Append-only transition log — the booking audit trail. */
@@ -201,6 +206,9 @@ entity BookingLine {
   discount BigDecimal min(0)
   discountReason String maxlength(255)
   clientId UUID unique
+  /** The price-list price, when the owner or the doctor charged another one. Empty otherwise. */
+  listPrice BigDecimal min(0)
+  priceReason String maxlength(255)
 }
 
 /* ==================== COMPENSATION ==================== */
@@ -247,7 +255,8 @@ entity DayClose {
 entity Payment {
   method PaymentMethod required
   amount BigDecimal required min(0)
-  screenshotUrl String maxlength(500)
+  /** The transfer's photo in the private bucket. Never a link. */
+  proofKey String maxlength(200)
   clientId UUID unique
 }
 
@@ -472,7 +481,7 @@ relationship ManyToOne {
   ShiftInstance{clinic(name) required} to Clinic
   ShiftInstance{template} to ShiftTemplate
   ShiftInstance{doctorMember required} to ClinicMember
-  ShiftInstance{substituteMember} to ClinicMember
+  ShiftInstance{replacedDoctor} to ClinicMember
 
   Booking{clinic(name) required} to Clinic
   Booking{shiftInstance required} to ShiftInstance

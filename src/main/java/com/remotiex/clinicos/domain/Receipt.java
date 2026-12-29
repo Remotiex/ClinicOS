@@ -2,6 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.ReceiptDelivery;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -14,6 +15,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * FR-56/59: versioned, numbered, system-sent (never tap-to-send).
  */
+@Schema(description = "FR-56/59: versioned, numbered, system-sent (never tap-to-send).")
 @Entity
 @Table(name = "receipt")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

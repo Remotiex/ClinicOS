@@ -103,5 +103,15 @@
     <include file="config/liquibase/changelog/20261229130000_ex_subscriptions.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229140000_ex_notices.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229150000_ex_dashboard_indexes.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124030_updated_entity_Booking.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124030_updated_entity_migrate_Booking.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124030_updated_entity_constraints_Booking.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124031_updated_entity_BookingLine.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124031_updated_entity_migrate_BookingLine.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124032_updated_entity_Payment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124032_updated_entity_migrate_Payment.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124033_updated_entity_ShiftInstance.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124033_updated_entity_migrate_ShiftInstance.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229124033_updated_entity_constraints_ShiftInstance.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

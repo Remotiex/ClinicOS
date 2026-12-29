@@ -130,7 +130,6 @@ public class PaymentServiceEx {
             .transaction(tx)
             .method(vm.getMethod())
             .amount(vm.getAmount())
-            .screenshotUrl(vm.getScreenshotUrl())
             .verifiedBy(actor.getUserProfile())
             .clientId(vm.getClientId());
         paymentRepositoryEx.save(payment);
@@ -138,7 +137,15 @@ public class PaymentServiceEx {
         // FR-56: the receipt goes out because a payment was recorded — the receptionist has no say.
         receipts.issueFor(payment);
 
-        audit.record(clinic, actor.getUserProfile(), "Payment", payment.getId(), "RECORD", null, "amount=" + vm.getAmount());
+        audit.record(
+            clinic,
+            actor.getUserProfile(),
+            "Payment",
+            payment.getId(),
+            "RECORD",
+            null,
+            "booking=" + bookingId + "; amount=" + vm.getAmount()
+        );
         return toDto(payment);
     }
 
@@ -203,7 +210,7 @@ public class PaymentServiceEx {
             payment.getId(),
             correctedAmount.compareTo(BigDecimal.ZERO) == 0 ? "VOID" : "EDIT",
             "amount=" + before,
-            "amount=" + correctedAmount + "; reason=" + reason
+            "booking=" + booking.getId() + "; amount=" + correctedAmount + "; reason=" + reason
         );
         return toDto(payment);
     }

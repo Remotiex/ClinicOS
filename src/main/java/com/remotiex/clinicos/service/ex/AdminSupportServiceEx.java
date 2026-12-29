@@ -38,6 +38,7 @@ public class AdminSupportServiceEx {
     private final CacheManager cacheManager;
     private final AuditLogRecorderEx audit;
     private final SubscriptionServiceEx subscriptions;
+    private final CompensationServiceEx compensation;
 
     public AdminSupportServiceEx(
         ClinicMemberRepositoryEx members,
@@ -45,9 +46,11 @@ public class AdminSupportServiceEx {
         PasswordEncoder passwordEncoder,
         CacheManager cacheManager,
         AuditLogRecorderEx audit,
-        SubscriptionServiceEx subscriptions
+        SubscriptionServiceEx subscriptions,
+        CompensationServiceEx compensation
     ) {
         this.subscriptions = subscriptions;
+        this.compensation = compensation;
         this.members = members;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -85,6 +88,7 @@ public class AdminSupportServiceEx {
                 subscriptions.requireRoomFor(clinicId, member.getRole());
             }
             String before = "status=" + member.getStatus();
+            compensation.onStatusChange(member, status);
             member.setStatus(status);
             members.save(member);
             String action = status == MemberStatus.ACTIVE ? "ACTIVATE" : "DEACTIVATE";

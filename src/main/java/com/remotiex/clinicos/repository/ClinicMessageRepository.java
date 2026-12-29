@@ -9,4 +9,4 @@ import org.springframework.stereotype.Repository;
  */
 @SuppressWarnings("unused")
 @Repository
-public interface ClinicMessageRepository extends JpaRepository<ClinicMessage, Long>, JpaSpecificationExecutor<ClinicMessage> {}
+public interface ClinicMessageRepository extends JpaRepository<ClinicMessage, Long> {}

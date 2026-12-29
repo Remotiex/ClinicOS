@@ -3,6 +3,7 @@ package com.remotiex.clinicos.domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.BookingSource;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -17,6 +18,7 @@ import org.hibernate.type.SqlTypes;
 /**
  * Booking = visit: one row through the whole state machine.
  */
+@Schema(description = "Booking = visit: one row through the whole state machine.")
 @Entity
 @Table(name = "booking")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -65,13 +67,28 @@ public class Booking implements Serializable {
     @Column(name = "client_id", length = 36, unique = true)
     private UUID clientId;
 
+    /**
+     * Opens the patient's page for this booking. The token is the credential.
+     */
+    @Schema(description = "Opens the patient's page for this booking. The token is the credential.")
+    @Size(max = 64)
+    @Column(name = "public_token", length = 64, unique = true)
+    private String publicToken;
+
+    /**
+     * When policyVersion was accepted on that page.
+     */
+    @Schema(description = "When policyVersion was accepted on that page.")
+    @Column(name = "policy_accepted_at")
+    private Instant policyAcceptedAt;
+
     @ManyToOne(optional = false)
     @NotNull
     private Clinic clinic;
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "substituteMember" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "replacedDoctor" }, allowSetters = true)
     private ShiftInstance shiftInstance;
 
     @ManyToOne(optional = false)
@@ -231,6 +248,32 @@ public class Booking implements Serializable {
         this.clientId = clientId;
     }
 
+    public String getPublicToken() {
+        return this.publicToken;
+    }
+
+    public Booking publicToken(String publicToken) {
+        this.setPublicToken(publicToken);
+        return this;
+    }
+
+    public void setPublicToken(String publicToken) {
+        this.publicToken = publicToken;
+    }
+
+    public Instant getPolicyAcceptedAt() {
+        return this.policyAcceptedAt;
+    }
+
+    public Booking policyAcceptedAt(Instant policyAcceptedAt) {
+        this.setPolicyAcceptedAt(policyAcceptedAt);
+        return this;
+    }
+
+    public void setPolicyAcceptedAt(Instant policyAcceptedAt) {
+        this.policyAcceptedAt = policyAcceptedAt;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -355,6 +398,8 @@ public class Booking implements Serializable {
             ", cancellationReason='" + getCancellationReason() + "'" +
             ", expiresAt='" + getExpiresAt() + "'" +
             ", clientId='" + getClientId() + "'" +
+            ", publicToken='" + getPublicToken() + "'" +
+            ", policyAcceptedAt='" + getPolicyAcceptedAt() + "'" +
             "}";
     }
 }

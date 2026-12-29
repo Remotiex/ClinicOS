@@ -3,9 +3,11 @@ package com.remotiex.clinicos.service.ex;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.remotiex.clinicos.domain.BookingLine;
+import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.CompensationAgreement;
 import com.remotiex.clinicos.domain.ServiceItem;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
+import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.ServiceKind;
 import com.remotiex.clinicos.repository.ex.CompensationAgreementRepositoryEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -14,6 +16,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /**
@@ -33,8 +36,7 @@ import org.springframework.stereotype.Service;
  * <p><b>Allocation happens at posting time, from the agreement effective on the VISIT DATE</b> — never
  * today's. Changing an agreement later must never rewrite history.
  *
- * <p>Pilot supports PERCENTAGE and SHIFT_RENT. SALARY/HYBRID are schema-ready but not billable, so they
- * fail loudly rather than silently mis-splitting someone's money.
+ * <p>SALARY and HYBRID doctors get nothing from a visit itself: {@code SalaryServiceEx} posts their month.
  */
 @Service
 public class CompensationAllocatorEx {
@@ -70,11 +72,8 @@ public class CompensationAllocatorEx {
             // Renting doctor: the visit money is 100% his, whatever the service. The clinic earns
             // rent separately (SHIFT_RENT_ACCRUAL) — that is what makes settlement bidirectional (FR-53).
             case SHIFT_RENT -> amount;
-            case SALARY, HYBRID -> throw new BadRequestAlertException(
-                "Compensation model " + agreement.getModel() + " is not billable yet (pilot ships PERCENTAGE + SHIFT_RENT)",
-                "compensation",
-                "unsupportedcompmodel"
-            );
+            // Paid by the month (see SalaryServiceEx), so a visit's money is all the clinic's.
+            case SALARY, HYBRID -> BigDecimal.ZERO;
         };
 
         // The clinic absorbs any rounding drift, so the two shares ALWAYS sum to the posted amount
@@ -182,19 +181,26 @@ public class CompensationAllocatorEx {
 
     /** The agreement in force on the visit date: effectiveFrom &lt;= date &lt;= effectiveTo (open-ended ok). */
     public CompensationAgreement effectiveOn(Long clinicId, Long doctorMemberId, LocalDate visitDate) {
-        return compensationRepositoryEx
-            .findByClinic_IdAndDoctorMember_IdOrderByEffectiveFromDesc(clinicId, doctorMemberId)
+        return findEffectiveOn(clinicId, doctorMemberId, visitDate).orElseThrow(() ->
+            new BadRequestAlertException(
+                "No compensation agreement effective on " + visitDate + " for this doctor",
+                "compensation",
+                "noagreement"
+            )
+        );
+    }
+
+    public Optional<CompensationAgreement> findEffectiveOn(Long clinicId, Long doctorMemberId, LocalDate date) {
+        return pick(compensationRepositoryEx.findByClinic_IdAndDoctorMember_IdOrderByEffectiveFromDesc(clinicId, doctorMemberId), date);
+    }
+
+    /** @param newestFirst one doctor's agreements */
+    static Optional<CompensationAgreement> pick(List<CompensationAgreement> newestFirst, LocalDate date) {
+        return newestFirst
             .stream()
-            .filter(a -> a.getEffectiveFrom() != null && !a.getEffectiveFrom().isAfter(visitDate))
-            .filter(a -> a.getEffectiveTo() == null || !a.getEffectiveTo().isBefore(visitDate))
-            .findFirst()
-            .orElseThrow(() ->
-                new BadRequestAlertException(
-                    "No compensation agreement effective on " + visitDate + " for this doctor",
-                    "compensation",
-                    "noagreement"
-                )
-            );
+            .filter(a -> a.getEffectiveFrom() != null && !a.getEffectiveFrom().isAfter(date))
+            .filter(a -> a.getEffectiveTo() == null || !a.getEffectiveTo().isBefore(date))
+            .findFirst();
     }
 
     /** {@code {"doctor_pct": 60}} — the doctor's default share, before any by_kind override. */
@@ -213,6 +219,54 @@ public class CompensationAllocatorEx {
             throw new BadRequestAlertException("SHIFT_RENT agreement is missing rent_per_shift", "compensation", "badparams");
         }
         return rent.decimalValue();
+    }
+
+    /** {@code {"monthly": 8000}} for SALARY; HYBRID adds {@code "doctor_pct_above": {"threshold": 20000, "pct": 30}}. */
+    public MonthlyTerms monthlyTerms(CompensationAgreement agreement) {
+        JsonNode params = parse(agreement);
+        BigDecimal monthly = number(params, "monthly");
+        if (agreement.getModel() != CompModel.HYBRID) {
+            return new MonthlyTerms(monthly, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        JsonNode above = params.path("doctor_pct_above");
+        BigDecimal pct = number(above, "pct");
+        if (pct.compareTo(HUNDRED) > 0) {
+            throw badMonthlyTerms();
+        }
+        return new MonthlyTerms(monthly, number(above, "threshold"), pct);
+    }
+
+    /** @param pct the doctor's percentage of what their visits bring in above {@code threshold} in a month */
+    public record MonthlyTerms(BigDecimal monthly, BigDecimal threshold, BigDecimal pct) {}
+
+    /**
+     * FR-54: a doctor on a salary doesn't see what visits bring in, unless the owner allows it with
+     * {@code "show_per_visit": true}.
+     */
+    public boolean hidesVisitAmounts(ClinicMember member, LocalDate date) {
+        if (member.getRole() != MemberRole.DOCTOR) {
+            return false;
+        }
+        return findEffectiveOn(member.getClinic().getId(), member.getId(), date)
+            .filter(a -> a.getModel() == CompModel.SALARY)
+            .filter(a -> !parse(a).path("show_per_visit").asBoolean(false))
+            .isPresent();
+    }
+
+    public static boolean isMonthly(CompModel model) {
+        return model == CompModel.SALARY || model == CompModel.HYBRID;
+    }
+
+    private static BigDecimal number(JsonNode params, String key) {
+        JsonNode value = params.path(key);
+        if (!value.isNumber() || value.decimalValue().signum() < 0) {
+            throw badMonthlyTerms();
+        }
+        return value.decimalValue();
+    }
+
+    private static BadRequestAlertException badMonthlyTerms() {
+        return new BadRequestAlertException("The monthly pay is missing or not valid", "compensation", "badparams");
     }
 
     private JsonNode parse(CompensationAgreement agreement) {

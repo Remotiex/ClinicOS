@@ -4,6 +4,7 @@ import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 /**
@@ -22,8 +23,19 @@ public record SettlementDtoEx(
     String direction,
     BigDecimal amountOwed,
     List<KindTotalDtoEx> byKind,
-    List<SettlementEntryDtoEx> entries
+    List<SettlementEntryDtoEx> entries,
+    /** Salary and hybrid doctors: the last months' pay, newest first, whatever the period above. */
+    List<SalaryMonthDtoEx> salaryMonths
 ) {
+    /** @param status whether payouts have covered this month, counting the oldest debt as paid first */
+    public record SalaryMonthDtoEx(YearMonth month, BigDecimal amount, SalaryStatusEx status) {}
+
+    public enum SalaryStatusEx {
+        PAID,
+        PARTLY_PAID,
+        PENDING,
+    }
+
     public record KindTotalDtoEx(TransactionKind kind, BigDecimal total) {}
 
     /** One contributing ledger entry — the dispute pack line. */

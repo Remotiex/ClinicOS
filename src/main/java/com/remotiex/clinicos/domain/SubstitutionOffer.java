@@ -2,6 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.SubstitutionResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -14,6 +15,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * FR-43: booking stays CONFIRMED while the patient decides stay/cancel.
  */
+@Schema(description = "FR-43: booking stays CONFIRMED while the patient decides stay/cancel.")
 @Entity
 @Table(name = "substitution_offer")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -53,7 +55,7 @@ public class SubstitutionOffer implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "substituteMember" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "replacedDoctor" }, allowSetters = true)
     private ShiftInstance shiftInstance;
 
     @ManyToOne(optional = false)

@@ -1,11 +1,13 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.BillingServiceEx;
+import com.remotiex.clinicos.service.ex.CheckoutServiceEx;
 import com.remotiex.clinicos.service.ex.PaymentServiceEx;
 import com.remotiex.clinicos.service.ex.dto.BillSummaryDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PaymentDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.AddBookingLineVM;
 import com.remotiex.clinicos.web.rest.ex.vm.EditPaymentVM;
+import com.remotiex.clinicos.web.rest.ex.vm.LinePriceVM;
 import com.remotiex.clinicos.web.rest.ex.vm.RecordPaymentVM;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -19,8 +21,10 @@ public class BillingResourceEx {
 
     private final BillingServiceEx billing;
     private final PaymentServiceEx payments;
+    private final CheckoutServiceEx checkout;
 
-    public BillingResourceEx(BillingServiceEx billing, PaymentServiceEx payments) {
+    public BillingResourceEx(BillingServiceEx billing, PaymentServiceEx payments, CheckoutServiceEx checkout) {
+        this.checkout = checkout;
         this.billing = billing;
         this.payments = payments;
     }
@@ -39,6 +43,27 @@ public class BillingResourceEx {
         @Valid @RequestBody AddBookingLineVM vm
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(billing.addLine(clinicId, bookingId, vm));
+    }
+
+    /** Bill something that was forgotten, once the visit is closed. The patient owes it. */
+    @PostMapping("/bookings/{bookingId}/late-lines")
+    public ResponseEntity<BillSummaryDtoEx> addAfterDone(
+        @PathVariable Long clinicId,
+        @PathVariable Long bookingId,
+        @Valid @RequestBody AddBookingLineVM vm
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(checkout.addAfterDone(clinicId, bookingId, vm));
+    }
+
+    /** The owner or the treating doctor charges another price than the list's. */
+    @PutMapping("/bookings/{bookingId}/lines/{lineId}/price")
+    public BillSummaryDtoEx setPrice(
+        @PathVariable Long clinicId,
+        @PathVariable Long bookingId,
+        @PathVariable Long lineId,
+        @Valid @RequestBody LinePriceVM vm
+    ) {
+        return billing.setPrice(clinicId, bookingId, lineId, vm);
     }
 
     /** Only while nothing has been paid — afterwards you edit the payment (corrected receipt). */

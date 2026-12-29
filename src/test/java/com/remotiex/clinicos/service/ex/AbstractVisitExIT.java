@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.service.ex;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.remotiex.clinicos.IntegrationTest;
 import com.remotiex.clinicos.domain.*;
@@ -12,10 +13,14 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * A clinic with one SERVED visit and nothing paid: an exam at 300 on the bill, and a procedure at 100 on the
@@ -165,5 +170,62 @@ abstract class AbstractVisitExIT {
     <T> T save(T entity) {
         em.persist(entity);
         return entity;
+    }
+
+    ClinicMember anotherDoctor() {
+        return save(member(clinic, MemberRole.DOCTOR, save(new UserProfile().phone("201055500905").fullName("Other doctor"))));
+    }
+
+    void signIn(ClinicMember member) {
+        User user = new User();
+        user.setLogin("visit-it-" + member.getId());
+        user.setPassword("x".repeat(60));
+        user.setActivated(true);
+        user.setCreatedBy("test");
+        save(user);
+        member.getUserProfile().setInternalUser(user);
+        em.flush();
+        signIn(user.getLogin());
+    }
+
+    static void signIn(String login) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(login, "", List.of()));
+    }
+
+    static void assertForbidden(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
+            .isEqualTo(403);
+    }
+
+    ClinicMember receptionist() {
+        return save(member(clinic, MemberRole.RECEPTIONIST, save(new UserProfile().phone("201055500906").fullName("Desk"))));
+    }
+
+    /** A clinic the signed-in user doesn't belong to. */
+    Clinic anotherClinic() {
+        return save(
+            new Clinic()
+                .name("Other")
+                .slug("visit-it-other")
+                .confirmationMode(ConfirmationMode.AUTO)
+                .queuePolicy(QueuePolicy.STRICT_NUMBER)
+                .firstVisitFeeScope(FirstVisitFeeScope.NONE)
+                .createdAt(Instant.now())
+        );
+    }
+
+    PatientProfile patient(String phone, String name) {
+        PatientAccount phoneAccount = save(new PatientAccount().clinic(clinic).phone(phone).isBlocked(false));
+        return save(new PatientProfile().clinic(clinic).account(phoneAccount).fullName(name));
+    }
+
+    List<AuditLog> auditOf(String entity) {
+        return em
+            .createQuery("select a from AuditLog a where a.clinic.id = :clinic and a.entityName = :entity order by a.id", AuditLog.class)
+            .setParameter("clinic", clinicId)
+            .setParameter("entity", entity)
+            .getResultList();
     }
 }

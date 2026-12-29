@@ -159,16 +159,6 @@ class BillingServiceExIT extends AbstractVisitExIT {
         assertThat(theirs.getIsBlocked()).isFalse();
     }
 
-    @ParameterizedTest
-    @EnumSource(value = CompModel.class, names = { "SALARY", "HYBRID" })
-    void aDoctorCannotBePutOnAPayModelThatPaymentsReject(CompModel model) {
-        CompensationVM vm = new CompensationVM();
-        vm.setModel(model);
-        vm.setParamsJson("{}");
-        vm.setEffectiveFrom(today);
-        assertRefused("unsupportedcompmodel", () -> compensation.create(clinicId, doctor.getId(), vm));
-    }
-
     private void add(String discount, String reason) {
         AddBookingLineVM vm = new AddBookingLineVM();
         vm.setServiceItemId(procedure.getId());

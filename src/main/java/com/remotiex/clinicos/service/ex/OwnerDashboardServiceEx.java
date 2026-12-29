@@ -109,6 +109,8 @@ public class OwnerDashboardServiceEx {
             .movementOfTypeInPeriod(clinicId, LedgerAccountType.CLINIC_REVENUE, fromAt, toAt)
             .negate();
 
+        BigDecimal salaries = entryRepositoryEx.movementOfTypeInPeriod(clinicId, LedgerAccountType.SALARY_EXPENSE, fromAt, toAt);
+
         long visits = bookingRepositoryEx.countByClinic_IdAndStateAndShiftInstance_DateBetween(clinicId, BookingState.DONE, from, to);
         long noShows = bookingRepositoryEx.countByClinic_IdAndStateAndShiftInstance_DateBetween(clinicId, BookingState.NO_SHOW, from, to);
         BigDecimal noShowRate = OwnerDashboardSeriesMergeEx.noShowRate(noShows, visits);
@@ -147,6 +149,7 @@ public class OwnerDashboardServiceEx {
             from,
             to,
             clinicRevenue,
+            salaries,
             visits,
             noShows,
             noShowRate,

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.ActorKind;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -15,6 +16,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * Append-only transition log — the booking audit trail.
  */
+@Schema(description = "Append-only transition log — the booking audit trail.")
 @Entity
 @Table(name = "booking_event")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

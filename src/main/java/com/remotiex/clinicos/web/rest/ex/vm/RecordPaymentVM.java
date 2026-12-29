@@ -3,7 +3,6 @@ package com.remotiex.clinicos.web.rest.ex.vm;
 import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -19,10 +18,6 @@ public class RecordPaymentVM {
     @NotNull
     @DecimalMin("0.0")
     private BigDecimal amount;
-
-    /** Transfer proof for Instapay/wallet. */
-    @Size(max = 512)
-    private String screenshotUrl;
 
     private UUID clientId;
 
@@ -40,14 +35,6 @@ public class RecordPaymentVM {
 
     public void setAmount(BigDecimal amount) {
         this.amount = amount;
-    }
-
-    public String getScreenshotUrl() {
-        return screenshotUrl;
-    }
-
-    public void setScreenshotUrl(String screenshotUrl) {
-        this.screenshotUrl = screenshotUrl;
     }
 
     public UUID getClientId() {

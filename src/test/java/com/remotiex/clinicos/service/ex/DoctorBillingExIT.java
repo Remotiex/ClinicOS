@@ -166,31 +166,4 @@ class DoctorBillingExIT extends AbstractVisitExIT {
     private Booking visit() {
         return em.find(Booking.class, bookingId);
     }
-
-    private ClinicMember anotherDoctor() {
-        return save(member(clinic, MemberRole.DOCTOR, save(new UserProfile().phone("201055500905").fullName("Other doctor"))));
-    }
-
-    private void signIn(ClinicMember member) {
-        User user = new User();
-        user.setLogin("visit-it-" + member.getId());
-        user.setPassword("x".repeat(60));
-        user.setActivated(true);
-        user.setCreatedBy("test");
-        save(user);
-        member.getUserProfile().setInternalUser(user);
-        em.flush();
-        signIn(user.getLogin());
-    }
-
-    private static void signIn(String login) {
-        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(login, "", List.of()));
-    }
-
-    private static void assertForbidden(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
-        assertThatThrownBy(call)
-            .isInstanceOf(ResponseStatusException.class)
-            .extracting(e -> ((ResponseStatusException) e).getStatusCode().value())
-            .isEqualTo(403);
-    }
 }

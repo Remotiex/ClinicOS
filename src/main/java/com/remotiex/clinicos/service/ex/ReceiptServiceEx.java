@@ -160,6 +160,9 @@ public class ReceiptServiceEx {
                 Map<String, Object> line = new LinkedHashMap<>();
                 line.put("service", l.getServiceItem() != null ? l.getServiceItem().getNameAr() : null);
                 line.put("price", l.getPriceAtTime());
+                if (l.getListPrice() != null) {
+                    line.put("listPrice", l.getListPrice());
+                }
                 line.put("discount", l.getDiscount());
                 line.put(
                     "net",

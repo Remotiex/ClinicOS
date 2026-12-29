@@ -14,7 +14,7 @@ public interface BookingLineRepositoryEx extends JpaRepository<BookingLine, Long
     @EntityGraph(attributePaths = "serviceItem")
     List<BookingLine> findByBooking_IdOrderByIdAsc(Long bookingId);
 
-    Optional<BookingLine> findOneByIdAndClinic_Id(Long id, Long clinicId);
+    Optional<BookingLine> findOneByIdAndBooking_IdAndClinic_Id(Long id, Long bookingId, Long clinicId);
 
     Optional<BookingLine> findOneByClientId(UUID clientId);
 }

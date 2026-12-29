@@ -179,6 +179,10 @@ This is a **thin record**, not an EMR. It exists to power three things:
 2. **First-visit fee detection** — `completedVisits == 0`.
 3. **The no-show badge** — trust signal at the desk.
 
+#### `PUT` / `DELETE /patients/accounts/{accountId}/block` → `204` — **block or unblock a phone number** (FR-39)
+Owner and receptionist. `PUT` needs `{ "reason": "…" }`. It applies to everyone on the number, stops new
+bookings only, and is written to the audit log.
+
 #### `PUT /patients/profiles/{profileId}` → `200` — **edit a patient's own fields** *(new 2026-07-15)*
 OWNER/RECEPTIONIST. Edits `fullName`/`birthYear`/`gender`/`fileNumber` **on that one profile**. Does
 **not** move the profile to a different phone/account — there is no "merge families" operation.
@@ -247,7 +251,8 @@ Returns a `BookingDto` (§3.4) in state `CONFIRMED` with its `queueNumber`.
 **Booking an استشارة (follow-up):** get the patient's last `DONE` كشف from
 `GET /patients/profiles/{id}` → `visits[]`, and pass its `bookingId` as **`parentBookingId`**. The server
 validates it belongs to the **same patient** (`400 parentprofilemismatch` otherwise). This link is what
-the follow-up window/price is computed from.
+the follow-up window/price is computed from: inside `followupWindowDays` of a completed كشف the visit is billed
+at the service's `followupPrice`, otherwise at its normal `price`.
 
 **Two errors you MUST handle:**
 
@@ -256,7 +261,7 @@ the follow-up window/price is computed from.
 | **`409 Conflict`** | **Shift is full** — someone took the last number | Offer the **waitlist** (fast-follow) or another shift. *Do not retry blindly.* |
 | **`400` `duplicatebooking`** | This **profile already has a live booking in this shift** (FR-09) | Show "already booked — book anyway?" → re-POST with `"allowDuplicate": true` |
 
-Other: `400 invalidprofile` / `invalidservice` (not in this clinic), `400 shiftnotopen`.
+Other: `400 patientblocked` (the phone number is blocked in this clinic), `400 invalidprofile` / `invalidservice` (not in this clinic), `400 shiftnotopen`.
 
 > **Why 409 can happen even when `remaining` looked > 0:** capacity is enforced by a single atomic
 > `UPDATE` at the moment of booking. Two receptionists racing for the last slot → exactly one wins, the

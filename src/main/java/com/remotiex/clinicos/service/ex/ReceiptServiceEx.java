@@ -14,7 +14,6 @@ import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ReceiptRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.PublicReceiptDtoEx;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -107,19 +106,20 @@ public class ReceiptServiceEx {
 
         ClinicMessage message = queueReceiptMessage(clinic, booking, receiptNo, amount);
 
-        Receipt receipt = new Receipt()
-            .clinic(clinic)
-            .payment(payment)
-            .receiptNo(receiptNo)
-            .version(version)
-            .supersedesReceipt(supersedes)
-            .amount(amount)
-            .linesJson(buildLinesJson(booking, amount))
-            .publicToken(UUID.randomUUID().toString().replace("-", ""))
-            // No tap-to-send value exists in this enum — receipts are always system-originated.
-            .delivery(ReceiptDelivery.SMS)
-            .deliveredAt(Instant.now())
-            .message(message);
+        Receipt receipt =
+            new Receipt()
+                .clinic(clinic)
+                .payment(payment)
+                .receiptNo(receiptNo)
+                .version(version)
+                .supersedesReceipt(supersedes)
+                .amount(amount)
+                .linesJson(buildLinesJson(booking, amount))
+                .publicToken(UUID.randomUUID().toString().replace("-", ""))
+                // No tap-to-send value exists in this enum — receipts are always system-originated.
+                .delivery(ReceiptDelivery.SMS)
+                // deliveredAt stays empty: the message is only queued until a provider confirms delivery.
+                .message(message);
         receiptRepositoryEx.save(receipt);
         return receipt;
     }

@@ -3,6 +3,7 @@ package com.remotiex.clinicos.service.ex;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.CompensationAgreement;
+import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
@@ -45,6 +46,10 @@ public class CompensationServiceEx {
 
     public CompensationDtoEx create(Long clinicId, Long doctorMemberId, CompensationVM vm) {
         tenant.requireOwner(clinicId);
+        // Payments can't be split with these models yet, so choosing one would stop the desk taking money.
+        if (vm.getModel() == CompModel.SALARY || vm.getModel() == CompModel.HYBRID) {
+            throw new BadRequestAlertException(vm.getModel() + " pay is not available yet", "compensation", "unsupportedcompmodel");
+        }
         ClinicMember doctor = requireDoctor(clinicId, doctorMemberId);
         Clinic clinic = clinicRepositoryEx
             .findById(clinicId)

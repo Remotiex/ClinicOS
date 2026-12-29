@@ -88,7 +88,7 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `cannotchangeowner` | staff status |
 | `invaliddoctor` | services / compensation / shifts / settlement |
 | `noagreement` | payment — no comp agreement effective on the visit date |
-| `unsupportedcompmodel` | payment — SALARY/HYBRID not billable in pilot |
+| `unsupportedcompmodel` | compensation, payment — SALARY/HYBRID are refused until they are built |
 | `badparams` | compensation `paramsJson` malformed |
 | `duplicatebooking` | booking — same patient, same shift (retry with `allowDuplicate:true`) |
 | `shiftnotopen` | booking into a CLOSED/CANCELLED shift |
@@ -99,7 +99,9 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `overbooknotsupportedforslots` | booking — a slot holds exactly one patient |
 | `notslotted`, `shiftnotslottable` | `/slots` on a NUMBER shift · capacity too high to slot the window |
 | `notcheckedin`, `notskipped` | queue — skip/return preconditions |
+| `patientblocked` | booking — the phone number is blocked in this clinic |
 | `visitclosed`, `alreadypaid` | bill lines |
+| `discountreasonrequired`, `discounttoohigh` | adding a bill line — a discount needs a reason and can't exceed the price |
 | `visitnotbillable`, `selfcollected` | payment |
 | `alreadyresolved`, `missingamount` | complaint resolve |
 | `alreadyclosed` | day-close (a day closes once) |
@@ -193,7 +195,9 @@ BookingLineDtoEx     { id, serviceItemId, serviceName, kind, priceAtTime, discou
                        discountReason, net }
 BillSummaryDtoEx     { bookingId, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
 PaymentDtoEx         { paymentId, bookingId, method, amount, transactionId,
-                       receiptId, receiptNo, receiptVersion, clientId }
+                       receiptId, receiptNo, receiptVersion,
+                       receiptStatus,   // QUEUED = not sent to the patient yet
+                       clientId }
 PublicReceiptDtoEx   { receiptNo, version, clinicName, amount, linesJson, deliveredAt, superseded }
 ComplaintDtoEx       { id, receiptId, receiptNo, recordedAmount, claimedAmount, note, status,
                        resolutionTransactionId }

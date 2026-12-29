@@ -308,6 +308,8 @@ public class PaymentServiceEx {
     /**
      * The split for this visit, from the agreement effective on the VISIT DATE, allocated PER LINE.
      *
+     * <p>{@code amount} is the next money to post for the visit; what was already posted is taken into account.
+     *
      * <p>The lines matter: a كشف and a فتح ملف on the same bill do NOT share one percentage (FR-18/64).
      */
     Split splitFor(Long clinicId, Booking booking, BigDecimal amount) {
@@ -315,7 +317,14 @@ public class PaymentServiceEx {
         ClinicMember doctor = shift.getDoctorMember();
         LocalDate visitDate = shift.getDate();
         List<BookingLine> lines = bookingLineRepositoryEx.findByBooking_IdOrderByIdAsc(booking.getId());
-        return allocator.split(clinicId, doctor.getId(), visitDate, amount, lines);
+        BigDecimal postedDoctor = postedShare(clinicId, booking, LedgerAccountType.DOCTOR_PAYABLE);
+        BigDecimal postedTotal = postedDoctor.add(postedShare(clinicId, booking, LedgerAccountType.CLINIC_REVENUE));
+        return allocator.splitNext(clinicId, doctor.getId(), visitDate, amount, lines, postedTotal, postedDoctor);
+    }
+
+    /** One side's share of this visit so far. Shares are credits in the ledger, so the sign is flipped. */
+    private BigDecimal postedShare(Long clinicId, Booking booking, LedgerAccountType type) {
+        return entryRepositoryEx.balanceForBooking(clinicId, booking.getId(), type).negate();
     }
 
     /**
@@ -362,6 +371,7 @@ public class PaymentServiceEx {
             receipt != null ? receipt.getId() : null,
             receipt != null ? receipt.getReceiptNo() : null,
             receipt != null ? receipt.getVersion() : null,
+            receipt != null && receipt.getMessage() != null ? receipt.getMessage().getStatus() : null,
             p.getClientId()
         );
     }

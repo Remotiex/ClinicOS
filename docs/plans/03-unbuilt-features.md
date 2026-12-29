@@ -25,9 +25,18 @@
 Receipts must not use the WhatsApp link as a shortcut. The receptionist is the person the receipt checks, so
 they can't be the one who sends it.
 
-## Wave A: money fixes (M)
+## Wave A: money fixes (M) — built
 
-Items 1, 2, 5, 6 and 7 were not in your list. All come from reading the code; write a failing test for each first.
+Items 1, 2, 5, 6 and 7 were not in your list. The text below describes each problem as it was; `PaymentServiceExIT`
+and `BillingServiceExIT` cover the fixes. As built:
+
+- **Item 2:** visits already split wrongly are not rewritten. One that is still being paid evens out when its
+  bill is covered.
+- **Item 5:** only the server is fixed. The app has no field for the follow-up price or window, and its booking
+  screen shows the normal price, so both move to wave B.
+- **Item 6:** the owner or a receptionist blocks a phone number, with a reason, from the patient's page.
+- **Item 7:** receipts already marked as delivered are corrected by a database change.
+- **Item 8:** the server refuses both models too. Agreements that already use them stay as they are.
 
 1. **A paid visit's line can be deleted.** `BillingServiceEx.removeLine` checks payments on the visit in the
    URL, but finds the line by clinic only. Calling it with an unpaid visit's ID and a paid visit's line ID
@@ -56,6 +65,8 @@ Items 1, 2, 5, 6 and 7 were not in your list. All come from reading the code; wr
 3. The receptionist's queue shows the total and whether it is paid. Checkout refreshes when opened or focused.
 4. Free amount: the owner or the treating doctor may set a price above or below the list, with a reason. The
    receipt shows both prices and the change is audited. The receptionist keeps discounts only.
+5. Follow-up price: fields for the price and window in the price list, and the price that will be billed on the
+   booking screen.
 
 Done when: the doctor adds a service on one phone, and the desk sees the new total on its next refresh, takes
 payment, and the settlement matches a hand calculation.

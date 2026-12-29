@@ -1,6 +1,7 @@
 # Execution order
 
-Written 2026-12-28 from the code at `71cabbc` (backend) and `66c48f9` (client). Nothing here is built yet.
+Written 2026-12-28 from the code at `71cabbc` (backend) and `66c48f9` (client). All steps are built on one
+branch, `feature/admin-billing-plan`, in both repositories.
 
 | Plan | File |
 |---|---|
@@ -13,7 +14,7 @@ The three plans depend on each other, so they run interleaved. Sizes are relativ
 | Step | Work | Plan | Size | Why here |
 |---|---|---|---|---|
 | 1 (built) | Make regeneration safe, then remove registration and JHipster branding | 1, phases A and A2 | M | Today a forced regeneration breaks public sign-in. Every later step adds entities. |
-| 2 | Fix the money bugs; hide salary and hybrid pay | 3, wave A | M | Wrong money and missing audit entries should not wait for new features. |
+| 2 (built) | Fix the money bugs; hide salary and hybrid pay | 3, wave A | M | Wrong money and missing audit entries should not wait for new features. |
 | 3 | Add the missing timestamps | 1, phase B | S | Dates not recorded today cannot be recovered later. |
 | 4 | Console shell, roles, clinics list and clinic page | 1, phase C | L | Billing needs somewhere for your team to work. |
 | 5 | Doctor adds services; total on the queue | 3, wave B | M | Independent of 3 and 4, so it can run in parallel. |

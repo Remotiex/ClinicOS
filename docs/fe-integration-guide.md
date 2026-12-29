@@ -244,7 +244,7 @@ Staff then sign in with **their phone + the temp password** via `POST /api/ex/au
 ### Compensation (per doctor)
 | Method | Path | Role | Body |
 |---|---|---|---|
-| POST | `/doctors/{memberId}/compensation` | owner | `{ model: "PERCENTAGE"\|"SHIFT_RENT"\|"SALARY"\|"HYBRID", paramsJson, collectionBy?: "CLINIC"\|"DOCTOR", effectiveFrom: "YYYY-MM-DD", effectiveTo? }` — publishing closes the prior open agreement |
+| POST | `/doctors/{memberId}/compensation` | owner | `{ model: "PERCENTAGE"\|"SHIFT_RENT" (`SALARY` and `HYBRID` are refused for now), paramsJson, collectionBy?: "CLINIC"\|"DOCTOR", effectiveFrom: "YYYY-MM-DD", effectiveTo? }` — publishing closes the prior open agreement |
 | GET | `/doctors/{memberId}/compensation` | owner | — (history, newest first) |
 
 `paramsJson` examples: percentage `{"doctor_pct":60}`, shift rent `{"rent_per_shift":500}`.

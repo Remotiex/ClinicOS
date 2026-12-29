@@ -25,14 +25,13 @@ endpoint that returns a flat list of profiles detached from their account.
 | Field | Type | Required | Constraints | Set by |
 |---|---|---|---|---|
 | `phone` | String | ✅ | max 20 chars. Server **normalizes** any Egyptian format (`01001234567`, `+2010…`, `002010…`) to a canonical form before storing/matching. | Client API (indirectly — see below) |
-| `isBlocked` | Boolean | ✅ | defaults to `false` on account creation | Nothing sets it today (no API) |
-| `blockReason` | String | optional | max 255 chars | Nothing sets it today (no API) |
+| `isBlocked` | Boolean | ✅ | defaults to `false` on account creation. A blocked number can't be booked | `PUT` / `DELETE /patients/accounts/{accountId}/block` |
+| `blockReason` | String | optional | max 255 chars, required when blocking | the same endpoint |
 
-**The client API never creates or edits a `PatientAccount` directly.** It's always found-or-created as
+**Apart from blocking, the client API never creates or edits a `PatientAccount` directly.** It's always found-or-created as
 a side effect of `POST /patients` (a quick-create profile post): if the phone already has an account in
 this clinic, that account is reused (and the new profile is attached to it); otherwise one is created
-with `isBlocked=false`. There is currently no client-facing way to block a patient, set a
-`blockReason`, or move a profile to a **different** account/phone (that would mean merging two
+with `isBlocked=false`. There is currently no client-facing way to move a profile to a **different** account/phone (that would mean merging two
 families — not built). The admin dashboard can't do these either: the generated admin CRUD was removed.
 
 ## `PatientProfile` fields
@@ -135,9 +134,8 @@ member of `{clinicId}`.
 Per this repo's split (see root `CLAUDE.md`):
 
 1. **Client API** (`/api/ex/clinics/{clinicId}/patients`, what the Expo app calls) — single-tenant,
-   scoped to the caller's clinic membership. Can create/read/edit profile fields; **cannot** block a
-   patient, set `blockReason`, or move a profile to a different account. This is the surface documented
+   scoped to the caller's clinic membership. Can create/read/edit profile fields and
+   block or unblock a phone number; **cannot** move a profile to a different account. This is the surface documented
    above and in the booking-queue guide.
 2. **Super-admin dashboard** — has no patient editing. The generated CRUD (`/api/patient-accounts`,
-   `/api/patient-profiles`) was removed, so `isBlocked`/`blockReason` currently have no writer besides
-   the `isBlocked=false` default at creation.
+   `/api/patient-profiles`) was removed.

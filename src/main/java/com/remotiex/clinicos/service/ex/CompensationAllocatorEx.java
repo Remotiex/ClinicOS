@@ -84,6 +84,43 @@ public class CompensationAllocatorEx {
     }
 
     /**
+     * Splits the next {@code amount} posted for a visit, given what was already posted for it.
+     *
+     * <p>Splitting each payment on its own goes wrong when a service is added after a payment: the new
+     * money would be spread over lines that are already paid. Example: 400 paid at 60%, then a 100 procedure
+     * at 70% is added and paid. On its own the 100 gives the doctor 62; the visit owes him 70. So the
+     * running total is split, and this posting makes up the difference.
+     *
+     * <p>Once the bill is covered the doctor's total is exact. Before that, a posting never takes money back
+     * from either side; later payments even it out.
+     *
+     * @param postedTotal  already split between clinic and doctor for this visit
+     * @param postedDoctor the doctor's part of {@code postedTotal}
+     */
+    public Split splitNext(
+        Long clinicId,
+        Long doctorMemberId,
+        LocalDate visitDate,
+        BigDecimal amount,
+        List<BookingLine> lines,
+        BigDecimal postedTotal,
+        BigDecimal postedDoctor
+    ) {
+        if (amount.signum() == 0) {
+            return split(clinicId, doctorMemberId, visitDate, amount, lines);
+        }
+        BigDecimal runningTotal = postedTotal.add(amount);
+        Split target = split(clinicId, doctorMemberId, visitDate, runningTotal, lines);
+        BigDecimal doctorShare = target.doctorShare().subtract(postedDoctor);
+
+        BigDecimal due = lines.stream().map(CompensationAllocatorEx::net).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (runningTotal.compareTo(due) < 0) {
+            doctorShare = doctorShare.max(BigDecimal.ZERO).min(amount);
+        }
+        return new Split(amount.subtract(doctorShare), doctorShare, target.model(), target.agreement());
+    }
+
+    /**
      * Spread {@code amount} across the lines pro-rata by net value, applying each line's own percentage.
      *
      * <p>Worked example — كشف 400 (doctor 60%) + فتح ملف 50 (file fee), paid 450:

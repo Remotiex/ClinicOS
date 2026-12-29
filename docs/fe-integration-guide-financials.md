@@ -85,7 +85,7 @@ Same rule for a procedure added mid-visit: its own line, its own kind, its own s
 Rejected on a closed visit (`400 visitclosed`).
 
 ### `DELETE /bookings/{bookingId}/lines/{lineId}`
-Only while **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
+Only while the visit is open (`400 visitclosed` otherwise) and **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
 **edit the payment** instead, so a corrected receipt goes out.
 
 ---
@@ -105,7 +105,8 @@ Owner/Receptionist. **One call does three things atomically:** posts the ledger,
 // 201
 { "paymentId": 77, "bookingId": 501, "method": "CASH", "amount": 400.00,
   "transactionId": 310,
-  "receiptId": 55, "receiptNo": 1042, "receiptVersion": 1,   // ← already sent
+  "receiptId": 55, "receiptNo": 1042, "receiptVersion": 1,
+  "receiptStatus": "QUEUED",   // the patient has not been sent it: no message provider yet
   "clientId": null }
 ```
 You may pay **less than the total** — the rest stays as `balance`. Partial payments are normal.
@@ -170,7 +171,7 @@ POST /api/ex/public/receipts/{token}/complaints     → "المبلغ غير ص�
 { "receiptNo": 1042, "version": 1, "clinicName": "Nile Clinic",
   "amount": 400.00,
   "linesJson": "{\"lines\":[{\"service\":\"كشف\",\"price\":400,\"discount\":0,\"net\":400}],\"paid\":400}",
-  "deliveredAt": "2026-07-13T10:02:00Z",
+  "deliveredAt": null,           // empty until a provider confirms delivery
   "superseded": false }   // true ⇒ a corrected version exists; show "this receipt was updated"
 
 // POST complaint body

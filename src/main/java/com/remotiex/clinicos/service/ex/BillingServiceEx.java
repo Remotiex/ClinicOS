@@ -36,28 +36,29 @@ public class BillingServiceEx {
     private final BookingLineRepositoryEx bookingLineRepositoryEx;
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
     private final PaymentRepositoryEx paymentRepositoryEx;
+    private final AuditLogRecorderEx audit;
 
     public BillingServiceEx(
         TenantContextEx tenant,
         BookingRepositoryEx bookingRepositoryEx,
         BookingLineRepositoryEx bookingLineRepositoryEx,
         ServiceItemRepositoryEx serviceItemRepositoryEx,
-        PaymentRepositoryEx paymentRepositoryEx
+        PaymentRepositoryEx paymentRepositoryEx,
+        AuditLogRecorderEx audit
     ) {
         this.tenant = tenant;
         this.bookingRepositoryEx = bookingRepositoryEx;
         this.bookingLineRepositoryEx = bookingLineRepositoryEx;
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
         this.paymentRepositoryEx = paymentRepositoryEx;
+        this.audit = audit;
     }
 
     /** FR-44: add a service to an open visit. Rejected once the visit is closed. */
     public BillSummaryDtoEx addLine(Long clinicId, Long bookingId, AddBookingLineVM vm) {
         var actor = tenant.requireMember(clinicId, DESK);
         Booking booking = load(clinicId, bookingId);
-        if (BookingStateMachineEx.isTerminal(booking.getState())) {
-            throw new BadRequestAlertException("Cannot bill a closed visit", "bookingLine", "visitclosed");
-        }
+        requireOpen(booking);
 
         // Offline idempotency.
         if (vm.getClientId() != null) {
@@ -71,17 +72,31 @@ public class BillingServiceEx {
             .findOneByIdAndClinic_Id(vm.getServiceItemId(), clinicId)
             .orElseThrow(() -> new BadRequestAlertException("Service not found in this clinic", "bookingLine", "invalidservice"));
 
-        addLineInternal(booking, service, vm.getDiscount(), vm.getDiscountReason(), vm.getClientId(), actor.getUserProfile());
+        requireValidDiscount(service.getPrice(), vm.getDiscount(), vm.getDiscountReason());
+
+        BookingLine line = addLineInternal(
+            booking,
+            service,
+            service.getPrice(),
+            vm.getDiscount(),
+            vm.getDiscountReason(),
+            vm.getClientId(),
+            actor.getUserProfile()
+        );
+        audit.record(booking.getClinic(), actor.getUserProfile(), "BookingLine", line.getId(), "ADD", null, describe(line));
         return summary(clinicId, bookingId);
     }
 
     /**
      * Used by booking creation to bill the chosen visit type immediately, so the receptionist can quote
      * the price at booking time (FR-57 price transparency upstream).
+     *
+     * @param price what this visit is charged for the service, frozen on the line
      */
     public BookingLine addLineInternal(
         Booking booking,
         ServiceItem service,
+        BigDecimal price,
         BigDecimal discount,
         String discountReason,
         java.util.UUID clientId,
@@ -91,7 +106,7 @@ public class BillingServiceEx {
             .clinic(booking.getClinic())
             .booking(booking)
             .serviceItem(service)
-            .priceAtTime(service.getPrice())
+            .priceAtTime(price)
             .discount(discount != null ? discount : BigDecimal.ZERO)
             .discountReason(discountReason)
             .addedBy(addedBy)
@@ -100,10 +115,10 @@ public class BillingServiceEx {
         return line;
     }
 
-    /** Remove a line — only while nothing has been paid yet. */
+    /** Remove a line — only while the visit is open and nothing has been paid yet. */
     public BillSummaryDtoEx removeLine(Long clinicId, Long bookingId, Long lineId) {
-        tenant.requireMember(clinicId, DESK);
-        load(clinicId, bookingId);
+        var actor = tenant.requireMember(clinicId, DESK);
+        requireOpen(load(clinicId, bookingId));
         if (paymentRepositoryEx.totalPaidForBooking(bookingId).compareTo(BigDecimal.ZERO) > 0) {
             throw new BadRequestAlertException(
                 "This visit already has a payment — edit the payment instead (a corrected receipt is re-sent)",
@@ -112,8 +127,9 @@ public class BillingServiceEx {
             );
         }
         BookingLine line = bookingLineRepositoryEx
-            .findOneByIdAndClinic_Id(lineId, clinicId)
+            .findOneByIdAndBooking_IdAndClinic_Id(lineId, bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Line not found"));
+        audit.record(line.getClinic(), actor.getUserProfile(), "BookingLine", lineId, "REMOVE", describe(line), null);
         bookingLineRepositoryEx.delete(line);
         return summary(clinicId, bookingId);
     }
@@ -146,6 +162,38 @@ public class BillingServiceEx {
         return bookingRepositoryEx
             .findOneByIdAndClinic_Id(bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+
+    private static void requireOpen(Booking booking) {
+        if (BookingStateMachineEx.isTerminal(booking.getState())) {
+            throw new BadRequestAlertException("Cannot bill a closed visit", "bookingLine", "visitclosed");
+        }
+    }
+
+    private static void requireValidDiscount(BigDecimal price, BigDecimal discount, String reason) {
+        if (discount == null || discount.signum() == 0) {
+            return;
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestAlertException("A discount needs a reason", "bookingLine", "discountreasonrequired");
+        }
+        if (discount.compareTo(price) > 0) {
+            throw new BadRequestAlertException("The discount is higher than the price", "bookingLine", "discounttoohigh");
+        }
+    }
+
+    /** The line as the audit log keeps it, since a removed line is gone from the bill. */
+    private static String describe(BookingLine l) {
+        String text =
+            "booking=" +
+            l.getBooking().getId() +
+            "; service=" +
+            l.getServiceItem().getNameAr() +
+            "; price=" +
+            l.getPriceAtTime().toPlainString();
+        return l.getDiscount() == null || l.getDiscount().signum() == 0
+            ? text
+            : text + "; discount=" + l.getDiscount().toPlainString() + "; reason=" + l.getDiscountReason();
     }
 
     private static BigDecimal net(BookingLine l) {

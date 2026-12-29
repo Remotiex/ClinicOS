@@ -128,19 +128,29 @@ serves as one. Failed renewals show on the subscription page, in the console and
 
 Before adding a payment link to the phone apps, check the App Store and Google Play rules of that day.
 
-## Phase D: read-only for unpaid clinics (S, but risky)
+## Phase D: read-only for unpaid clinics (built, step 9)
 
-One interceptor on `/api/ex/clinics/{clinicId}/**` refuses writes with `402 subscriptionreadonly`. Still
-allowed: all reading, marking a notice as read, CSV export, paying, day close, patient receipts and complaints.
+`ReadOnlyInterceptorEx` guards `/api/ex/clinics/{clinicId}/**` and refuses writes with `402 subscriptionreadonly`.
+A new endpoint is refused unless `ReadOnlyConfigurationEx` lets it through; `ReadOnlyInterceptorExIT` calls every
+write there is and compares them with the list. Still allowed:
 
-**The app must change first.** Its offline queue deletes any item the server rejects, showing only a failure
-message. A receptionist who recorded payments offline would lose them when the clinic became read-only. The
-queue must keep items on `402` and send them after payment. So:
+- all reading, and CSV export
+- paying, saved cards and choosing a plan
+- activating and deactivating staff, because a smaller plan can need fewer active staff first
+- day close, resolving a patient's complaint, and marking a notice as read
+- patient receipts and complaints, which aren't under a clinic
 
-1. Change the queue in the app.
-2. Turn enforcement on.
+The ClinicOS team's console isn't affected.
 
-Read-only starts at the clinic's midnight through `ClinicClockEx`, never in the middle of a shift.
+**In the app.** The offline queue keeps a clinic's items on `402`, in order, and sends them once it is paid; other
+clinics' items still go out. It also keeps them when the sign-in ran out or the server was restarting, which used to
+delete them. Every other refusal still deletes the item, and no screen shows that yet. `GET /me` says which clinics are
+read-only; the app asks again every minute while one is.
+
+**When it starts.** With the first hourly job after the clinic's midnight. A clinic that works past midnight on that
+night is stopped mid-shift.
+
+**Dates.** A payment held in the queue is posted on the day it is sent, not the day the cash was taken.
 
 ## Later
 

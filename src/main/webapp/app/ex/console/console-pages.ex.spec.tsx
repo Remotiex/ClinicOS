@@ -276,7 +276,7 @@ describe('The console', () => {
     expect(await screen.findByText('SUB-9')).not.toBeNull();
     expect(screen.queryByText('1 of 1')).not.toBeNull();
     expect(screen.queryByText('2, no maximum')).not.toBeNull();
-    expect(screen.queryByText(/isn't enforced yet/)).not.toBeNull();
+    expect(screen.queryByText(/can't change it until its subscription is paid/)).not.toBeNull();
     expect(screen.queryByText('Automatic')).not.toBeNull();
     ['Record payment', 'Void', 'Settle', 'Mark as refunded', 'Change plan', 'Give free period'].forEach(action =>
       expect(screen.queryByText(action)).toBeNull(),

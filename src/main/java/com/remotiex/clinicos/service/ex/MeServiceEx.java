@@ -1,10 +1,16 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.Clinic;
+import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.UserProfile;
+import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
+import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.MeDtoEx;
 import com.remotiex.clinicos.service.ex.dto.MeDtoEx.MembershipDtoEx;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,20 +25,45 @@ public class MeServiceEx {
 
     private final TenantContextEx tenant;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
+    private final ClinicSubscriptionRepositoryEx subscriptions;
 
-    public MeServiceEx(TenantContextEx tenant, ClinicMemberRepositoryEx clinicMemberRepositoryEx) {
+    public MeServiceEx(
+        TenantContextEx tenant,
+        ClinicMemberRepositoryEx clinicMemberRepositoryEx,
+        ClinicSubscriptionRepositoryEx subscriptions
+    ) {
         this.tenant = tenant;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
+        this.subscriptions = subscriptions;
     }
 
     public MeDtoEx me() {
         UserProfile profile = tenant.currentProfile();
-        var memberships = clinicMemberRepositoryEx
-            .findByUserProfile_IdOrderByIdAsc(profile.getId())
+        List<ClinicMember> members = clinicMemberRepositoryEx.findByUserProfile_IdOrderByIdAsc(profile.getId());
+        Set<Long> readOnly = subscriptions
+            .findByClinic_IdIn(
+                members
+                    .stream()
+                    .map(m -> m.getClinic().getId())
+                    .toList()
+            )
+            .stream()
+            .filter(s -> s.getStatus() == SubscriptionStatus.READ_ONLY)
+            .map(s -> s.getClinic().getId())
+            .collect(Collectors.toSet());
+        var memberships = members
             .stream()
             .map(m -> {
                 Clinic c = m.getClinic();
-                return new MembershipDtoEx(c.getId(), c.getName(), c.getSlug(), m.getId(), m.getRole(), m.getStatus());
+                return new MembershipDtoEx(
+                    c.getId(),
+                    c.getName(),
+                    c.getSlug(),
+                    m.getId(),
+                    m.getRole(),
+                    m.getStatus(),
+                    readOnly.contains(c.getId())
+                );
             })
             .toList();
         return new MeDtoEx(profile.getId(), profile.getFullName(), profile.getPhone(), memberships);

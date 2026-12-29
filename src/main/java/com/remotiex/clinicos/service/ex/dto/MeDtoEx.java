@@ -11,6 +11,8 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
      * doctor-scoped endpoints key off — e.g. {@code /doctors/{memberId}/settlement}, where a DOCTOR may
      * only read their own. Without it a doctor could never reach their own earnings, since the only
      * other source of member ids ({@code GET /staff}) is owner-only.
+     *
+     * <p>{@code readOnly}: the clinic hasn't paid for ClinicOS, so changes are refused with a 402.
      */
     public record MembershipDtoEx(
         Long clinicId,
@@ -18,6 +20,7 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
         String clinicSlug,
         Long clinicMemberId,
         MemberRole role,
-        MemberStatus status
+        MemberStatus status,
+        boolean readOnly
     ) {}
 }

@@ -76,6 +76,11 @@ if (problem.message?.startsWith('error.http.')) useDetail(problem.detail);  // s
 else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)); // domain error
 ```
 
+### 2c. Unpaid clinic — `402`, with the key `subscriptionreadonly`
+Any change under `/clinics/{clinicId}/` while the clinic's `/me` membership says `readOnly`. Reading, exports, paying,
+staff status, day close, resolving complaints and marking notices as read still work. **Don't throw the request away**:
+keep it and send it again once `readOnly` is false.
+
 ---
 
 ## 3. Domain error keys (from `BadRequestAlertException` call sites)
@@ -111,7 +116,7 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `invalidperiod` | CSV export — no period, or longer than 366 days |
 | `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
 
-**Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
+**Not a `400` key** — `subscriptionreadonly` is a **`402`** (§2c). The rest are status errors (§2b): shift **full** on booking is **`409`** (offer the
 waitlist); a **slot just taken** is also **`409`** (re-fetch `/slots`); wrong role / not a member is
 **`403`**; unknown id is **`404`**; **copy clinic into a target section that already has data** is
 also **`409`** (copy into an empty clinic — it's not a merge).
@@ -134,7 +139,7 @@ Transcribed from source. Java `Long`/`Integer` → JSON number; `BigDecimal` →
 
 ```jsonc
 MeDtoEx              { userProfileId, fullName, phone, memberships: [
-  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status } ] }
+  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status, readOnly } ] }
 
 ClinicSignupResultEx { clinicId, clinicSlug, login, userProfileId, clinicMemberId }
 ClinicCreatedDtoEx   { clinicId, clinicSlug, clinicMemberId }
@@ -268,7 +273,7 @@ TransactionKind   VISIT_PAYMENT | PREPAYMENT | PREPAYMENT_APPLIED | REFUND | NO_
 LedgerAccountType CLINIC_CASH | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
 ComplaintStatus   OPEN | RESOLVED_ADJUSTED | DISMISSED
 ReceiptDelivery   SMS | WHATSAPP_API          ← no tap-to-send value exists, by design
-SubscriptionStatus TRIALING | ACTIVE | COMPED | PAST_DUE | READ_ONLY     (nothing is blocked yet)
+SubscriptionStatus TRIALING | ACTIVE | COMPED | PAST_DUE | READ_ONLY     (changes answer 402, §2c)
 BillingInterval   MONTHLY | YEARLY
 SubscriptionInvoiceKind   RENEWAL | UPGRADE
 SubscriptionInvoiceStatus OPEN | PAID | VOIDED     (an owner never gets VOIDED)

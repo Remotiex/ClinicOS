@@ -101,7 +101,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
           ))}
         </dl>
         {subscription.graceUntil && <p className="note-ex">{t('grace', { day: day(subscription.graceUntil) })}</p>}
-        {status === 'READ_ONLY' && <p className="note-ex">{t('notEnforced')}</p>}
+        {status === 'READ_ONLY' && <p className="note-ex">{t('readOnlyNow')}</p>}
         {subscription.nextPlan && subscription.nextPlanFrom && (
           <p className="note-ex">{t('next', { plan: planName(subscription.nextPlan), day: day(subscription.nextPlanFrom) })}</p>
         )}

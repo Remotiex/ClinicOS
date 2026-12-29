@@ -14,7 +14,7 @@
 | Automatic no-shows | No | Wave C |
 | Waitlist, substitute doctors | Partly. Staff can run them by phone; automatic offers need messaging. | Wave D |
 | Doctor view across clinics, PDF reports | No | Wave D |
-| Subscriptions and read-only accounts | Paymob | Plan 2 |
+| Subscriptions and read-only accounts (built, steps 6 to 9) | Paymob | Plan 2 |
 | **Sending receipts to patients** | **Yes, SMS or WhatsApp API** | Blocked |
 | **Automatic booking messages and reminders** | **Yes** | Blocked |
 | **One-time codes** | **Yes** | Blocked |

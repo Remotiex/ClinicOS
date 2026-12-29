@@ -368,7 +368,7 @@
       "used": "{{ used }} of {{ max }}",
       "usedUnlimited": "{{ used }}, no maximum",
       "grace": "The status changes to read-only on {{ day }} unless the invoice is paid.",
-      "notEnforced": "Read-only isn't enforced yet, so the clinic still works normally.",
+      "readOnlyNow": "The clinic can view and export its data but can't change it until its subscription is paid.",
       "next": "Moves to {{ plan }} on {{ day }}.",
       "cancelled": "Cancelled. Access stays until {{ day }}.",
       "status": {

@@ -50,4 +50,12 @@ public interface ClinicSubscriptionRepositoryEx extends JpaRepository<ClinicSubs
             "and m.userProfile.id = :profileId and m.role = :role) order by s.id desc"
     )
     List<ClinicSubscription> findByMember(@Param("profileId") Long profileId, @Param("role") MemberRole role);
+
+    @Query(
+        "select count(s) > 0 from ClinicSubscription s, ClinicMember m where s.clinic.id = :clinicId and m.clinic.id = :clinicId " +
+            "and m.userProfile.internalUser.login = :login " +
+            "and s.status = com.remotiex.clinicos.domain.enumeration.SubscriptionStatus.READ_ONLY " +
+            "and m.status = com.remotiex.clinicos.domain.enumeration.MemberStatus.ACTIVE"
+    )
+    boolean isReadOnlyForMember(@Param("clinicId") Long clinicId, @Param("login") String login);
 }

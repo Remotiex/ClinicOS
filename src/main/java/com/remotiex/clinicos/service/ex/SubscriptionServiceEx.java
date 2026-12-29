@@ -48,8 +48,8 @@ import org.springframework.web.server.ResponseStatusException;
  * any status --renewal invoice paid--> ACTIVE
  * </pre>
  *
- * The status is only calculated so far: a READ_ONLY clinic still works normally. Callers check who may do this;
- * every change locks the subscription first, then brings it up to date with {@link #advance}.
+ * {@code ReadOnlyInterceptorEx} refuses changes to a READ_ONLY clinic. Callers check who may do this; every change locks
+ * the subscription first, then brings it up to date with {@link #advance}.
  */
 @Service
 @Transactional

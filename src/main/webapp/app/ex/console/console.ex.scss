@@ -764,3 +764,30 @@ $side-width: 16rem;
     }
   }
 }
+
+.notice-form-ex {
+  max-width: 40rem;
+
+  legend {
+    float: none;
+  }
+}
+
+.console-ex details summary {
+  min-height: 2.75rem;
+  display: list-item;
+  align-content: center;
+  color: $ink;
+  cursor: pointer;
+}
+
+.notice-ex-text {
+  max-width: 32rem;
+  margin-top: 0.75rem;
+
+  p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

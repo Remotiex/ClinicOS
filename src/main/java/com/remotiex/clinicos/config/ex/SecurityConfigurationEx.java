@@ -57,6 +57,7 @@ public class SecurityConfigurationEx {
                     .requestMatchers(
                         HttpMethod.GET, "/api/admin/ex/clinics/*/audit", "/api/admin/ex/attention", "/api/admin/ex/messages"
                     ).hasAnyAuthority(ADMIN, OPS)
+                    .requestMatchers("/api/admin/ex/notices/**").hasAnyAuthority(ADMIN, OPS)
                     .requestMatchers("/api/admin/ex/clinics/*/staff/**", "/api/admin/ex/clinics/*/subscription/**").hasAnyAuthority(ADMIN, OPS)
                     .requestMatchers("/api/admin/ex/**").hasAuthority(ADMIN)
                     // Includes /api/register and /api/activate: JHipster's registration is closed.

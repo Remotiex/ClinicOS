@@ -1,0 +1,35 @@
+{
+  "annotations": {
+    "changelogDate": "20261229115038"
+  },
+  "applications": ["clinicos"],
+  "documentation": "One person has read one notice, whichever of their clinics they were in. Unique key in *_ex_notices.xml.",
+  "fields": [
+    {
+      "fieldName": "readAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "NoticeRead",
+  "relationships": [
+    {
+      "otherEntityName": "notice",
+      "relationshipName": "notice",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "fullName",
+      "otherEntityName": "userProfile",
+      "relationshipName": "userProfile",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

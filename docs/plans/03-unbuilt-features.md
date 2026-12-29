@@ -6,8 +6,8 @@
 |---|---|---|
 | Doctor adds services; queue total; free amount | No | Wave B |
 | Full audit log | No | Wave A |
-| In-app notices of changed terms | No | Wave C |
-| CSV export | No | Wave C |
+| In-app notices of changed terms | Yes, step 8 | Wave C |
+| CSV export | Yes, step 8 | Wave C |
 | Screenshot upload | No. Only an S3 bucket in your own AWS account. | Wave C |
 | Salary and hybrid pay | No | Wave C |
 | Patients accepting the policy | No, using a link in the WhatsApp message staff already send | Wave C |
@@ -81,13 +81,21 @@ payment, and the settlement matches a hand calculation.
 
 | # | Feature | What to build | Size |
 |---|---|---|---|
-| 1 | In-app notices | Notice and read-receipt tables, a console page to publish, a banner in the app. Also used for billing warnings and terms changes. | M |
-| 2 | CSV export | Owner only: patients, visits, payments, settlements. Streamed, audited, Arabic opens correctly in Excel, and cells starting with `=`, `+`, `-` or `@` are neutralised. | M |
+| 1 (built) | In-app notices | Notice and read-receipt tables, a console page to publish, a banner in the app. Also used for billing warnings and terms changes. | M |
+| 2 (built) | CSV export | Owner only: patients, visits, payments, settlements. Streamed, audited, Arabic opens correctly in Excel, and cells starting with `=`, `+`, `-` or `@` are neutralised. | M |
 | 3 | Audit log for owners | Read endpoint and screen | S |
 | 4 | Screenshot upload | Private S3 bucket, short-lived upload and view links, size and type limits, deletion after a set time. The app's AWS role has no S3 access today. Works when the photo is taken offline. | M |
 | 5 | Automatic no-shows | At day close, list confirmed patients who never arrived and let staff confirm in one tap | S |
 | 6 | Policy acceptance | A private booking page at `/b/{token}`, linked from the WhatsApp message staff already send. It shows the policy and price, and stores the accepted version and time. | M |
 | 7 | Salary and hybrid pay | Monthly salary accrual once per doctor per month, settlement view, hidden visit amounts (FR-54). The app saves `amount`, the data model says `monthly`: pick one. Needs decision 7. | L |
+
+**Notices as built (step 8).** Admin and Operations publish in the console, in Arabic and English, to owners or to
+everyone in a clinic. A published notice can't be edited, only withdrawn. A clinic doesn't see notices from before it
+joined. Billing warnings are worked out from the subscription each time, not stored, so they go away once paid.
+
+**CSV export as built (step 8).** On the website only. The file is built in memory, not streamed as planned: a file cut
+off halfway would look complete. That is why a period is at most 366 days. Each export is in the audit log with its
+period and number of rows, never its contents.
 
 A policy acceptance through this link proves that someone holding the link accepted, not that the phone number
 is theirs.

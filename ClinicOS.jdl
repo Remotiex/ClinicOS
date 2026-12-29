@@ -75,6 +75,10 @@ enum SubscriptionEventType {
   TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED
 }
 
+/** TERMS: the terms or the privacy policy changed. */
+enum NoticeKind { INFO, TERMS }
+enum NoticeAudience { OWNERS, EVERYONE }
+
 /* ==================== IDENTITY & TENANCY ==================== */
 
 /** Domain profile linked to JHipster's built-in User (OTP phone login). */
@@ -426,6 +430,28 @@ entity PaymobCallback {
   error String maxlength(255)
 }
 
+/* ==================== NOTICES FROM CLINICOS ==================== */
+
+/** What the ClinicOS team tells clinics inside the app. Never edited: withdraw it and publish another. */
+entity Notice {
+  kind NoticeKind required
+  audience NoticeAudience required
+  titleAr String required maxlength(120)
+  titleEn String required maxlength(120)
+  bodyAr String required maxlength(1500)
+  bodyEn String required maxlength(1500)
+  publishedAt Instant required
+  publishedBy String required maxlength(50)
+  /** The last day it is shown. Empty: until withdrawn. */
+  lastDay LocalDate
+  withdrawnAt Instant
+}
+
+/** One person has read one notice, whichever of their clinics they were in. Unique key in *_ex_notices.xml. */
+entity NoticeRead {
+  readAt Instant required
+}
+
 /* ==================== RELATIONSHIPS ==================== */
 
 relationship OneToOne {
@@ -523,6 +549,9 @@ relationship ManyToOne {
 
   AuditLog{clinic} to Clinic
   AuditLog{actorUser} to UserProfile
+
+  NoticeRead{notice required} to Notice
+  NoticeRead{userProfile(fullName) required} to UserProfile
 
   // One per clinic: the unique key is in *_ex_subscriptions.xml. OneToOne would add a query to every Clinic load.
   ClinicSubscription{clinic(name) required} to Clinic

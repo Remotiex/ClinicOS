@@ -108,6 +108,7 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 
 | `planlimit` | add staff, reactivate staff, copy staff — the clinic's ClinicOS plan has no room |
 | `planinuse`, `sameplan`, `stafftoomany` | owner choosing a ClinicOS plan |
+| `invalidperiod` | CSV export — no period, or longer than 366 days |
 | `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
 
 **Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
@@ -228,6 +229,13 @@ PaymobPageDtoEx      { url }     send the browser there; read the subscription a
                        POST /subscription/invoices/{id}/checkout, POST /subscription/cards → PaymobPageDtoEx
                        POST /subscription/invoices/{id}/card-payment, PUT /subscription/cards/{id}/default,
                        DELETE /subscription/cards/{id} → SubscriptionDtoEx
+
+// From ClinicOS, any member: GET /notices, PUT /notices/{id}/read → 204
+NoticesDtoEx         { billing { reason, day } | null, notices[] }   billing: owners only, nothing due = null
+NoticeDtoEx          { id, kind, titleAr, titleEn, bodyAr, bodyEn, publishedAt, read }   read = in any clinic
+
+// CSV, owner only: GET /exports/{PATIENTS|VISITS|PAYMENTS|SETTLEMENTS}?from&to&lang=ar|en → text/csv
+//                  both days inclusive, at most 366 days; PATIENTS ignores them
 
 // Super-admin only
 AdminClinicRowEx     { clinicId, name, slug, specialty, address, confirmationMode, queuePolicy,

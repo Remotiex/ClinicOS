@@ -124,14 +124,14 @@ the real one: make a test payment with Paymob's test keys first.
 - **Outside production, a live key** charges saved cards only for listed clinics.
 
 Different from the first plan: no receipt is sent, because there is no channel for it; the paid invoice in the app
-serves as one. Failed renewals show on the subscription page and in the console, not yet as in-app notices.
+serves as one. Failed renewals show on the subscription page, in the console and, since step 8, as a warning on Today.
 
 Before adding a payment link to the phone apps, check the App Store and Google Play rules of that day.
 
 ## Phase D: read-only for unpaid clinics (S, but risky)
 
 One interceptor on `/api/ex/clinics/{clinicId}/**` refuses writes with `402 subscriptionreadonly`. Still
-allowed: all reading, CSV export, paying, day close, patient receipts and complaints.
+allowed: all reading, marking a notice as read, CSV export, paying, day close, patient receipts and complaints.
 
 **The app must change first.** Its offline queue deletes any item the server rejects, showing only a failure
 message. A receptionist who recorded payments offline would lose them when the clinic became read-only. The

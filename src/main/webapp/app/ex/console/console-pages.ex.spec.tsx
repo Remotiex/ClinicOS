@@ -106,6 +106,19 @@ const SUBSCRIPTION = {
   ],
 };
 
+const NOTICE = {
+  kind: 'TERMS',
+  audience: 'OWNERS',
+  titleAr: 'شروط جديدة',
+  titleEn: 'New terms',
+  bodyAr: 'نص',
+  bodyEn: 'Body',
+  publishedAt: '2026-12-29T10:00:00Z',
+  publishedBy: 'ops.one',
+  lastDay: null,
+  readers: 3,
+};
+
 const answers: Record<string, unknown> = {
   'api/admin/ex/clinics?': [CLINIC],
   'api/admin/ex/clinics/7/overview': OVERVIEW,
@@ -120,6 +133,10 @@ const answers: Record<string, unknown> = {
   'api/admin/ex/clinics/7/subscription': SUBSCRIPTION,
   'api/admin/ex/attention': [{ kind: 'IDLE', clinicId: 7, clinicName: 'Smile Clinic', count: 1, since: null }],
   'api/admin/ex/messages': [{ clinicId: 7, clinicName: 'Smile Clinic', waiting: 4, sent: 0, delivered: 0, failed: 0 }],
+  'api/admin/ex/notices': [
+    { ...NOTICE, id: 5, state: 'SHOWN', lastDay: '2027-01-31' },
+    { ...NOTICE, id: 4, state: 'WITHDRAWN', titleEn: 'Old terms' },
+  ],
 };
 
 const open = (role: string, entry: string) => {
@@ -170,6 +187,7 @@ describe('The console', () => {
     expect(menu).toContain('/logout');
     expect(menu.includes('/ex/admin/attention')).toBe(support);
     expect(menu.includes('/ex/admin/messages')).toBe(support);
+    expect(menu.includes('/ex/admin/notices')).toBe(support);
     expect(menu.includes('/ex/admin/staff-accounts/new')).toBe(admin);
     expect(menu.includes('/admin/user-management')).toBe(admin);
     expect(menu.includes('/admin/logs')).toBe(admin);
@@ -321,6 +339,39 @@ describe('The console', () => {
     );
   });
 
+  it('publishes a notice only after asking, and withdraws one', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: [] });
+    open('ROLE_OPS', '/ex/admin/notices');
+    expect((await screen.findAllByText('New terms')).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Withdraw')).toHaveLength(1);
+
+    fireEvent.click(screen.getByText('New notice'));
+    const type = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    type('Title in Arabic', 'عنوان');
+    type('Title in English', 'Title');
+    type('Text in Arabic', 'نص');
+    type('Text in English', 'Text');
+    fireEvent.submit(document.querySelector('[data-cy="noticeForm"]')!);
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('api/admin/ex/notices', {
+        kind: 'INFO',
+        audience: 'OWNERS',
+        titleAr: 'عنوان',
+        titleEn: 'Title',
+        bodyAr: 'نص',
+        bodyEn: 'Text',
+        lastDay: null,
+      }),
+    );
+    await waitFor(() => expect(document.querySelector('[data-cy="reasonDialog"]')).toBeNull());
+
+    fireEvent.click(screen.getByText('Withdraw'));
+    fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
+    await waitFor(() => expect(post).toHaveBeenLastCalledWith('api/admin/ex/notices/5/withdraw'));
+  });
+
   it('lists problems and message counts with a way to the clinic', async () => {
     const problems = open('ROLE_OPS', '/ex/admin/attention');
     expect((await screen.findByText('Smile Clinic')).getAttribute('href')).toBe('/ex/admin/clinics/7/activity');
@@ -332,7 +383,7 @@ describe('The console', () => {
     expect(screen.queryByText('4')).not.toBeNull();
   });
 
-  it.each(['/ex/admin/attention', '/ex/admin/messages', '/ex/admin/staff-accounts/new', '/admin/logs'])(
+  it.each(['/ex/admin/attention', '/ex/admin/messages', '/ex/admin/notices', '/ex/admin/staff-accounts/new', '/admin/logs'])(
     'refuses management %s',
     async page => {
       const { container } = open('ROLE_MANAGEMENT', page);

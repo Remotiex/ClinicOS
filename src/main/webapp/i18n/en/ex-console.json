@@ -56,7 +56,8 @@
       "team": "ClinicOS team",
       "allUsers": "All users",
       "system": "System",
-      "development": "Development"
+      "development": "Development",
+      "notices": "Notices"
     },
     "error": {
       "offline": "Couldn't reach the server. Check your connection and try again.",
@@ -242,6 +243,16 @@
         "REMOVE_CARD": "Removed a saved card",
         "RESOLVE_CHARGE": "Settled a card charge by hand",
         "REFUND": "Marked a payment as refunded"
+      },
+      "Notice": {
+        "PUBLISH": "Published a notice",
+        "WITHDRAW": "Withdrew a notice"
+      },
+      "Export": {
+        "PATIENTS": "Exported the patient list",
+        "VISITS": "Exported visits",
+        "PAYMENTS": "Exported payments",
+        "SETTLEMENTS": "Exported doctor settlements"
       }
     },
     "attention": {
@@ -492,6 +503,41 @@
         "title": "Has the money been returned?",
         "body": "Return it in Paymob first. A refund there usually shows here by itself. Use this only if it does not, or if you returned the money another way."
       }
+    },
+    "notices": {
+      "language": "en",
+      "title": "Notices",
+      "subtitle": "Clinics read these in the ClinicOS app. A notice can’t be changed after publishing: withdraw it and publish a new one.",
+      "new": "New notice",
+      "empty": "No notices yet.",
+      "notice": "Notice",
+      "kind": "Type",
+      "audience": "Who sees it",
+      "INFO": "News",
+      "TERMS": "Changed terms",
+      "OWNERS": "Clinic owners",
+      "EVERYONE": "Owners, doctors and receptionists",
+      "titleAr": "Title in Arabic",
+      "titleEn": "Title in English",
+      "bodyAr": "Text in Arabic",
+      "bodyEn": "Text in English",
+      "lastDay": "Last day to show it",
+      "lastDayHint": "Leave empty to show it until you withdraw it. Clinics that join later don’t see it.",
+      "publish": "Publish",
+      "publishTitle": "Publish this notice?",
+      "publishBody_OWNERS": "The owners of all current clinics will see it in the app.",
+      "publishBody_EVERYONE": "Everyone who works in a current clinic will see it in the app.",
+      "published": "Published",
+      "state": "Status",
+      "SHOWN": "Shown",
+      "ENDED": "Ended",
+      "WITHDRAWN": "Withdrawn",
+      "until": "Until {{ day }}",
+      "readers": "People who read it",
+      "actions": "Actions",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this notice?",
+      "withdrawBody": "Clinics stop seeing it. It stays in this list."
     }
   },
   "error": {
@@ -513,6 +559,7 @@
     "referencerequired": "Write the transfer's reference.",
     "invoiceclosed": "This invoice is already paid or void. Reload the page.",
     "notunconfirmed": "This charge has been settled, or is less than an hour old.",
-    "norefund": "This payment doesn't need a refund any more."
+    "norefund": "This payment doesn't need a refund any more.",
+    "noticelastday": "The last day has already passed."
   }
 }

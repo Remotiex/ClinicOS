@@ -8,6 +8,7 @@ import {
   faBars,
   faBell,
   faBook,
+  faBullhorn,
   faCogs,
   faHeart,
   faHospital,
@@ -85,6 +86,7 @@ export const ConsoleLayoutEx = ({ children }: { children: React.ReactNode }) => 
     clinicLinks.push(
       { to: '/ex/admin/attention', icon: faBell, text: 'exConsole.menu.attention' },
       { to: '/ex/admin/messages', icon: faMessage, text: 'exConsole.menu.messages' },
+      { to: '/ex/admin/notices', icon: faBullhorn, text: 'exConsole.menu.notices' },
     );
   }
   const systemLinks: ILink[] = [

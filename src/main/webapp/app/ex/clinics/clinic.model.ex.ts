@@ -209,3 +209,19 @@ export interface IClinicSubscriptionEx {
   history: { id: number; type: string; detail?: string | null; at: string; actor: string }[];
   onlinePayments: IOnlinePaymentEx[];
 }
+
+/** `readers` = how many people pressed "Got it". */
+export interface INoticeEx {
+  id: number;
+  kind: 'INFO' | 'TERMS';
+  audience: 'OWNERS' | 'EVERYONE';
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  publishedAt: string;
+  publishedBy: string;
+  lastDay: string | null;
+  state: 'SHOWN' | 'ENDED' | 'WITHDRAWN';
+  readers: number;
+}

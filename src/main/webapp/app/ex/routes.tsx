@@ -5,6 +5,7 @@ import AttentionEx from 'app/ex/clinics/attention.ex';
 import ClinicEx from 'app/ex/clinics/clinic.ex';
 import ClinicsEx from 'app/ex/clinics/clinics.ex';
 import MessagesEx from 'app/ex/clinics/messages.ex';
+import NoticesEx from 'app/ex/clinics/notices.ex';
 import StaffAccountCreateEx from 'app/ex/console/staff-account-create.ex';
 import { STAFF_AUTHORITIES, SUPPORT_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
 import PrivateRoute from 'app/shared/auth/private-route';
@@ -24,6 +25,7 @@ export default () => (
     <Route path="admin/clinics/:clinicId/:tab?" element={only(STAFF_AUTHORITIES, <ClinicEx />)} />
     <Route path="admin/attention" element={only(SUPPORT_AUTHORITIES, <AttentionEx />)} />
     <Route path="admin/messages" element={only(SUPPORT_AUTHORITIES, <MessagesEx />)} />
+    <Route path="admin/notices" element={only(SUPPORT_AUTHORITIES, <NoticesEx />)} />
     <Route path="admin/staff-accounts/new" element={only([Authority.ADMIN], <StaffAccountCreateEx />)} />
     <Route path="*" element={<PageNotFound />} />
   </ErrorBoundaryRoutes>

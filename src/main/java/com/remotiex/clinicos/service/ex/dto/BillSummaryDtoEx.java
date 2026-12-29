@@ -1,5 +1,6 @@
 package com.remotiex.clinicos.service.ex.dto;
 
+import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import java.util.List;
 public record BillSummaryDtoEx(
     Long bookingId,
     String patientName,
+    BookingState state,
     List<BookingLineDtoEx> lines,
     BigDecimal totalDue,
     BigDecimal totalPaid,

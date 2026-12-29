@@ -199,13 +199,24 @@ public class BillingServiceEx {
                 .stream()
                 .map(l -> new BookingLineDtoEx(l.id(), l.serviceItemId(), l.serviceName(), l.kind(), null, null, null, null, null, null))
                 .toList();
-            return new BillSummaryDtoEx(bookingId, patientName, names, null, null, null, true, List.of(), false);
+            return new BillSummaryDtoEx(bookingId, patientName, booking.getState(), names, null, null, null, true, List.of(), false);
         }
         BigDecimal due = lines.stream().map(BookingLineDtoEx::net).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal paid = paymentRepositoryEx.totalPaidForBooking(bookingId);
         // What was paid, by whom and with which proof is between the desk and the owner.
         List<PaidDtoEx> payments = caller.getRole() == MemberRole.DOCTOR ? List.of() : payments(bookingId);
-        return new BillSummaryDtoEx(bookingId, patientName, lines, due, paid, due.subtract(paid), false, payments, proofs.enabled());
+        return new BillSummaryDtoEx(
+            bookingId,
+            patientName,
+            booking.getState(),
+            lines,
+            due,
+            paid,
+            due.subtract(paid),
+            false,
+            payments,
+            proofs.enabled()
+        );
     }
 
     private List<PaidDtoEx> payments(Long bookingId) {

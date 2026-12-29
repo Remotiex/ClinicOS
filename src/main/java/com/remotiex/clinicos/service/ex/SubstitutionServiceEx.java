@@ -18,6 +18,7 @@ import com.remotiex.clinicos.repository.ex.LedgerTransactionRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftInstanceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubstitutionOfferRepositoryEx;
+import com.remotiex.clinicos.service.ex.dto.DoctorChoiceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubstitutionOfferDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -136,6 +137,19 @@ public class SubstitutionServiceEx {
             "date=" + shift.getDate() + "; doctor=" + name(next)
         );
         return shiftService.getInstance(clinicId, shiftId);
+    }
+
+    /** The clinic's other active doctors. Whether one is free is checked when they are chosen. */
+    @Transactional(readOnly = true)
+    public List<DoctorChoiceDtoEx> doctors(Long clinicId, Long shiftId) {
+        tenant.requireMember(clinicId, DESK);
+        Long current = load(clinicId, shiftId).getDoctorMember().getId();
+        return members
+            .findByClinic_IdAndRoleInOrderByIdAsc(clinicId, List.of(MemberRole.DOCTOR))
+            .stream()
+            .filter(m -> m.getStatus() == MemberStatus.ACTIVE && !m.getId().equals(current))
+            .map(m -> new DoctorChoiceDtoEx(m.getId(), name(m)))
+            .toList();
     }
 
     @Transactional(readOnly = true)

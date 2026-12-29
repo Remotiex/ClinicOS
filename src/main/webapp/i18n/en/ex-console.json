@@ -205,7 +205,9 @@
       },
       "BookingLine": {
         "ADD": "Added a service to a bill",
-        "REMOVE": "Removed a service from a bill"
+        "REMOVE": "Removed a service from a bill",
+        "PRICE": "Changed a price on a bill",
+        "ADD_AFTER_DONE": "Added a forgotten service to a finished visit"
       },
       "DayClose": {
         "CLOSE": "Closed the day"
@@ -223,7 +225,9 @@
       "Payment": {
         "RECORD": "Recorded a payment",
         "EDIT": "Corrected a payment",
-        "VOID": "Cancelled a payment"
+        "VOID": "Cancelled a payment",
+        "ADD_PROOF": "Added a transfer screenshot",
+        "REPLACE_PROOF": "Replaced a transfer screenshot"
       },
       "ClinicMember": {
         "PASSWORD_RESET": "Reset a staff member's password",
@@ -254,6 +258,9 @@
         "VISITS": "Exported visits",
         "PAYMENTS": "Exported payments",
         "SETTLEMENTS": "Exported doctor settlements"
+      },
+      "ShiftInstance": {
+        "SUBSTITUTE": "Gave a shift to another doctor"
       }
     },
     "attention": {

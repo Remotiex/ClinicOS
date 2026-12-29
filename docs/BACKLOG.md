@@ -187,7 +187,7 @@ reference where reality disagrees. *(The guides have already drifted from realit
 ## 🟡 P1 — Config we STORE but silently IGNORE
 
 Worse than not having the feature: the owner sets it, and the system quietly does something else.
-**Precedent to follow:** `CompModel.SALARY|HYBRID` correctly **fails loudly** (`400 unsupportedcompmodel`).
+**Precedent to follow:** `CompModel.SALARY|HYBRID` **failed loudly** (`400 unsupportedcompmodel`) until they were built.
 
 | # | Item | FR | Status |
 |---|---|---|---|
@@ -229,11 +229,11 @@ Do not let these creep in. **The spec is CLOSED at v1.0** — new ideas go to th
 
 - **Public booking link + prepay** (FR-32–39) — this is what lights up the currently-unused ledger kinds
   `PREPAYMENT`, `PREPAYMENT_APPLIED`, `REFUND`, `NO_SHOW_FORFEIT`.
-- **Waitlist** with cascading offers (FR-42) — today a full shift just returns `409`.
-- **Substitution prompts** (FR-43) — `ShiftInstance.substituteMember` exists, unused.
-- **Doctor personal space** (FR-55, 60–63) — multi-clinic consolidated view, operations calendar.
+- **Waitlist** (FR-42) — run by staff since step 11 of `docs/plans`; automatic cascading offers need messaging.
+- **Substitution** (FR-43) — run by staff since step 11; automatic prompts need messaging.
+- **Doctor personal space** (FR-55, 60–63) — shifts and earnings across clinics are built; the operations calendar isn't.
 - **First-visit-fee auto-detect** (FR-64) — pilot adds the fee **manually** as a service line.
-- **Salary / hybrid compensation UI** (FR-54) — schema-ready; the allocator **correctly rejects** them.
+- ✅ **Salary / hybrid compensation** (FR-54) — built in step 11.
 - **WhatsApp Business API tier** (FR-28 Tier 2) — the first paid upsell.
 - **Time-slotted booking** (FR-03) — see **C1**: reject loudly until built.
 

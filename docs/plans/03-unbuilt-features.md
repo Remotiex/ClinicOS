@@ -8,12 +8,12 @@
 | Full audit log | No | Wave A |
 | In-app notices of changed terms | Yes, step 8 | Wave C |
 | CSV export | Yes, step 8 | Wave C |
-| Screenshot upload | No. Only an S3 bucket in your own AWS account. | Wave C |
-| Salary and hybrid pay | No | Wave C |
-| Patients accepting the policy | No, using a link in the WhatsApp message staff already send | Wave C |
-| Automatic no-shows | No | Wave C |
-| Waitlist, substitute doctors | Partly. Staff can run them by phone; automatic offers need messaging. | Wave D |
-| Doctor view across clinics, PDF reports | No | Wave D |
+| Screenshot upload (built, step 11) | No. Only an S3 bucket in your own AWS account. | Wave C |
+| Salary and hybrid pay (built, step 11) | No | Wave C |
+| Patients accepting the policy (built, step 11) | No, using a link in the WhatsApp message staff already send | Wave C |
+| Automatic no-shows (built, step 11) | No | Wave C |
+| Waitlist, substitute doctors (built, step 11) | Partly. Staff can run them by phone; automatic offers need messaging. | Wave D |
+| Doctor view across clinics, PDF reports (built, step 11) | No | Wave D |
 | Subscriptions and read-only accounts (built, steps 6 to 9) | Paymob | Plan 2 |
 | **Sending receipts to patients** | **Yes, SMS or WhatsApp API** | Blocked |
 | **Automatic booking messages and reminders** | **Yes** | Blocked |
@@ -54,14 +54,15 @@ and `BillingServiceExIT` cover the fixes. As built:
 8. **Hide salary and hybrid** in compensation setup until wave C. Today a clinic can choose them and then
    can't take payments for that doctor.
 
-## Wave B: billing from the doctor's room (M) — built, except item 4
+## Wave B: billing from the doctor's room (M) — built
 
-Item 4 (free amount) is not built. As built:
+As built:
 
 - **Item 1:** a doctor can't give a discount or add another doctor's service. Adding a service, taking a payment
   and closing the visit lock the visit, so two phones can't change it at the same moment.
 - **Item 3:** the row shows "Paid" or what is left once a payment exists. Before that it shows only the total,
   because some rent doctors collect their own fees and the clinic records no payment.
+- **Item 4 (step 11):** only while nothing is paid. A doctor on a salary who doesn't see amounts can't set a price.
 - **Item 5:** the booking screen uses the shift's date and the chosen service's own window, as the server does.
 
 
@@ -84,10 +85,10 @@ payment, and the settlement matches a hand calculation.
 | 1 (built) | In-app notices | Notice and read-receipt tables, a console page to publish, a banner in the app. Also used for billing warnings and terms changes. | M |
 | 2 (built) | CSV export | Owner only: patients, visits, payments, settlements. Streamed, audited, Arabic opens correctly in Excel, and cells starting with `=`, `+`, `-` or `@` are neutralised. | M |
 | 3 | Audit log for owners | Read endpoint and screen | S |
-| 4 | Screenshot upload | Private S3 bucket, short-lived upload and view links, size and type limits, deletion after a set time. The app's AWS role has no S3 access today. Works when the photo is taken offline. | M |
-| 5 | Automatic no-shows | At day close, list confirmed patients who never arrived and let staff confirm in one tap | S |
-| 6 | Policy acceptance | A private booking page at `/b/{token}`, linked from the WhatsApp message staff already send. It shows the policy and price, and stores the accepted version and time. | M |
-| 7 | Salary and hybrid pay | Monthly salary accrual once per doctor per month, settlement view, hidden visit amounts (FR-54). The app saves `amount`, the data model says `monthly`: pick one. Needs decision 7. | L |
+| 4 (built) | Screenshot upload | Private S3 bucket, short-lived upload and view links, size and type limits, deletion after a set time. The app's AWS role has no S3 access today. Works when the photo is taken offline. | M |
+| 5 (built) | Automatic no-shows | At day close, list confirmed patients who never arrived and let staff confirm in one tap | S |
+| 6 (built) | Policy acceptance | A private booking page at `/b/{token}`, linked from the WhatsApp message staff already send. It shows the policy and price, and stores the accepted version and time. | M |
+| 7 (built) | Salary and hybrid pay | Monthly salary accrual once per doctor per month, settlement view, hidden visit amounts (FR-54). The app saves `amount`, the data model says `monthly`: pick one. Needs decision 7. | L |
 
 **Notices as built (step 8).** Admin and Operations publish in the console, in Arabic and English, to owners or to
 everyone in a clinic. A published notice can't be edited, only withdrawn. A clinic doesn't see notices from before it
@@ -100,7 +101,35 @@ period and number of rows, never its contents.
 A policy acceptance through this link proves that someone holding the link accepted, not that the phone number
 is theirs.
 
-## Wave D
+**The rest of wave C as built (step 11).**
+
+- **Screenshots:** staff add the picture after recording a payment, not while recording it, and it needs a connection.
+  JPEG, PNG, WebP or HEIC, up to 5 MB. The app sends it straight to a private S3 bucket with a link that works for 5
+  minutes. Off until the bucket is set up (`deploy/README.md`). Deleted after 365 days.
+- **No-shows:** the day-close screen lists the day's confirmed patients who never checked in. Nobody is marked without
+  a tap.
+- **Policy:** the page at `/b/{token}` names the clinic, doctor, time, price and policy, but never the patient, because
+  links get forwarded.
+- **Salary and hybrid:** terms are `{"monthly":8000}` and
+  `{"monthly":3000,"doctor_pct_above":{"threshold":20000,"pct":30}}`. A month is posted once it is over. If an agreement
+  covers part of a month, salary and threshold count by day. Salaried doctors don't see visit amounts unless the owner
+  allows it. The dashboard shows salaries next to the clinic's share, not deducted from it.
+
+## Wave D — built (step 11)
+
+- **Substitute:** only before anyone in the shift is in the room, seen or has paid. Staff call each patient and note
+  "stays" or "doesn't want it", which cancels the booking.
+- **Waitlist:** only for a full shift. When a seat frees up, Today tells the desk; nothing is sent to the patient.
+- **After Done:** the desk can add a service, never remove one.
+- **Across clinics:** the coming 7 days and this month's earnings per clinic. A doctor gets into a second clinic only when
+  one owner copies their staff to it. Adding someone whose phone is already registered is still refused, so a doctor who
+  works for two owners can't use one account yet (FR-55).
+- **PDF:** the settlement opens the browser's print window, where it can be saved as a PDF. Website only.
+
+**Found while testing, not fixed:** the day close expects InstaPay, wallet and card payments to be in the cash drawer,
+because every method is posted to `CLINIC_CASH`. Each such payment shows up as missing cash.
+
+The original list:
 
 1. Substitute doctor: staff reassign a shift, settlement follows the substitute, and staff call the patients. (M)
 2. Waitlist run by staff: add to a list, and prompt the desk when a seat frees up. (M)

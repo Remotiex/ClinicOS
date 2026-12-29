@@ -23,6 +23,12 @@ Parameters:
     Default: 'false'
     AllowedValues: ['true', 'false']
 
+  ScreenshotsEnabled:
+    Description: true lets clinics store transfer screenshots. Needs the bucket that setup.sh creates (README).
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+
   # App size and count
   TaskCpu:
     Description: 1024 is one vCPU
@@ -68,6 +74,7 @@ Parameters:
 
 Conditions:
   UsePaymob: !Equals [!Ref PaymobEnabled, 'true']
+  UseScreenshots: !Equals [!Ref ScreenshotsEnabled, 'true']
   HasImage: !Not [!Equals [!Ref ImageTag, none]]
 
 Resources:
@@ -371,6 +378,14 @@ Resources:
             # Half of the task's memory, so the app uses more when TaskMemory grows.
             - Name: JAVA_OPTS
               Value: -XX:MaxRAMPercentage=50 -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError
+            # The bucket comes from bootstrap.yml; the task role is its only key.
+            - !If
+              - UseScreenshots
+              - Name: PAYMENT_PROOFS_BUCKET
+                Value: !Sub ${AWS::StackName}-payment-proofs-${AWS::AccountId}
+              - !Ref AWS::NoValue
+            - Name: PAYMENT_PROOFS_REGION
+              Value: !Ref AWS::Region
           Secrets:
             - Name: SPRING_DATASOURCE_PASSWORD
               ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/db-password

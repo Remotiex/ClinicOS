@@ -6,6 +6,7 @@ import com.remotiex.clinicos.service.ex.ShiftInstanceServiceEx;
 import com.remotiex.clinicos.service.ex.SubstitutionServiceEx;
 import com.remotiex.clinicos.service.ex.WaitlistServiceEx;
 import com.remotiex.clinicos.service.ex.dto.BookingDtoEx;
+import com.remotiex.clinicos.service.ex.dto.DoctorChoiceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SlotDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubstitutionOfferDtoEx;
@@ -105,6 +106,12 @@ public class ShiftInstanceResourceEx {
         @Valid @RequestBody SubstituteVM vm
     ) {
         return substitutions.changeDoctor(clinicId, shiftInstanceId, vm.doctorMemberId());
+    }
+
+    /** Who can take this shift instead. */
+    @GetMapping("/{shiftInstanceId}/doctors")
+    public List<DoctorChoiceDtoEx> doctors(@PathVariable Long clinicId, @PathVariable Long shiftInstanceId) {
+        return substitutions.doctors(clinicId, shiftInstanceId);
     }
 
     /** The patients to call about the substitute, and what they answered. */

@@ -35,9 +35,9 @@ individual debit/credit lines). Account types (`LedgerAccountType`):
 - **Shift rent** — `CollectionBy = CLINIC | DOCTOR` drives **bidirectional** settlement direction
   (doctor pays clinic rent, or clinic collects for doctor and owes them). This bidirectionality is
   the whole point of the `DOCTOR_PAYABLE` sign convention — respect the sign.
-- **Salary** and **Hybrid** — schema-ready; UI is post-pilot. Don't build salary/hybrid UI now, but
-  don't hard-code assumptions that break them.
-Pilot ships **percentage + rent** only.
+- **Salary** — a visit's money is all the clinic's; `SalaryServiceEx` posts each finished month once as
+  `SALARY_ACCRUAL`. Unless `show_per_visit` is true, the doctor sees no visit amounts (FR-54).
+- **Hybrid** — a salary plus a percentage of what the doctor's visits bring in above a monthly threshold.
 
 First-visit fee (فتح ملف) is a **separate service line** with its own split rule — it never rides
 inside the كشف (consultation) split. Typically 100% clinic, but configurable per service. Auto-applied

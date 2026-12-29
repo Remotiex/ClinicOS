@@ -208,9 +208,11 @@ class DeskExIT extends AbstractVisitExIT {
         ClinicMember noPaySet = anotherDoctor();
         em.flush();
         assertRefused("noagreement", () -> substitutions.changeDoctor(clinicId, next.getId(), noPaySet.getId()));
+        assertThat(substitutions.doctors(clinicId, next.getId())).extracting(DoctorChoiceDtoEx::memberId).containsExactly(noPaySet.getId());
         agreementFor(noPaySet);
         noPaySet.setStatus(MemberStatus.DEACTIVATED);
         em.flush();
+        assertThat(substitutions.doctors(clinicId, next.getId())).isEmpty();
         assertRefused("invaliddoctor", () -> substitutions.changeDoctor(clinicId, next.getId(), noPaySet.getId()));
         noPaySet.setStatus(MemberStatus.ACTIVE);
         ShiftInstance theirs = shiftOn(next.getDate()).startTime("21:00").endTime("23:00").doctorMember(noPaySet);

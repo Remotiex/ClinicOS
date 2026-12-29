@@ -92,6 +92,9 @@ public class PaymentProofServiceEx {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This payment has no screenshot");
         }
         requireEnabled();
+        if (!storage.exists(key)) {
+            throw new BadRequestAlertException("Old screenshots are deleted from the storage", "payment", "proofgone");
+        }
         return storage.viewLink(key);
     }
 

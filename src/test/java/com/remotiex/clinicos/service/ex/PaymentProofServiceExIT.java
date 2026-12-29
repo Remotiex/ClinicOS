@@ -49,6 +49,8 @@ class PaymentProofServiceExIT extends AbstractVisitExIT {
         assertThat(billing.summary(clinicId, bookingId).payments().getFirst().hasProof()).isTrue();
         assertThat(proofs.view(clinicId, payment)).isEqualTo("https://view");
         proofs.attach(clinicId, payment, upload.key());
+        when(storage.exists(upload.key())).thenReturn(false);
+        assertRefused("proofgone", () -> proofs.view(clinicId, payment));
         assertThat(auditOf("Payment")).extracting(AuditLog::getAction).containsExactly("RECORD", "ADD_PROOF", "REPLACE_PROOF");
     }
 

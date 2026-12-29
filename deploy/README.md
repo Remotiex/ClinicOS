@@ -12,7 +12,7 @@ the design.
 | ----------------------------- | ---------------------------------------------------------------- |
 | `parameters-production.json`  | Sizes and counts. No secrets: this repository is public          |
 | `cloudformation-template.yml` | Network, load balancer, app, database, cache                     |
-| `bootstrap.yml`               | Image repository, container roles, GitHub deploy role            |
+| `bootstrap.yml`               | Image repository, screenshot bucket, roles                       |
 | `setup.sh`                    | Creates everything. Run by an administrator, not by the pipeline |
 | `release.sh`                  | Run by the pipeline to update the stack                          |
 
@@ -92,6 +92,19 @@ Off until you do this. Clinics then pay their ClinicOS invoices by card or mobil
 
 On any other server, set `PAYMOB_*` variables (see the end of `application.yml`), with test keys. With a live key
 outside production, saved cards are charged only for the clinics in `PAYMOB_LIVE_CHARGE_CLINIC_IDS`.
+
+## Transfer screenshots
+
+Off until you do this. Staff can then attach a patient's InstaPay or wallet screenshot to a payment.
+
+1. Run `./setup.sh` with administrator access. It creates a private, encrypted S3 bucket and lets only the app use it.
+2. Set `ScreenshotsEnabled` to `true` in `parameters-production.json` and deploy.
+
+Screenshots are deleted after 365 days (`ScreenshotDays` in `bootstrap.yml`). Uploads are accepted only from the web app's
+address (`WebAppOrigin`) and the phone apps.
+
+On any other server, set `PAYMENT_PROOFS_BUCKET`, `PAYMENT_PROOFS_REGION`, `PAYMENT_PROOFS_ACCESS_KEY_ID` and
+`PAYMENT_PROOFS_SECRET_ACCESS_KEY`, plus `PAYMENT_PROOFS_ENDPOINT` for storage other than AWS.
 
 ## Operations
 

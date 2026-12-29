@@ -57,6 +57,42 @@ administrator runs `setup.sh`.
 (first dashboard password for `admin`), `db-password` and `jwt-secret`. GitHub stores no AWS keys; it gets
 short-lived credentials, for the `main` branch only.
 
+## Online subscription payments (Paymob)
+
+Off until you do this. Clinics then pay their ClinicOS invoices by card or mobile wallet.
+
+1. Create the SecureString parameter `/clinicos/production/paymob` with this JSON. The keys and integration numbers
+   are in Paymob's dashboard. Never write them in this repository.
+
+   ```json
+   {
+     "paymob": {
+       "secret-key": "",
+       "public-key": "",
+       "hmac-secret": "",
+       "card-key": "",
+       "card-integration-id": 0,
+       "moto-integration-id": 0,
+       "wallet-integration-id": 0,
+       "callback-url": "https://<this server>/api/ex/public/paymob/callback",
+       "return-url": "https://<web app>/subscription",
+       "billing-email": ""
+     }
+   }
+   ```
+
+   - `card-key` encrypts saved cards. Make it with `openssl rand -base64 32` and keep it: with another key, every saved
+     card is lost.
+   - `card-integration-id` is the one where customers type a card, and it must be set to save cards.
+     `moto-integration-id` charges saved cards. Leave out `wallet-integration-id` to take cards only.
+   - `billing-email` is a real address of yours. Paymob needs one for each payment, and owners don't give theirs.
+
+2. Set `PaymobEnabled` to `true` in `parameters-production.json` and deploy. If a value is missing, the app says which
+   one and doesn't start.
+
+On any other server, set `PAYMOB_*` variables (see the end of `application.yml`), with test keys. With a live key
+outside production, saved cards are charged only for the clinics in `PAYMOB_LIVE_CHARGE_CLINIC_IDS`.
+
 ## Operations
 
 ```bash

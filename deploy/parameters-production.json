@@ -1,4 +1,5 @@
 [
+  { "ParameterKey": "PaymobEnabled", "ParameterValue": "false" },
   { "ParameterKey": "TaskCpu", "ParameterValue": "512" },
   { "ParameterKey": "TaskMemory", "ParameterValue": "1024" },
   { "ParameterKey": "MinTasks", "ParameterValue": "1" },

@@ -100,6 +100,10 @@ public class AdminMonitoringServiceEx {
     /** Most urgent kind first, then the oldest. */
     public List<AdminAttentionEx> attention() {
         List<AdminAttentionEx> items = new ArrayList<>();
+        console.refundsNeeded().forEach(i -> items.add(toItem(Kind.REFUND_NEEDED, i)));
+        console
+            .unconfirmedCharges(Instant.now().minus(PaymobServiceEx.MIN_GAP))
+            .forEach(i -> items.add(toItem(Kind.CHARGE_UNCONFIRMED, i)));
         console
             .unpaidSubscriptions()
             .forEach(s -> items.add(new AdminAttentionEx(Kind.SUBSCRIPTION_UNPAID, s.getClinicId(), s.getClinicName(), 1, s.getDay())));

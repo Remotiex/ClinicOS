@@ -1,0 +1,42 @@
+{
+  "annotations": {
+    "changelogDate": "20261229111829"
+  },
+  "applications": ["clinicos"],
+  "documentation": "A callback with a valid signature, stored before it is acted on.",
+  "fields": [
+    {
+      "documentation": "Transaction and outcome, so that a repeat is recognised but a later outcome is not.",
+      "fieldName": "eventKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "documentation": "Without the card token, which is stored encrypted.",
+      "fieldName": "payload",
+      "fieldType": "TextBlob",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "receivedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "processedAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "error",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "PaymobCallback",
+  "relationships": [],
+  "searchEngine": "no",
+  "skipClient": true
+}

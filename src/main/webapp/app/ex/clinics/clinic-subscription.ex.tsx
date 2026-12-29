@@ -12,7 +12,7 @@ import { ReasonDialogEx } from 'app/ex/ui/reason-dialog.ex';
 import { useFetchEx } from 'app/ex/ui/use-fetch.ex';
 import { useFormatEx } from 'app/ex/ui/use-format.ex';
 
-import { IClinicSubscriptionEx, ISubscriptionInvoiceEx, ISubscriptionPlanEx } from './clinic.model.ex';
+import { IClinicSubscriptionEx, IOnlinePaymentEx, ISubscriptionInvoiceEx, ISubscriptionPlanEx } from './clinic.model.ex';
 
 const METHODS = ['INSTAPAY', 'BANK_TRANSFER', 'CASH'] as const;
 const CUSTOM = 'CUSTOM';
@@ -31,10 +31,12 @@ const ERRORS = [
   'wrongamount',
   'referencerequired',
   'invoiceclosed',
+  'notunconfirmed',
+  'norefund',
 ].map(key => `error.${key}`);
 
-/** Each opens a dialog. The last two are about one invoice. */
-type Action = 'plan' | 'trial' | 'comp' | 'invoice' | 'cancel' | 'resume' | 'payment' | 'void';
+/** Each opens a dialog. 'payment' and 'void' are about one invoice, 'resolve' and 'refunded' about one online payment. */
+type Action = 'plan' | 'trial' | 'comp' | 'invoice' | 'cancel' | 'resume' | 'payment' | 'void' | 'resolve' | 'refunded';
 
 interface IProps {
   clinicId: string;
@@ -48,7 +50,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
   const arabic = useAppSelector(state => state.locale.currentLocale) !== 'en';
   const url = `api/admin/ex/clinics/${encodeURIComponent(clinicId)}/subscription`;
   const { data, reload, ...state } = useFetchEx<IClinicSubscriptionEx>(url);
-  const [asking, setAsking] = useState<{ action: Action; invoice?: ISubscriptionInvoiceEx } | null>(null);
+  const [asking, setAsking] = useState<{ action: Action; invoice?: ISubscriptionInvoiceEx; payment?: IOnlinePaymentEx } | null>(null);
   const t = (key: string, values?: Record<string, unknown>) => translate(`exConsole.subscription.${key}`, values);
   const planName = (plan: ISubscriptionPlanEx) => (arabic ? plan.nameAr : plan.nameEn);
 
@@ -60,7 +62,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
     );
   }
 
-  const { subscription, neverPaid, history } = data;
+  const { subscription, neverPaid, history, onlinePayments } = data;
   const { status, plan, invoices } = subscription;
   const usage = (used: number, max?: number | null) =>
     max === null || max === undefined ? t('usedUnlimited', { used: number(used) }) : t('used', { used: number(used), max: number(max) });
@@ -227,6 +229,72 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
         />
       </section>
 
+      {onlinePayments.length > 0 && (
+        <section className="section-ex">
+          <h2>{t('online.title')}</h2>
+          <DataTableEx
+            caption={t('online.title')}
+            empty=""
+            rows={onlinePayments}
+            rowKey={payment => payment.id}
+            columns={[
+              {
+                key: 'what',
+                header: t('for'),
+                render: payment => (
+                  <>
+                    {t(`online.purpose.${payment.purpose}`)}
+                    {payment.invoiceNumber && (
+                      <small>
+                        <bdi>{payment.invoiceNumber}</bdi>
+                      </small>
+                    )}
+                    {payment.cardLastFour && <small>{t('online.card', { lastFour: payment.cardLastFour })}</small>}
+                  </>
+                ),
+              },
+              { key: 'amount', header: t('total'), numeric: true, render: payment => money(payment.amount) },
+              {
+                key: 'status',
+                header: t('statusTitle'),
+                render: payment => (
+                  <>
+                    <Badge className={payment.status === 'SUCCEEDED' && !payment.needsRefund ? 'badge-ex-good' : 'badge-ex-off'}>
+                      {payment.needsRefund
+                        ? t('online.needsRefund')
+                        : payment.unconfirmed
+                          ? t('online.unconfirmed')
+                          : label('subscription.online.status', payment.status)}
+                    </Badge>
+                    {payment.error && <small dir="ltr">{payment.error}</small>}
+                    <small>
+                      {t('online.inPaymob')} <bdi>{payment.transactionId ?? payment.reference}</bdi>
+                    </small>
+                  </>
+                ),
+              },
+              { key: 'when', header: translate('exConsole.audit.when'), render: payment => dateTime(payment.startedAt) },
+              ...(support && onlinePayments.some(payment => payment.needsRefund || payment.unconfirmed)
+                ? [
+                    {
+                      key: 'actions',
+                      header: translate('exConsole.staff.actions'),
+                      render: (payment: IOnlinePaymentEx) =>
+                        (payment.needsRefund || payment.unconfirmed) && (
+                          <div className="row-actions-ex">
+                            <Button onClick={() => setAsking({ action: payment.needsRefund ? 'refunded' : 'resolve', payment })}>
+                              {t(payment.needsRefund ? 'refunded.do' : 'resolve.do')}
+                            </Button>
+                          </div>
+                        ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </section>
+      )}
+
       <section className="section-ex">
         <h2>{t('history')}</h2>
         <DataTableEx
@@ -262,6 +330,20 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
         <DateDialog url={url} action={asking.action} onDone={done} onClose={close} />
       )}
       {asking?.action === 'payment' && asking.invoice && <PaymentDialog url={url} invoice={asking.invoice} onDone={done} onClose={close} />}
+      {asking?.action === 'resolve' && asking.payment && <ResolveDialog url={url} payment={asking.payment} onDone={done} onClose={close} />}
+      {asking?.action === 'refunded' && (
+        <ReasonDialogEx
+          title={t('refunded.title')}
+          body={t('refunded.body')}
+          confirm={t('refunded.do')}
+          knownErrors={ERRORS}
+          onClose={close}
+          onConfirm={async reason => {
+            await axios.post(`${url}/online-payments/${asking.payment?.id}/refunded`, { reason });
+            done();
+          }}
+        />
+      )}
       {asking && ['invoice', 'cancel', 'resume', 'void'].includes(asking.action) && (
         <ReasonDialogEx
           title={t(`${asking.action}.title`)}
@@ -481,6 +563,54 @@ const PaymentDialog = ({ url, invoice, onDone, onClose }: IDialogProps & { invoi
           onChange={event => setReference(event.target.value)}
         />
       </Field>
+    </ReasonDialogEx>
+  );
+};
+
+/** Paymob never answered a charge of a saved card, so somebody looks it up in Paymob's dashboard. */
+const ResolveDialog = ({ url, payment, onDone, onClose }: IDialogProps & { payment: IOnlinePaymentEx }) => {
+  const t = (key: string, values?: Record<string, unknown>) => translate(`exConsole.subscription.${key}`, values);
+  const [charged, setCharged] = useState<'yes' | 'no' | null>(null);
+  const [transactionId, setTransactionId] = useState('');
+  return (
+    <ReasonDialogEx
+      title={t('resolve.title')}
+      body={t('resolve.body', { reference: payment.reference })}
+      confirm={t('resolve.do')}
+      knownErrors={ERRORS}
+      onClose={onClose}
+      onConfirm={async reason => {
+        await axios.post(`${url}/online-payments/${payment.id}/resolve`, {
+          charged: charged === 'yes',
+          transactionId: charged === 'yes' ? transactionId.trim() : null,
+          reason,
+        });
+        onDone();
+      }}
+    >
+      <fieldset className="entry-ex-field">
+        <legend>{t('resolve.question')}</legend>
+        {(['yes', 'no'] as const).map(value => (
+          <label key={value} className="entry-ex-check">
+            <input type="radio" name="charged" required checked={charged === value} onChange={() => setCharged(value)} />
+            <span>{t(`resolve.${value}`)}</span>
+          </label>
+        ))}
+      </fieldset>
+      {charged === 'yes' && (
+        <Field id="paymob-transaction" title={t('resolve.transaction')}>
+          <input
+            id="paymob-transaction"
+            className="form-control"
+            dir="ltr"
+            maxLength={40}
+            required
+            autoComplete="off"
+            value={transactionId}
+            onChange={event => setTransactionId(event.target.value)}
+          />
+        </Field>
+      )}
     </ReasonDialogEx>
   );
 };

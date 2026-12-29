@@ -216,11 +216,18 @@ DayClosePreviewDtoEx { date, expectedCash, alreadyClosed, shiftsToClose, pending
 
 // What the clinic pays ClinicOS (owner only): GET /subscription, PUT /subscription/plan { planId }
 SubscriptionDtoEx    { status, plan, price, coveredUntil, daysLeft, graceUntil, cancelAtPeriodEnd, nextPlan,
-                       nextPlanFrom, doctors, receptionists, canChangePlan, plans[], invoices[] }
+                       nextPlanFrom, doctors, receptionists, canChangePlan, plans[], invoices[],
+                       onlinePayment, cards[], lastAttempt }
 SubscriptionPlanDtoEx { id, code, nameAr, nameEn, billingInterval, price, total, maxDoctors, maxReceptionists }
                        price is before VAT, total includes it; a null maximum = unlimited
 SubscriptionInvoiceDtoEx { id, number, kind, status, plan, firstDay, lastDay, netAmount, vatRate, vatAmount,
                        totalAmount, issuedAt, paidAt, paymentMethod, paymentReference }   lastDay is inclusive
+SubscriptionCardDtoEx { id, lastFour, brand, isDefault }
+PaymobAttemptDtoEx   { id, purpose, status, invoiceId, startedAt, cardSaved }
+PaymobPageDtoEx      { url }     send the browser there; read the subscription again when it comes back
+                       POST /subscription/invoices/{id}/checkout, POST /subscription/cards → PaymobPageDtoEx
+                       POST /subscription/invoices/{id}/card-payment, PUT /subscription/cards/{id}/default,
+                       DELETE /subscription/cards/{id} → SubscriptionDtoEx
 
 // Super-admin only
 AdminClinicRowEx     { clinicId, name, slug, specialty, address, confirmationMode, queuePolicy,
@@ -257,7 +264,9 @@ SubscriptionStatus TRIALING | ACTIVE | COMPED | PAST_DUE | READ_ONLY     (nothin
 BillingInterval   MONTHLY | YEARLY
 SubscriptionInvoiceKind   RENEWAL | UPGRADE
 SubscriptionInvoiceStatus OPEN | PAID | VOIDED     (an owner never gets VOIDED)
-SubscriptionPaymentMethod INSTAPAY | CASH | BANK_TRANSFER
+SubscriptionPaymentMethod INSTAPAY | CASH | BANK_TRANSFER | CARD | WALLET     (the last two only through Paymob)
+PaymobPurpose      CHECKOUT | SAVE_CARD | CARD_CHARGE
+PaymobStatus       PENDING | SUCCEEDED | DECLINED | NOT_SENT | REFUNDED
 
 // Copy-clinic request/response only (not JDL entity enums)
 CopyClinicVM.Section   DETAILS | POLICY | STAFF | SERVICES | SHIFTS | COMPENSATION

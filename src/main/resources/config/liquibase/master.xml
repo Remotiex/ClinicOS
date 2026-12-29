@@ -43,6 +43,9 @@
     <include file="config/liquibase/changelog/20261229104414_added_entity_SubscriptionInvoice.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229104415_added_entity_SubscriptionPayment.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229104416_added_entity_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229111827_added_entity_SubscriptionCard.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229111828_added_entity_PaymobAttempt.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229111829_added_entity_PaymobCallback.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <include file="config/liquibase/changelog/20260707113638_added_entity_constraints_UserProfile.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260707113640_added_entity_constraints_ClinicMember.xml" relativeToChangelogFile="false"/>
@@ -73,6 +76,8 @@
     <include file="config/liquibase/changelog/20261229104414_added_entity_constraints_SubscriptionInvoice.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229104415_added_entity_constraints_SubscriptionPayment.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229104416_added_entity_constraints_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229111827_added_entity_constraints_SubscriptionCard.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261229111828_added_entity_constraints_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- Ex: composite uniques JDL can't express (must run after all tables + FKs exist) -->
     <include file="config/liquibase/changelog/20260713000000_ex_composite_uniques.xml" relativeToChangelogFile="false"/>

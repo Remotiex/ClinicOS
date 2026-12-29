@@ -17,6 +17,12 @@ Parameters:
     NoEcho: true
     MinLength: 20
 
+  PaymobEnabled:
+    Description: true takes subscription payments online. Create the parameter /clinicos/production/paymob first (README).
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+
   # App size and count
   TaskCpu:
     Description: 1024 is one vCPU
@@ -61,6 +67,7 @@ Parameters:
     AllowedPattern: cache\..+
 
 Conditions:
+  UsePaymob: !Equals [!Ref PaymobEnabled, 'true']
   HasImage: !Not [!Equals [!Ref ImageTag, none]]
 
 Resources:
@@ -371,6 +378,12 @@ Resources:
               ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/jwt-secret
             - Name: CLINICOS_INITIAL_ADMIN_PASSWORD
               ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/admin-password
+            # Only when on: a container can't start with a parameter that doesn't exist.
+            - !If
+              - UsePaymob
+              - Name: SPRING_APPLICATION_JSON
+                ValueFrom: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/paymob
+              - !Ref AWS::NoValue
           LogConfiguration:
             LogDriver: awslogs
             Options:

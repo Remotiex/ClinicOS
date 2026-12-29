@@ -1,20 +1,26 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.ClinicSubscription;
+import com.remotiex.clinicos.domain.PaymobAttempt;
 import com.remotiex.clinicos.domain.SubscriptionInvoice;
 import com.remotiex.clinicos.domain.SubscriptionPayment;
 import com.remotiex.clinicos.domain.SubscriptionPlan;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import com.remotiex.clinicos.domain.enumeration.PaymobPurpose;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionInvoiceStatus;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
+import com.remotiex.clinicos.repository.ex.PaymobAttemptRepositoryEx;
+import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionEventRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionInvoiceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
+import com.remotiex.clinicos.service.ex.dto.PaymobAttemptDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SubscriptionCardDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionInvoiceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionPlanDtoEx;
@@ -38,6 +44,9 @@ public class SubscriptionQueryServiceEx {
     private final SubscriptionInvoiceRepositoryEx invoices;
     private final SubscriptionPaymentRepositoryEx payments;
     private final SubscriptionEventRepositoryEx events;
+    private final PaymobAttemptRepositoryEx attempts;
+    private final SubscriptionCardRepositoryEx cards;
+    private final PaymobPropertiesEx paymob;
     private final ClinicMemberRepositoryEx members;
     private final ClinicClockEx clock;
 
@@ -47,6 +56,9 @@ public class SubscriptionQueryServiceEx {
         SubscriptionInvoiceRepositoryEx invoices,
         SubscriptionPaymentRepositoryEx payments,
         SubscriptionEventRepositoryEx events,
+        PaymobAttemptRepositoryEx attempts,
+        SubscriptionCardRepositoryEx cards,
+        PaymobPropertiesEx paymob,
         ClinicMemberRepositoryEx members,
         ClinicClockEx clock
     ) {
@@ -55,6 +67,9 @@ public class SubscriptionQueryServiceEx {
         this.invoices = invoices;
         this.payments = payments;
         this.events = events;
+        this.attempts = attempts;
+        this.cards = cards;
+        this.paymob = paymob;
         this.members = members;
         this.clock = clock;
     }
@@ -80,6 +95,11 @@ public class SubscriptionQueryServiceEx {
                 .findTop50BySubscription_IdOrderByIdDesc(subscription.getId())
                 .stream()
                 .map(e -> new AdminSubscriptionDtoEx.Event(e.getId(), e.getType(), e.getDetail(), e.getAt(), e.getActorLogin()))
+                .toList(),
+            attempts
+                .findTop30BySubscription_IdOrderByIdDesc(subscription.getId())
+                .stream()
+                .map(SubscriptionQueryServiceEx::toPayment)
                 .toList()
         );
     }
@@ -105,7 +125,37 @@ public class SubscriptionQueryServiceEx {
             members.countByClinic_IdAndRoleAndStatus(clinicId, MemberRole.RECEPTIONIST, MemberStatus.ACTIVE),
             ownerMayChangePlan(s),
             plans.findByIsPublicTrueOrderByPriceAsc().stream().map(SubscriptionQueryServiceEx::toDto).toList(),
-            shown
+            shown,
+            paymob.enabled(),
+            cards
+                .findBySubscription_IdAndRemovedAtIsNullOrderByIsDefaultDescIdDesc(s.getId())
+                .stream()
+                .map(c -> new SubscriptionCardDtoEx(c.getId(), c.getLastFour(), c.getBrand(), Boolean.TRUE.equals(c.getIsDefault())))
+                .toList(),
+            attempts.findFirstBySubscription_IdOrderByIdDesc(s.getId()).map(SubscriptionQueryServiceEx::toDto).orElse(null)
+        );
+    }
+
+    private static PaymobAttemptDtoEx toDto(PaymobAttempt a) {
+        Long invoiceId = a.getInvoice() != null ? a.getInvoice().getId() : null;
+        boolean cardSaved = a.getPurpose() == PaymobPurpose.SAVE_CARD && a.getCard() != null;
+        return new PaymobAttemptDtoEx(a.getId(), a.getPurpose(), a.getStatus(), invoiceId, a.getStartedAt(), cardSaved);
+    }
+
+    private static AdminSubscriptionDtoEx.OnlinePayment toPayment(PaymobAttempt a) {
+        return new AdminSubscriptionDtoEx.OnlinePayment(
+            a.getId(),
+            a.getPurpose(),
+            a.getStatus(),
+            a.getAmount(),
+            a.getInvoice() != null ? SubscriptionServiceEx.number(a.getInvoice()) : null,
+            a.getCard() != null ? a.getCard().getLastFour() : null,
+            a.getPaymobTransactionId(),
+            a.getReference(),
+            a.getError(),
+            a.getStartedAt(),
+            Boolean.TRUE.equals(a.getNeedsRefund()),
+            PaymobServiceEx.unconfirmed(a)
         );
     }
 

@@ -37,6 +37,13 @@ public interface ClinicSubscriptionRepositoryEx extends JpaRepository<ClinicSubs
         @Param("today") LocalDate today
     );
 
+    /** Clinics whose time has run out unpaid, with a saved card to charge. */
+    @Query(
+        "select s.clinic.id from ClinicSubscription s where s.status = :pastDue and exists " +
+            "(select 1 from SubscriptionCard c where c.subscription = s and c.removedAt is null) order by s.id"
+    )
+    List<Long> clinicsToCharge(@Param("pastDue") SubscriptionStatus pastDue);
+
     /** Subscriptions of the clinics this person has the role in, newest first. */
     @Query(
         "select s from ClinicSubscription s where exists (select 1 from ClinicMember m where m.clinic = s.clinic " +

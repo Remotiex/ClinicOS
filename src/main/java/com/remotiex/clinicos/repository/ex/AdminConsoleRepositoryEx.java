@@ -114,6 +114,23 @@ public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
     )
     List<UnpaidSubscription> unpaidSubscriptions();
 
+    @Query(
+        "select c.id as clinicId, c.name as clinicName, count(a) as total, min(a.startedAt) as since " +
+            "from PaymobAttempt a join a.subscription s join s.clinic c where a.needsRefund = true group by c.id, c.name"
+    )
+    List<ClinicIssue> refundsNeeded();
+
+    /** Charges of a saved card without a result since {@code cutoff}. */
+    @Query(
+        "select c.id as clinicId, c.name as clinicName, count(a) as total, min(a.startedAt) as since " +
+            "from PaymobAttempt a join a.subscription s join s.clinic c where a.status = " +
+            ENUMS +
+            "PaymobStatus.PENDING and a.purpose = " +
+            ENUMS +
+            "PaymobPurpose.CARD_CHARGE and a.startedAt < :cutoff group by c.id, c.name"
+    )
+    List<ClinicIssue> unconfirmedCharges(@Param("cutoff") Instant cutoff);
+
     interface UnpaidSubscription {
         Long getClinicId();
         String getClinicName();

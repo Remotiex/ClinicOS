@@ -65,7 +65,11 @@ enum BillingInterval { MONTHLY, YEARLY }
 enum SubscriptionStatus { TRIALING, ACTIVE, COMPED, PAST_DUE, READ_ONLY }
 enum SubscriptionInvoiceKind { RENEWAL, UPGRADE }
 enum SubscriptionInvoiceStatus { OPEN, PAID, VOIDED }
-enum SubscriptionPaymentMethod { INSTAPAY, CASH, BANK_TRANSFER }
+/** CARD and WALLET come from Paymob, never from a person. */
+enum SubscriptionPaymentMethod { INSTAPAY, CASH, BANK_TRANSFER, CARD, WALLET }
+enum PaymobPurpose { CHECKOUT, SAVE_CARD, CARD_CHARGE }
+/** NOT_SENT: nothing was asked of the card, so nothing can have been charged. */
+enum PaymobStatus { PENDING, SUCCEEDED, DECLINED, NOT_SENT, REFUNDED }
 enum SubscriptionEventType {
   STARTED, INVOICED, PAID, INVOICE_VOIDED, PLAN_CHANGED, PLAN_SCHEDULED,
   TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED
@@ -383,6 +387,45 @@ entity SubscriptionEvent {
   actorLogin String required maxlength(50)
 }
 
+/** A card the owner saved at Paymob for renewals. */
+entity SubscriptionCard {
+  /** Paymob's card token, encrypted. */
+  tokenCipher String required maxlength(500)
+  lastFour String required maxlength(4)
+  brand String maxlength(30)
+  isDefault Boolean required
+  addedAt Instant required
+  removedAt Instant
+}
+
+/** One request for money to Paymob. Saved before Paymob is asked, so no charge can go unrecorded. */
+entity PaymobAttempt {
+  purpose PaymobPurpose required
+  status PaymobStatus required
+  amount BigDecimal required min(0)
+  /** Our own reference. Paymob repeats it in its callback. */
+  reference String required unique maxlength(60)
+  paymobIntentionId String maxlength(100)
+  paymobOrderId String maxlength(40)
+  paymobTransactionId String maxlength(40)
+  /** Paymob took money that pays for nothing here. */
+  needsRefund Boolean required
+  error String maxlength(255)
+  startedAt Instant required
+  settledAt Instant
+}
+
+/** A callback with a valid signature, stored before it is acted on. */
+entity PaymobCallback {
+  /** Transaction and outcome, so that a repeat is recognised but a later outcome is not. */
+  eventKey String required unique maxlength(80)
+  /** Without the card token, which is stored encrypted. */
+  payload TextBlob required
+  receivedAt Instant required
+  processedAt Instant
+  error String maxlength(255)
+}
+
 /* ==================== RELATIONSHIPS ==================== */
 
 relationship OneToOne {
@@ -489,6 +532,10 @@ relationship ManyToOne {
   SubscriptionInvoice{plan(code) required} to SubscriptionPlan
   SubscriptionPayment{invoice required} to SubscriptionInvoice
   SubscriptionEvent{subscription required} to ClinicSubscription
+  SubscriptionCard{subscription required} to ClinicSubscription
+  PaymobAttempt{subscription required} to ClinicSubscription
+  PaymobAttempt{invoice} to SubscriptionInvoice
+  PaymobAttempt{card} to SubscriptionCard
 }
 
 /* ==================== GENERATION OPTIONS ==================== */

@@ -12,6 +12,8 @@ import { ATTENTION_KINDS, IAttentionEx } from './clinic.model.ex';
 
 /** Where to look in the clinic for each problem. The others start on the overview. */
 const TAB: Partial<Record<IAttentionEx['kind'], string>> = {
+  REFUND_NEEDED: '/subscription',
+  CHARGE_UNCONFIRMED: '/subscription',
   SUBSCRIPTION_UNPAID: '/subscription',
   CASH_DIFFERENCE: '/activity',
   IDLE: '/activity',
@@ -40,7 +42,7 @@ export const AttentionEx = () => {
       },
     ];
     // The other kinds are true or not, there is nothing to count.
-    if (kind === 'OPEN_COMPLAINTS' || kind === 'CASH_DIFFERENCE') {
+    if (kind !== 'SUBSCRIPTION_UNPAID' && kind !== 'IDLE' && kind !== 'SETUP_UNFINISHED') {
       all.push({ key: 'count', header: translate('exConsole.attention.count'), numeric: true, render: item => number(item.count) });
     }
     return all;

@@ -107,6 +107,9 @@ public class CacheConfiguration {
             createCache(cm, com.remotiex.clinicos.domain.SubscriptionInvoice.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.SubscriptionPayment.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.SubscriptionEvent.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionCard.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PaymobAttempt.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PaymobCallback.class.getName(), jcacheConfiguration);
             // jhipster-needle-redis-add-entry
         };
     }

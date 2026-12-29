@@ -37,7 +37,15 @@ export interface IAuditEntryEx {
   reason?: string | null;
 }
 
-export const ATTENTION_KINDS = ['SUBSCRIPTION_UNPAID', 'OPEN_COMPLAINTS', 'CASH_DIFFERENCE', 'IDLE', 'SETUP_UNFINISHED'] as const;
+export const ATTENTION_KINDS = [
+  'REFUND_NEEDED',
+  'CHARGE_UNCONFIRMED',
+  'SUBSCRIPTION_UNPAID',
+  'OPEN_COMPLAINTS',
+  'CASH_DIFFERENCE',
+  'IDLE',
+  'SETUP_UNFINISHED',
+] as const;
 
 export interface IAttentionEx {
   kind: (typeof ATTENTION_KINDS)[number];
@@ -164,6 +172,22 @@ export interface ISubscriptionInvoiceEx {
   paymentReference?: string | null;
 }
 
+/** A payment through Paymob, whatever came of it. `unconfirmed`: Paymob never said whether the card was charged. */
+export interface IOnlinePaymentEx {
+  id: number;
+  purpose: 'CHECKOUT' | 'SAVE_CARD' | 'CARD_CHARGE';
+  status: 'PENDING' | 'SUCCEEDED' | 'DECLINED' | 'NOT_SENT' | 'REFUNDED';
+  amount: number;
+  invoiceNumber?: string | null;
+  cardLastFour?: string | null;
+  transactionId?: string | null;
+  reference: string;
+  error?: string | null;
+  startedAt: string;
+  needsRefund: boolean;
+  unconfirmed: boolean;
+}
+
 /** What the clinic pays ClinicOS, never what its patients pay. */
 export interface IClinicSubscriptionEx {
   subscription: {
@@ -183,4 +207,5 @@ export interface IClinicSubscriptionEx {
   };
   neverPaid: boolean;
   history: { id: number; type: string; detail?: string | null; at: string; actor: string }[];
+  onlinePayments: IOnlinePaymentEx[];
 }

@@ -236,7 +236,12 @@
         "RESUME": "Resumed the subscription",
         "INVOICE": "Issued a subscription invoice",
         "VOID_INVOICE": "Voided a subscription invoice",
-        "PAYMENT": "Recorded a subscription payment"
+        "PAYMENT": "Recorded a subscription payment",
+        "PAY_WITH_CARD": "Paid the subscription with a saved card",
+        "USE_CARD": "Changed the default card",
+        "REMOVE_CARD": "Removed a saved card",
+        "RESOLVE_CHARGE": "Settled a card charge by hand",
+        "REFUND": "Marked a payment as refunded"
       }
     },
     "attention": {
@@ -263,6 +268,14 @@
       "SUBSCRIPTION_UNPAID": {
         "title": "Unpaid subscriptions",
         "since": "Unpaid since"
+      },
+      "REFUND_NEEDED": {
+        "title": "Money to refund",
+        "since": "Oldest"
+      },
+      "CHARGE_UNCONFIRMED": {
+        "title": "Card charges without an answer",
+        "since": "Oldest"
       }
     },
     "messages": {
@@ -373,7 +386,9 @@
       "method": {
         "INSTAPAY": "InstaPay",
         "BANK_TRANSFER": "Bank transfer",
-        "CASH": "Cash"
+        "CASH": "Cash",
+        "CARD": "Card",
+        "WALLET": "Mobile wallet"
       },
       "history": "History",
       "system": "Automatic",
@@ -443,7 +458,40 @@
         "title": "Void this upgrade invoice?",
         "body": "The clinic stays on its current plan."
       },
-      "since": "Since {{ day }}"
+      "since": "Since {{ day }}",
+      "online": {
+        "title": "Payments through Paymob",
+        "purpose": {
+          "CHECKOUT": "Paid on Paymob's page",
+          "SAVE_CARD": "Saving a card",
+          "CARD_CHARGE": "Charge of a saved card"
+        },
+        "status": {
+          "PENDING": "Not finished",
+          "SUCCEEDED": "Succeeded",
+          "DECLINED": "Declined",
+          "NOT_SENT": "Never reached Paymob",
+          "REFUNDED": "Refunded"
+        },
+        "card": "Card ending in {{ lastFour }}",
+        "needsRefund": "Refund needed",
+        "unconfirmed": "No answer from Paymob",
+        "inPaymob": "In Paymob:"
+      },
+      "resolve": {
+        "do": "Settle",
+        "title": "What does Paymob show?",
+        "body": "Paymob didn't say whether this card was charged. Look for {{ reference }} in Paymob's dashboard first.",
+        "question": "Was the card charged?",
+        "yes": "Yes, the money was taken",
+        "no": "No, nothing was taken",
+        "transaction": "Paymob transaction number"
+      },
+      "refunded": {
+        "do": "Mark as refunded",
+        "title": "Has the money been returned?",
+        "body": "Return it in Paymob first. A refund there usually shows here by itself. Use this only if it does not, or if you returned the money another way."
+      }
     }
   },
   "error": {
@@ -463,6 +511,8 @@
     "renewalinvoice": "A renewal invoice can't be voided. Change the plan, cancel, or give a free period instead.",
     "wrongamount": "The amount must be exactly the invoice's total.",
     "referencerequired": "Write the transfer's reference.",
-    "invoiceclosed": "This invoice is already paid or void. Reload the page."
+    "invoiceclosed": "This invoice is already paid or void. Reload the page.",
+    "notunconfirmed": "This charge has been settled, or is less than an hour old.",
+    "norefund": "This payment doesn't need a refund any more."
   }
 }

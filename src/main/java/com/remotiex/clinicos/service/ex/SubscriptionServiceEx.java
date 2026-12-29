@@ -253,16 +253,53 @@ public class SubscriptionServiceEx {
         if (amount.compareTo(invoice.getTotalAmount()) != 0) {
             throw refuse("The amount must be the invoice's total", "wrongamount");
         }
+        if (method == SubscriptionPaymentMethod.CARD || method == SubscriptionPaymentMethod.WALLET) {
+            throw refuse("Paymob reports its own payments", "invalidmethod");
+        }
         String trimmed = reference == null || reference.isBlank() ? null : reference.trim();
         if (trimmed == null && method != SubscriptionPaymentMethod.CASH) {
             throw refuse("A transfer needs its reference", "referencerequired");
         }
+        return pay(subscription, invoice, method, trimmed);
+    }
+
+    /** The subscription, locked and up to date. */
+    public ClinicSubscription lock(Long clinicId) {
+        return locked(clinicId);
+    }
+
+    /** An invoice that can be paid now, or a refusal. Locks the subscription. */
+    public SubscriptionInvoice requireOpenInvoice(Long clinicId, Long invoiceId) {
+        return openInvoice(locked(clinicId), invoiceId);
+    }
+
+    /** The unpaid invoice for the next period, if there is one. Call with the subscription locked. */
+    public Optional<SubscriptionInvoice> openRenewal(ClinicSubscription subscription) {
+        return open(subscription, SubscriptionInvoiceKind.RENEWAL);
+    }
+
+    /** Marks an invoice paid with money that Paymob took. False when it can't be: already paid, or voided meanwhile. */
+    public boolean payOnline(Long clinicId, Long invoiceId, SubscriptionPaymentMethod method, String reference) {
+        ClinicSubscription subscription = locked(clinicId);
+        Optional<SubscriptionInvoice> invoice = invoices
+            .findOneByIdAndSubscription_Id(invoiceId, subscription.getId())
+            .filter(i -> i.getStatus() == SubscriptionInvoiceStatus.OPEN);
+        invoice.ifPresent(i -> pay(subscription, i, method, reference));
+        return invoice.isPresent();
+    }
+
+    private SubscriptionPayment pay(
+        ClinicSubscription subscription,
+        SubscriptionInvoice invoice,
+        SubscriptionPaymentMethod method,
+        String reference
+    ) {
         SubscriptionPayment payment = payments.save(
             new SubscriptionPayment()
                 .invoice(invoice)
                 .method(method)
                 .amount(invoice.getTotalAmount())
-                .reference(trimmed)
+                .reference(reference)
                 .recordedAt(Instant.now())
                 .recordedBy(currentLogin())
         );

@@ -1,7 +1,9 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.AdminSubscriptionServiceEx;
+import com.remotiex.clinicos.service.ex.PaymobServiceEx;
 import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
+import com.remotiex.clinicos.web.rest.ex.vm.ResolveChargeVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SubscriptionPaymentVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SupportDateVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SupportPlanVM;
@@ -21,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminSubscriptionResourceEx {
 
     private final AdminSubscriptionServiceEx service;
+    private final PaymobServiceEx paymob;
 
-    public AdminSubscriptionResourceEx(AdminSubscriptionServiceEx service) {
+    public AdminSubscriptionResourceEx(AdminSubscriptionServiceEx service, PaymobServiceEx paymob) {
         this.service = service;
+        this.paymob = paymob;
     }
 
     @GetMapping
@@ -77,5 +81,26 @@ public class AdminSubscriptionResourceEx {
         @Valid @RequestBody SubscriptionPaymentVM vm
     ) {
         return service.recordPayment(clinicId, invoiceId, vm);
+    }
+
+    /** Settles a charge that Paymob never reported. */
+    @PostMapping("/online-payments/{paymentId}/resolve")
+    public AdminSubscriptionDtoEx resolveCharge(
+        @PathVariable Long clinicId,
+        @PathVariable Long paymentId,
+        @Valid @RequestBody ResolveChargeVM vm
+    ) {
+        paymob.resolveCharge(clinicId, paymentId, vm.charged(), vm.transactionId(), vm.reason());
+        return service.get(clinicId);
+    }
+
+    @PostMapping("/online-payments/{paymentId}/refunded")
+    public AdminSubscriptionDtoEx markRefunded(
+        @PathVariable Long clinicId,
+        @PathVariable Long paymentId,
+        @Valid @RequestBody SupportReasonVM vm
+    ) {
+        paymob.markRefunded(clinicId, paymentId, vm.reason());
+        return service.get(clinicId);
     }
 }

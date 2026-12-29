@@ -71,6 +71,19 @@ const invoice = (id: number, kind: string, status: string) => ({
   totalAmount: 568.86,
   issuedAt: '2027-01-24T10:00:00Z',
 });
+const online = (id: number, more: object) => ({
+  id,
+  purpose: 'CARD_CHARGE',
+  status: 'SUCCEEDED',
+  amount: 568.86,
+  invoiceNumber: 'SUB-8',
+  cardLastFour: '2346',
+  reference: `clinicos-${id}`,
+  startedAt: '2027-02-01T10:00:00Z',
+  needsRefund: false,
+  unconfirmed: false,
+  ...more,
+});
 const SUBSCRIPTION = {
   subscription: {
     status: 'READ_ONLY',
@@ -86,6 +99,11 @@ const SUBSCRIPTION = {
   },
   neverPaid: false,
   history: [{ id: 1, type: 'READ_ONLY', at: '2027-02-07T00:05:00Z', actor: 'system' }],
+  onlinePayments: [
+    online(3, { status: 'PENDING', unconfirmed: true }),
+    online(2, { transactionId: '777', needsRefund: true }),
+    online(1, { status: 'DECLINED', error: 'Insufficient funds' }),
+  ],
 };
 
 const answers: Record<string, unknown> = {
@@ -242,7 +260,9 @@ describe('The console', () => {
     expect(screen.queryByText('2, no maximum')).not.toBeNull();
     expect(screen.queryByText(/isn't enforced yet/)).not.toBeNull();
     expect(screen.queryByText('Automatic')).not.toBeNull();
-    ['Record payment', 'Void', 'Change plan', 'Give free period'].forEach(action => expect(screen.queryByText(action)).toBeNull());
+    ['Record payment', 'Void', 'Settle', 'Mark as refunded', 'Change plan', 'Give free period'].forEach(action =>
+      expect(screen.queryByText(action)).toBeNull(),
+    );
   });
 
   it('records a payment, asking for a reference unless it was cash', async () => {
@@ -263,6 +283,25 @@ describe('The console', () => {
       }),
     );
     await waitFor(() => expect(document.querySelector('[data-cy="reasonDialog"]')).toBeNull());
+  });
+
+  it('settles a card charge that Paymob never answered', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: SUBSCRIPTION });
+    open('ROLE_OPS', '/ex/admin/clinics/7/subscription');
+    expect(await screen.findByText('Insufficient funds')).not.toBeNull();
+    expect(screen.queryByText('Mark as refunded')).not.toBeNull();
+    fireEvent.click(screen.getByText('Settle'));
+    fireEvent.click(screen.getByLabelText('Yes, the money was taken'));
+    fireEvent.change(screen.getByLabelText('Paymob transaction number'), { target: { value: ' 888 ' } });
+    fireEvent.change(document.querySelector('#support-reason')!, { target: { value: 'seen in Paymob' } });
+    fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('api/admin/ex/clinics/7/subscription/online-payments/3/resolve', {
+        charged: true,
+        transactionId: '888',
+        reason: 'seen in Paymob',
+      }),
+    );
   });
 
   it('makes a custom plan, where an empty maximum means none', async () => {

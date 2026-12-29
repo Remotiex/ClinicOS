@@ -94,32 +94,39 @@ What exists, and where it differs from the sections above:
 - **Nothing else is blocked** when a clinic doesn't pay. That is phase D.
 - The invoice number is `SUB-` and the invoice's ID.
 
-Not there yet: undoing a payment recorded by mistake, and a payment's status and Paymob IDs, which phase B adds.
+Not there yet: undoing a payment recorded by mistake.
 
-## Phase B: Paymob checkout (M)
+## Phases B and C: Paymob checkout, saved cards, renewals and retries (built)
 
-1. The owner pays an invoice on Paymob's page by card or mobile wallet. The card is not saved.
-2. Callback at `/api/ex/public/paymob/callback`, which is already public. Verify the signature from the query
-   string, store the callback, check amount and currency, then mark the payment and invoice together.
-3. The browser returning from Paymob proves nothing. Only the callback marks an invoice paid.
-4. A second successful payment on a paid invoice is recorded and flagged to your team for a refund.
-5. Follow OnSite in the apps: checkout on the web only, and phone apps show status, behind a flag. Check the
-   current App Store and Google Play rules before adding any payment link to them.
-6. Accounts have no email and Paymob requires a valid one, so use a real fallback address.
+Off until the Paymob settings are filled in (`deploy/README.md`). Tested against a stand-in for Paymob, never against
+the real one: make a test payment with Paymob's test keys first.
 
-## Phase C: saved cards, renewals and retries (M)
+- **Code:** `PaymobServiceEx` (payments, cards, charges), `PaymobCallbackServiceEx` (what Paymob reports),
+  `PaymobClientEx` (the two calls), `PaymobSignatureEx`, `CardTokenCipherEx`.
+- **Each payment is a `PaymobAttempt`,** saved before Paymob is called. No database lock is held while Paymob
+  answers.
+- **Paying:** on Paymob's page by card or wallet, from the web app only. The browser coming back proves nothing;
+  Paymob's signed callback to `/api/ex/public/paymob/callback` marks the invoice paid.
+- **Callbacks are stored, then processed.** One that fails on our side is repeated by the hourly job for 7 days. A
+  repeated one changes nothing.
+- **Money that pays for nothing** (a second payment, a wrong amount, a voided invoice) is marked for a refund and
+  shown under "Needs attention". The team refunds it in Paymob, and Paymob's report clears it.
+- **Saving a card** costs 5 EGP, which the screen says first. It isn't taken off an invoice or given back. Card
+  tokens are encrypted, and are deleted with the card. A card typed only to pay an invoice is not kept.
+- **Renewals:** the hourly job charges the default card once the new period has begun, during the 7 days of grace.
+  Upgrade invoices and read-only clinics are never charged automatically.
+- **Retries:** 24 hours apart, 4 declined charges per card and invoice, and a new card starts a new count. An owner
+  can pay with the card themselves an hour after the last try. A charge that never reached Paymob is tried again
+  after an hour.
+- **No readable answer:** the charge stays pending and blocks every other payment of that invoice in the app. After an
+  hour it is under "Needs attention", where Admin or Operations settle it from Paymob's dashboard.
+- **The last card** can't be removed while a paid plan renews. The team has to cancel the plan first.
+- **Outside production, a live key** charges saved cards only for listed clinics.
 
-Keep OnSite's rules, which come from real incidents:
+Different from the first plan: no receipt is sent, because there is no channel for it; the paid invoice in the app
+serves as one. Failed renewals show on the subscription page and in the console, not yet as in-app notices.
 
-- Saving a card charges 5 EGP to verify it, and the screen says so first.
-- One collection per invoice at a time, and at least 1 hour between attempts.
-- Retry every 24 hours, 4 attempts per card. A new card starts a new count.
-- If the reply can't be read, the charge stays pending. It is never marked failed.
-- The last card can't be removed while a paid plan renews.
-- Send one receipt per payment, claimed in the database first.
-
-There is no SMS or email channel yet, so failures appear as in-app notices (plan 3) and in the console's
-"needs attention" page.
+Before adding a payment link to the phone apps, check the App Store and Google Play rules of that day.
 
 ## Phase D: read-only for unpaid clinics (S, but risky)
 

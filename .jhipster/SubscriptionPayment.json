@@ -7,8 +7,9 @@
     {
       "fieldName": "method",
       "fieldType": "SubscriptionPaymentMethod",
+      "fieldTypeDocumentation": "CARD and WALLET come from Paymob, never from a person.",
       "fieldValidateRules": ["required"],
-      "fieldValues": "INSTAPAY,CASH,BANK_TRANSFER"
+      "fieldValues": "INSTAPAY,CASH,BANK_TRANSFER,CARD,WALLET"
     },
     {
       "fieldName": "amount",

@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -14,6 +15,7 @@ import org.hibernate.type.SqlTypes;
 /**
  * The person (FR-41 family profiles). History/no-shows are per profile.
  */
+@Schema(description = "The person (FR-41 family profiles). History/no-shows are per profile.")
 @Entity
 @Table(name = "patient_profile")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

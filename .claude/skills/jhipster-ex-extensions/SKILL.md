@@ -80,6 +80,9 @@ public class BookingResourceEx {
 }
 ```
 
+A path that must work without signing in, or a new `/api/admin/ex/...` path for a role other than
+`ROLE_ADMIN`, needs a rule in `config/ex/SecurityConfigurationEx`. Never add it to `SecurityConfiguration`.
+
 ### 2. Business logic — new service
 ```java
 package com.remotiex.clinicos.service.ex;
@@ -134,9 +137,13 @@ regeneration a non-event: it has none of your code to destroy.
 
 1. Make all schema/relationship changes in `ClinicOS.jdl` (the single source of truth), never by
    hand-editing entities.
-2. Regenerate (`jhipster jdl ClinicOS.jdl` or `jhipster entity ...`).
-3. Review `git diff`: only generated files change; every `*Ex` file in `ex` packages is untouched.
-4. Accept the generated diff wholesale — no custom code to reconcile.
+2. **New entity? Add its name to the lists in `.yo-resolve` before regenerating.** JHipster has no option to skip
+   REST resources, so without this it creates an endpoint that any signed-in user can read and write.
+3. Regenerate (`jhipster jdl ClinicOS.jdl`).
+4. Run `scripts/check-regeneration.sh`. It regenerates again in a temporary copy and fails if a hand-edited file
+   would change, a removed file would return, or a new `*Resource.java` would appear.
+5. Review `git diff`: only generated files change; every `*Ex` file in `ex` packages is untouched.
+6. Accept the generated diff wholesale — no custom code to reconcile.
 
 # Frontend (React / Redux Toolkit / react-router)
 
@@ -163,6 +170,11 @@ app/ex/
   model/
     booking.model.ex.ts          // IBookingEx extends IBooking
 ```
+
+Console pages: `app/ex/clinics/`, with the shared pieces of `app/ex/ui/` (`PageHeaderEx`, `DataTableEx`, `LoadingEx`,
+`useFetchEx`, `useFormatEx`). Add the page to `app/ex/routes.tsx` and to the menu in
+`app/ex/console/console-layout.ex.tsx`. Load clinic data with `useFetchEx`, not a reducer: the store logs its actions
+in development.
 
 ## Naming convention (same `Ex` rule, FE spelling)
 The mandated `Ex` suffix maps to frontend idiom as: **component/const/type name gets `Ex`**, and the
@@ -235,7 +247,7 @@ regeneration** (only by a full app re-gen, which is rare). Add one line to each,
    import ExRoutes from 'app/ex/routes';
    // ...
    <Route path="ex/*" element={
-     <PrivateRoute hasAnyAuthorities={[Authority.USER]}><ExRoutes /></PrivateRoute>
+     <PrivateRoute hasAnyAuthorities={STAFF_AUTHORITIES}><ExRoutes /></PrivateRoute>
    } />
    ```
 2. Register custom reducers in `app/shared/reducers/index.ts`:

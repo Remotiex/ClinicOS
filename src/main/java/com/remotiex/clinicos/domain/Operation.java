@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -16,6 +17,7 @@ import org.hibernate.type.SqlTypes;
 /**
  * FR-60..63: hospital operations. Patient is free text; fee is personal, never in any clinic ledger.
  */
+@Schema(description = "FR-60..63: hospital operations. Patient is free text; fee is personal, never in any clinic ledger.")
 @Entity
 @Table(name = "operation")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

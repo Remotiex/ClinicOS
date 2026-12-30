@@ -57,8 +57,23 @@ public class LedgerPostingServiceEx {
         ShiftInstance shiftInstance,
         UserProfile createdBy,
         String overrideReason,
-        UUID clientId
-    ) {}
+        UUID clientId,
+        /** When it counts. Empty: now. */
+        Instant at
+    ) {
+        public PostingRequest(
+            Clinic clinic,
+            TransactionKind kind,
+            List<PostingLine> lines,
+            Booking booking,
+            ShiftInstance shiftInstance,
+            UserProfile createdBy,
+            String overrideReason,
+            UUID clientId
+        ) {
+            this(clinic, kind, lines, booking, shiftInstance, createdBy, overrideReason, clientId, null);
+        }
+    }
 
     @Transactional
     public LedgerTransaction post(PostingRequest req) {
@@ -72,7 +87,7 @@ public class LedgerPostingServiceEx {
             .createdBy(req.createdBy())
             .overrideReason(req.overrideReason())
             .clientId(req.clientId())
-            .at(Instant.now());
+            .at(req.at() != null ? req.at() : Instant.now());
         transactionRepositoryEx.save(tx);
 
         List<LedgerEntry> entries = new ArrayList<>();

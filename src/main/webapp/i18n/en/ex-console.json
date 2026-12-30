@@ -1,0 +1,668 @@
+{
+  "exConsole": {
+    "notFound": {
+      "title": "Page not found",
+      "body": "The address may be wrong, or the page was removed.",
+      "home": "Go to the start page"
+    },
+    "forTeam": "Admin site for the Clinic OS team.",
+    "signOut": "Sign out",
+    "field": {
+      "login": "Login",
+      "password": "Password",
+      "newPassword": "New password",
+      "repeatPassword": "Repeat the new password",
+      "name": "Name",
+      "role": "Role"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "remember": "Keep me signed in",
+      "submit": "Sign in",
+      "failed": "Couldn't sign in. Check your login and password, then try again.",
+      "help": "Forgot your password? Ask a Clinic OS admin."
+    },
+    "firstPassword": {
+      "title": "Choose your password",
+      "intro": "It replaces the temporary one. Use at least {{ min }} characters.",
+      "submit": "Save and continue",
+      "tooShort": "Use at least {{ min }} characters.",
+      "different": "The two passwords are different."
+    },
+    "clinicAccount": {
+      "title": "This site is for the Clinic OS team",
+      "body": "You're signed in with a clinic account. To manage your clinic, open the Clinic OS app and sign in with your phone number."
+    },
+    "staffAccount": {
+      "title": "New staff account",
+      "intro": "For people who work at Clinic OS. You'll get a temporary password to pass on, and they choose their own when they first sign in.",
+      "loginHint": "Starts with an English letter. Letters, numbers, dots, dashes and underscores.",
+      "submit": "Create account",
+      "created": "Account created",
+      "once": "Copy the password now. It won't be shown again.",
+      "temporaryPassword": "Temporary password",
+      "another": "Create another",
+      "allUsers": "All users"
+    },
+    "role": {
+      "ADMIN": "Admin: everything, including staff accounts",
+      "OPS": "Operations: clinics, problems, messages and support actions",
+      "MANAGEMENT": "Management: sees clinics and their activity, read only"
+    },
+    "menu": {
+      "main": "Main menu",
+      "clinics": "Clinics",
+      "newStaff": "New staff account",
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "skip": "Skip to the content",
+      "attention": "Needs attention",
+      "messages": "Messages",
+      "team": "Clinic OS team",
+      "allUsers": "All users",
+      "system": "System",
+      "development": "Development",
+      "notices": "Notices",
+      "dashboard": "Dashboard"
+    },
+    "error": {
+      "offline": "Couldn't reach the server. Check your connection and try again.",
+      "general": "That didn't work. Please try again.",
+      "notFound": "This clinic doesn't exist."
+    },
+    "common": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "none": "None",
+      "never": "Never",
+      "cancel": "Cancel",
+      "done": "Done",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {{ page }} of {{ pages }}",
+      "total": "Total: {{ total }}",
+      "yes": "Yes",
+      "no": "No",
+      "clinic": "Clinic",
+      "currency": "{{ amount }} EGP",
+      "separator": ", "
+    },
+    "clinics": {
+      "title": "Clinics",
+      "search": "Search by clinic, owner or phone",
+      "submitSearch": "Search",
+      "empty": "No clinics match.",
+      "owner": "Owner",
+      "setup": "Setup",
+      "lastActivity": "Last activity",
+      "created": "Joined",
+      "ready": "Ready",
+      "missing": "Missing: {{ steps }}",
+      "filter": {
+        "label": "Show",
+        "ALL": "All",
+        "READY": "Ready",
+        "SETUP_UNFINISHED": "Setup not finished",
+        "IDLE": "No activity in 7 days"
+      }
+    },
+    "step": {
+      "doctor": "Doctor",
+      "services": "Services",
+      "shifts": "Shifts",
+      "pay": "Doctor pay",
+      "policy": "Booking policy"
+    },
+    "clinic": {
+      "back": "All clinics",
+      "whatsappOwner": "WhatsApp the owner",
+      "sections": "Clinic pages",
+      "tab": {
+        "overview": "Overview",
+        "activity": "Activity",
+        "staff": "Staff",
+        "subscription": "Subscription",
+        "audit": "Audit log"
+      },
+      "setup": "Setup",
+      "stepDone": "Done",
+      "stepMissing": "Missing",
+      "details": "Details",
+      "specialty": "Specialty",
+      "address": "Address",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "confirmation": "Booking confirmation",
+      "queue": "Queue order",
+      "price": "Price",
+      "followup": "Follow-up",
+      "followupValue": "{{ price }} within {{ days }} days",
+      "doctor": "Doctor",
+      "wholeClinic": "Whole clinic",
+      "service": "Service",
+      "status": "Status",
+      "day": "Day",
+      "time": "Time",
+      "capacity": "Capacity",
+      "booking": "Booking",
+      "model": "Pay",
+      "collects": "Payments collected by",
+      "from": "From",
+      "until": "Until",
+      "now": "Now",
+      "percentage": "{{ percent }}% to the doctor",
+      "percentageKind": "{{ kind }}: {{ percent }}%",
+      "rent": "{{ amount }} per shift",
+      "policyWindow": "Free cancellation",
+      "policyHours": "Up to {{ hours }} hours before",
+      "policyDeposit": "Deposit required",
+      "policyNotes": "Notes",
+      "noServices": "No services yet.",
+      "noShifts": "No shifts yet.",
+      "noPay": "No pay agreements yet.",
+      "noPolicy": "No booking policy yet."
+    },
+    "activity": {
+      "bookings": "Bookings",
+      "visits": "Completed visits",
+      "noShows": "No-shows",
+      "payments": "Payments",
+      "date": "Date",
+      "dayClose": "Day close",
+      "notClosed": "Not closed",
+      "exact": "Cash matched",
+      "short": "Short by {{ amount }}",
+      "over": "Over by {{ amount }}",
+      "period": "Period",
+      "note": "Bookings count on the day of the visit, payments on the day they were recorded."
+    },
+    "staff": {
+      "name": "Name",
+      "role": "Role",
+      "phone": "Phone",
+      "status": "Status",
+      "actions": "Actions",
+      "reset": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "resetTitle": "Reset the password of {{ name }}?",
+      "resetBody": "The current password stops working and you get a temporary one to pass on. Devices already signed in stay signed in.",
+      "deactivateTitle": "Deactivate {{ name }}?",
+      "deactivateBody": "They can no longer open this clinic. You can activate them again later.",
+      "activateTitle": "Activate {{ name }}?",
+      "activateBody": "They can open this clinic again.",
+      "reason": "Reason",
+      "reasonHint": "Saved in the audit log. Don't write patient details.",
+      "newPassword": "New temporary password",
+      "passOn": "Call them on their own number and pass it on. It won't be shown again."
+    },
+    "audit": {
+      "when": "When",
+      "who": "Who",
+      "what": "What",
+      "reason": "Reason",
+      "team": "Clinic OS team",
+      "empty": "Nothing recorded yet.",
+      "note": "Amounts, and reasons typed by the clinic, aren't shown here: they can hold patient details.",
+      "PatientAccount": {
+        "BLOCK": "Blocked a patient's number",
+        "UNBLOCK": "Unblocked a patient's number"
+      },
+      "BookingLine": {
+        "ADD": "Added a service to a bill",
+        "REMOVE": "Removed a service from a bill",
+        "PRICE": "Changed a price on a bill",
+        "ADD_AFTER_DONE": "Added a forgotten service to a finished visit"
+      },
+      "DayClose": {
+        "CLOSE": "Closed the day"
+      },
+      "Settlement": {
+        "PAYOUT": "Recorded a doctor payout"
+      },
+      "PaymentComplaint": {
+        "RESOLVE_ADJUST": "Resolved a complaint by correcting the payment",
+        "RESOLVE_DISMISS": "Dismissed a complaint"
+      },
+      "Clinic": {
+        "COPY_FROM_CLINIC": "Copied setup from another clinic"
+      },
+      "Payment": {
+        "RECORD": "Recorded a payment",
+        "EDIT": "Corrected a payment",
+        "VOID": "Cancelled a payment",
+        "ADD_PROOF": "Added a transfer screenshot",
+        "REPLACE_PROOF": "Replaced a transfer screenshot"
+      },
+      "ClinicMember": {
+        "PASSWORD_RESET": "Reset a staff member's password",
+        "DEACTIVATE": "Deactivated a staff member",
+        "ACTIVATE": "Activated a staff member"
+      },
+      "ClinicSubscription": {
+        "PLAN": "Changed the subscription plan",
+        "EXTEND_TRIAL": "Extended the trial",
+        "COMP": "Gave a free period",
+        "CANCEL": "Cancelled the subscription",
+        "RESUME": "Resumed the subscription",
+        "INVOICE": "Issued a subscription invoice",
+        "VOID_INVOICE": "Voided a subscription invoice",
+        "PAYMENT": "Recorded a subscription payment",
+        "PAY_WITH_CARD": "Paid the subscription with a saved card",
+        "USE_CARD": "Changed the default card",
+        "REMOVE_CARD": "Removed a saved card",
+        "RESOLVE_CHARGE": "Settled a card charge by hand",
+        "REFUND": "Marked a payment as refunded"
+      },
+      "Notice": {
+        "PUBLISH": "Published a notice",
+        "WITHDRAW": "Withdrew a notice"
+      },
+      "Export": {
+        "PATIENTS": "Exported the patient list",
+        "VISITS": "Exported visits",
+        "PAYMENTS": "Exported payments",
+        "SETTLEMENTS": "Exported doctor settlements"
+      },
+      "ShiftInstance": {
+        "SUBSTITUTE": "Gave a shift to another doctor"
+      }
+    },
+    "attention": {
+      "title": "Needs attention",
+      "subtitle": "Clinics that may need a call.",
+      "allGood": "Nothing needs attention right now.",
+      "count": "Count",
+      "OPEN_COMPLAINTS": {
+        "title": "Open payment complaints",
+        "since": "Oldest"
+      },
+      "CASH_DIFFERENCE": {
+        "title": "Cash differences in the last 7 days",
+        "since": "Latest"
+      },
+      "IDLE": {
+        "title": "No booking activity in 7 days",
+        "since": "Last activity"
+      },
+      "SETUP_UNFINISHED": {
+        "title": "Setup not finished",
+        "since": "Joined"
+      },
+      "SUBSCRIPTION_UNPAID": {
+        "title": "Unpaid subscriptions",
+        "since": "Unpaid since"
+      },
+      "REFUND_NEEDED": {
+        "title": "Money to refund",
+        "since": "Oldest"
+      },
+      "CHARGE_UNCONFIRMED": {
+        "title": "Card charges without an answer",
+        "since": "Oldest"
+      }
+    },
+    "messages": {
+      "title": "Messages",
+      "subtitle": "How many messages each clinic has, never what they say. No SMS or WhatsApp provider is connected yet, so new messages stay in Waiting.",
+      "empty": "No messages in this period.",
+      "waiting": "Waiting",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "failed": "Failed"
+    },
+    "value": {
+      "role": {
+        "OWNER": "Owner",
+        "DOCTOR": "Doctor",
+        "RECEPTIONIST": "Receptionist"
+      },
+      "status": {
+        "ACTIVE": "Active",
+        "DEACTIVATED": "Deactivated"
+      },
+      "confirmation": {
+        "AUTO": "Automatic",
+        "APPROVAL": "Approve each"
+      },
+      "queue": {
+        "STRICT_NUMBER": "By number",
+        "ARRIVAL_ORDER": "By arrival"
+      },
+      "kind": {
+        "KASHF": "Examination",
+        "ESTESHARA": "Consultation",
+        "PROCEDURE": "Procedure",
+        "FILE_FEE": "File fee",
+        "OTHER": "Other"
+      },
+      "booking": {
+        "NUMBER": "By number",
+        "SLOTS": "By time slots"
+      },
+      "model": {
+        "PERCENTAGE": "Percentage split",
+        "SHIFT_RENT": "Shift rent",
+        "SALARY": "Salary",
+        "HYBRID": "Hybrid"
+      },
+      "collects": {
+        "CLINIC": "Clinic",
+        "DOCTOR": "Doctor"
+      }
+    },
+    "lastDays": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days"
+    },
+    "subscription": {
+      "statusTitle": "Status",
+      "planTitle": "Plan",
+      "price": "Price before VAT",
+      "per": {
+        "MONTHLY": "{{ amount }} a month",
+        "YEARLY": "{{ amount }} a year"
+      },
+      "interval": {
+        "MONTHLY": "Monthly",
+        "YEARLY": "Yearly"
+      },
+      "covered": {
+        "TRIALING": "Trial ends on",
+        "ACTIVE": "Next period starts on",
+        "COMPED": "Free until",
+        "PAST_DUE": "Unpaid since",
+        "READ_ONLY": "Unpaid since"
+      },
+      "until": "Until {{ day }}",
+      "doctors": "Active doctors",
+      "receptionists": "Active receptionists",
+      "used": "{{ used }} of {{ max }}",
+      "usedUnlimited": "{{ used }}, no maximum",
+      "grace": "The status changes to read-only on {{ day }} unless the invoice is paid.",
+      "readOnlyNow": "The clinic can view and export its data but can't change it until its subscription is paid.",
+      "next": "Moves to {{ plan }} on {{ day }}.",
+      "cancelled": "Cancelled. Access stays until {{ day }}.",
+      "status": {
+        "TRIALING": "Trial",
+        "ACTIVE": "Active",
+        "COMPED": "Free",
+        "PAST_DUE": "Unpaid",
+        "READ_ONLY": "Read-only"
+      },
+      "invoices": "Invoices",
+      "noInvoices": "No invoices yet. The first one is issued 7 days before the trial or free period ends.",
+      "number": "Invoice",
+      "for": "For",
+      "total": "Total",
+      "vat": "{{ net }} + {{ vat }} VAT",
+      "period": "{{ from }} to {{ to }}",
+      "kind": {
+        "RENEWAL": "{{ plan }} plan",
+        "UPGRADE": "Upgrade to {{ plan }}"
+      },
+      "invoiceStatus": {
+        "OPEN": "Unpaid",
+        "PAID": "Paid",
+        "VOIDED": "Void"
+      },
+      "method": {
+        "INSTAPAY": "InstaPay",
+        "BANK_TRANSFER": "Bank transfer",
+        "CASH": "Cash",
+        "CARD": "Card",
+        "WALLET": "Mobile wallet"
+      },
+      "history": "History",
+      "signUp": "At sign-up",
+      "system": "Automatic",
+      "event": {
+        "STARTED": "Started",
+        "INVOICED": "Invoice issued",
+        "PAID": "Invoice paid",
+        "INVOICE_VOIDED": "Invoice voided",
+        "PLAN_CHANGED": "Plan changed",
+        "PLAN_SCHEDULED": "Plan change scheduled",
+        "TRIAL_EXTENDED": "Trial extended",
+        "COMPED": "Free period given",
+        "PAST_DUE": "Became unpaid",
+        "READ_ONLY": "Became read-only",
+        "CANCELLED": "Cancelled",
+        "RESUMED": "Resumed"
+      },
+      "freeUntil": "First day that isn't free",
+      "freeUntilHint": "The next period starts on this day.",
+      "plan": {
+        "do": "Change plan",
+        "title": "Change the plan?",
+        "body": "On a paid plan, a dearer plan starts once its invoice for the days left is paid, and a cheaper one starts with the next period. Otherwise the change is immediate.",
+        "custom": "Custom plan for this clinic",
+        "interval": "Paid",
+        "price": "Price before VAT, in EGP",
+        "maxDoctors": "Most doctors",
+        "maxReceptionists": "Most receptionists",
+        "emptyUnlimited": "Leave empty for no maximum."
+      },
+      "trial": {
+        "do": "Extend trial",
+        "title": "Extend the trial?",
+        "body": "Up to 90 days from today. An unpaid invoice is voided."
+      },
+      "comp": {
+        "do": "Give free period",
+        "title": "Give a free period?",
+        "body": "The clinic pays nothing until the date you choose. An unpaid invoice is voided."
+      },
+      "invoice": {
+        "do": "Issue next invoice",
+        "title": "Issue the next invoice now?",
+        "body": "For a clinic that wants to pay early. It doesn't lose any days it already has."
+      },
+      "cancel": {
+        "do": "Cancel subscription",
+        "title": "Cancel the subscription?",
+        "body": "The clinic keeps access until {{ day }}, or loses it now if that day has passed. Unpaid invoices are voided."
+      },
+      "resume": {
+        "do": "Resume subscription",
+        "title": "Resume the subscription?",
+        "body": "The clinic is invoiced again. If its time has run out, an invoice starting today is issued now."
+      },
+      "payment": {
+        "do": "Record payment",
+        "title": "Record a payment?",
+        "body": "{{ number }}: {{ total }}. Record it only after the money has arrived. It can't be undone here.",
+        "method": "Paid by",
+        "amount": "Amount received, in EGP",
+        "reference": "Transfer reference",
+        "referenceOptional": "Reference (optional)"
+      },
+      "void": {
+        "do": "Void",
+        "title": "Void this upgrade invoice?",
+        "body": "The clinic stays on its current plan."
+      },
+      "since": "Since {{ day }}",
+      "online": {
+        "title": "Payments through Paymob",
+        "purpose": {
+          "CHECKOUT": "Paid on Paymob's page",
+          "SAVE_CARD": "Saving a card",
+          "CARD_CHARGE": "Charge of a saved card"
+        },
+        "status": {
+          "PENDING": "Not finished",
+          "SUCCEEDED": "Succeeded",
+          "DECLINED": "Declined",
+          "NOT_SENT": "Never reached Paymob",
+          "REFUNDED": "Refunded"
+        },
+        "card": "Card ending in {{ lastFour }}",
+        "needsRefund": "Refund needed",
+        "unconfirmed": "No answer from Paymob",
+        "inPaymob": "In Paymob:"
+      },
+      "resolve": {
+        "do": "Settle",
+        "title": "What does Paymob show?",
+        "body": "Paymob didn't say whether this card was charged. Look for {{ reference }} in Paymob's dashboard first.",
+        "question": "Was the card charged?",
+        "yes": "Yes, the money was taken",
+        "no": "No, nothing was taken",
+        "transaction": "Paymob transaction number"
+      },
+      "refunded": {
+        "do": "Mark as refunded",
+        "title": "Has the money been returned?",
+        "body": "Return it in Paymob first. A refund there usually shows here by itself. Use this only if it does not, or if you returned the money another way."
+      }
+    },
+    "notices": {
+      "language": "en",
+      "title": "Notices",
+      "subtitle": "Clinics read these in the Clinic OS app. A notice can’t be changed after publishing: withdraw it and publish a new one.",
+      "new": "New notice",
+      "empty": "No notices yet.",
+      "notice": "Notice",
+      "kind": "Type",
+      "audience": "Who sees it",
+      "INFO": "News",
+      "TERMS": "Changed terms",
+      "OWNERS": "Clinic owners",
+      "EVERYONE": "Owners, doctors and receptionists",
+      "titleAr": "Title in Arabic",
+      "titleEn": "Title in English",
+      "bodyAr": "Text in Arabic",
+      "bodyEn": "Text in English",
+      "lastDay": "Last day to show it",
+      "lastDayHint": "Leave empty to show it until you withdraw it. Clinics that join later don’t see it.",
+      "publish": "Publish",
+      "publishTitle": "Publish this notice?",
+      "publishBody_OWNERS": "The owners of all current clinics will see it in the app.",
+      "publishBody_EVERYONE": "Everyone who works in a current clinic will see it in the app.",
+      "published": "Published",
+      "state": "Status",
+      "SHOWN": "Shown",
+      "ENDED": "Ended",
+      "WITHDRAWN": "Withdrawn",
+      "until": "Until {{ day }}",
+      "readers": "People who read it",
+      "actions": "Actions",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this notice?",
+      "withdrawBody": "Clinics stop seeing it. It stays in this list."
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "All clinics together. Figures of a single clinic are on its own page.",
+      "period": "{{ from }} to {{ to }}. Counted {{ at }}.",
+      "recurring": {
+        "title": "Recurring revenue",
+        "subtitle": "Subscriptions as a steady income, before VAT. A clinic counts from its first payment until it becomes read-only, so also during its 7 days of grace. Trials and free periods don't count.",
+        "monthly": "MRR",
+        "monthlyHint": "Monthly recurring revenue, now. A yearly price counts as one twelfth.",
+        "annual": "ARR",
+        "annualHint": "Annual recurring revenue: the same for a year, if nothing changes.",
+        "average": "Average per clinic",
+        "averageHint": "MRR divided by paying clinics: {{ customers }}.",
+        "churn": "Churn",
+        "churnHint": "In this period. Clinics lost: {{ lost }} of the {{ start }} that were paying when it began.",
+        "lostIncome": "MRR lost",
+        "lostIncomeHint": "The monthly revenue of the clinics lost in this period.",
+        "chart": "How MRR changed each month",
+        "chartHint": "The last 12 months. This month is counted up to today.",
+        "table": "Figures by month",
+        "month": "Month",
+        "end": "MRR at the end",
+        "added": "New",
+        "upgraded": "Upgrades",
+        "downgraded": "Downgrades",
+        "lost": "Lost",
+        "noChanges": "No clinic has paid for a subscription yet."
+      },
+      "revenue": {
+        "title": "Revenue",
+        "subtitle": "What clinics pay Clinic OS for their subscription.",
+        "received": "Received",
+        "receivedHint": "Subscription payments in this period, with VAT. Fully refunded ones are left out.",
+        "unpaid": "Overdue now",
+        "unpaidHint": "With VAT. Clinics: {{ clinics }}. Only clinics that have paid before.",
+        "trialsStarted": "Trials started",
+        "trialsStartedHint": "In this period.",
+        "converted": "Trials turned into customers",
+        "convertedHint": "Clinics that had a trial and paid for the first time in this period. The trial may have started earlier.",
+        "failedPayments": "Declined online payments",
+        "failedPaymentsHint": "In this period, retries included. Clinics: {{ clinics }}.",
+        "cancelled": "Cancellations",
+        "cancelledHint": "Clinics that cancelled in this period and haven't resumed."
+      },
+      "plans": {
+        "title": "Clinics by plan, now",
+        "empty": "No clinic has a subscription yet.",
+        "plan": "Plan",
+        "custom": "Custom plans",
+        "trialing": "Trial",
+        "active": "Paying",
+        "comped": "Free",
+        "pastDue": "Unpaid",
+        "readOnly": "Read-only"
+      },
+      "growth": {
+        "title": "Growth",
+        "total": "Clinics",
+        "totalHint": "All that ever signed up.",
+        "created": "New clinics",
+        "createdHint": "Signed up in this period.",
+        "ready": "New and set up",
+        "readyHint": "Of the {{ created }} new clinics, how many have finished setup.",
+        "booked": "New with a booking",
+        "bookedHint": "Of the {{ created }} new clinics, how many have had a booking.",
+        "active": "Active clinics",
+        "activeHint": "Clinics with booking activity in this period."
+      },
+      "weeks": {
+        "title": "Active clinics per week",
+        "hint": "Clinics with booking activity in each of the last 12 weeks. The last week ends today.",
+        "range": "{{ from }} – {{ to }}"
+      },
+      "usage": {
+        "title": "Usage",
+        "bookings": "Bookings",
+        "bookingsHint": "With a visit day in this period, cancelled ones included.",
+        "visits": "Finished visits",
+        "visitsHint": "Closed at the desk.",
+        "noShowRate": "No-show rate",
+        "noShowRateHint": "{{ noShows }} no-shows out of {{ all }} no-shows and finished visits.",
+        "paidShare": "Visits with a payment",
+        "paidShareHint": "{{ paid }} of {{ visits }} finished visits. The others may be free, unpaid or paid to the doctor directly.",
+        "recorded": "Recorded by clinics",
+        "recordedHint": "Payments from patients in this period, after corrections. This is the clinics' money, not ours.",
+        "recordedHidden": "Recorded by clinics",
+        "recordedHiddenHint": "Shown once at least 3 clinics have recorded payments in this period, so it can't give away what one clinic takes."
+      }
+    }
+  },
+  "error": {
+    "samepassword": "Choose a password other than the temporary one.",
+    "teamaccount": "This account belongs to the Clinic OS team, so its password can't be reset here.",
+    "noaccount": "This person has no account to sign in with.",
+    "cannotchangeowner": "The owner can't be deactivated.",
+    "planlimit": "The clinic's plan has no room for them. Change the plan first.",
+    "invoiceopen": "There is already an unpaid invoice.",
+    "sameplan": "The clinic already has this plan.",
+    "stafftoomany": "The clinic has more active staff than this plan allows.",
+    "nextplanpaid": "The clinic already paid for its next plan. Change it after that plan starts.",
+    "notintrial": "This clinic already paid, so it can't have a trial. Give it a free period instead.",
+    "invaliddate": "Choose a later date than the clinic already has. A trial can be up to 90 days from today.",
+    "subscriptioncancelled": "The subscription is cancelled or has ended.",
+    "notcancelled": "The subscription isn't cancelled.",
+    "renewalinvoice": "A renewal invoice can't be voided. Change the plan, cancel, or give a free period instead.",
+    "wrongamount": "The amount must be exactly the invoice's total.",
+    "referencerequired": "Write the transfer's reference.",
+    "invoiceclosed": "This invoice is already paid or void. Reload the page.",
+    "notunconfirmed": "This charge has been settled, or is less than an hour old.",
+    "norefund": "This payment doesn't need a refund any more.",
+    "noticelastday": "The last day has already passed."
+  }
+}

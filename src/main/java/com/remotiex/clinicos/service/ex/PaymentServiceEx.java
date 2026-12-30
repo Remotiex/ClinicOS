@@ -14,6 +14,7 @@ import com.remotiex.clinicos.domain.enumeration.CollectionBy;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
 import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -95,6 +97,7 @@ public class PaymentServiceEx {
         this.audit = audit;
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED) // Reads after the lock must see what the last holder saved.
     public PaymentDtoEx record(Long clinicId, Long bookingId, RecordPaymentVM vm) {
         ClinicMember actor = tenant.requireMember(clinicId, DESK);
 
@@ -116,6 +119,7 @@ public class PaymentServiceEx {
             booking,
             vm.getAmount(),
             paymentRepositoryEx.totalPaidForBooking(bookingId).add(vm.getAmount()),
+            vm.getMethod(),
             TransactionKind.VISIT_PAYMENT,
             actor.getUserProfile(),
             null,
@@ -128,7 +132,6 @@ public class PaymentServiceEx {
             .transaction(tx)
             .method(vm.getMethod())
             .amount(vm.getAmount())
-            .screenshotUrl(vm.getScreenshotUrl())
             .verifiedBy(actor.getUserProfile())
             .clientId(vm.getClientId());
         paymentRepositoryEx.save(payment);
@@ -136,7 +139,15 @@ public class PaymentServiceEx {
         // FR-56: the receipt goes out because a payment was recorded — the receptionist has no say.
         receipts.issueFor(payment);
 
-        audit.record(clinic, actor.getUserProfile(), "Payment", payment.getId(), "RECORD", null, "amount=" + vm.getAmount());
+        audit.record(
+            clinic,
+            actor.getUserProfile(),
+            "Payment",
+            payment.getId(),
+            "RECORD",
+            null,
+            "booking=" + bookingId + "; amount=" + vm.getAmount()
+        );
         return toDto(payment);
     }
 
@@ -180,6 +191,7 @@ public class PaymentServiceEx {
                 booking,
                 correctedAmount,
                 paymentRepositoryEx.totalPaidForBooking(booking.getId()).subtract(before).add(correctedAmount),
+                payment.getMethod(),
                 kind,
                 actor,
                 kind == TransactionKind.OWNER_OVERRIDE ? reason : null,
@@ -201,7 +213,7 @@ public class PaymentServiceEx {
             payment.getId(),
             correctedAmount.compareTo(BigDecimal.ZERO) == 0 ? "VOID" : "EDIT",
             "amount=" + before,
-            "amount=" + correctedAmount + "; reason=" + reason
+            "booking=" + booking.getId() + "; amount=" + correctedAmount + "; reason=" + reason
         );
         return toDto(payment);
     }
@@ -212,7 +224,7 @@ public class PaymentServiceEx {
      * Money received for a visit. If checkout closed the visit with a balance, that balance was already
      * split with the doctor and booked as the patient's debt, so collecting it only clears the debt:
      * <pre>
-     *   CLINIC_CASH        +amount
+     *   CLINIC_CASH        +amount         (CLINIC_BANK unless the patient paid cash)
      *   PATIENT_CREDIT     -settled        (debt booked at checkout that this money pays off)
      *   CLINIC_REVENUE     -clinicShare    (split of what is left: amount - settled)
      *   DOCTOR_PAYABLE     -doctorShare
@@ -225,6 +237,7 @@ public class PaymentServiceEx {
         Booking booking,
         BigDecimal amount,
         BigDecimal totalPaid,
+        PaymentMethod method,
         TransactionKind kind,
         UserProfile actor,
         String overrideReason,
@@ -235,7 +248,7 @@ public class PaymentServiceEx {
         guardSelfCollected(split);
 
         List<PostingLine> lines = new ArrayList<>();
-        lines.add(new PostingLine(cashAccount(clinic), amount, "visit " + booking.getId()));
+        lines.add(new PostingLine(accounts.moneyAccount(clinic, method == PaymentMethod.CASH), amount, "visit " + booking.getId()));
         if (settled.signum() > 0) {
             LedgerAccount debt = accounts.patientAccount(clinic, LedgerAccountType.PATIENT_CREDIT, booking.getAccount());
             lines.add(new PostingLine(debt, settled.negate(), "balance paid, visit " + booking.getId()));
@@ -256,7 +269,7 @@ public class PaymentServiceEx {
     /**
      * The canonical visit posting:
      * <pre>
-     *   &lt;debit account&gt;  +amount        (CLINIC_CASH when collected, PATIENT_CREDIT when owed)
+     *   &lt;debit account&gt;  +amount        (PATIENT_CREDIT when owed)
      *   CLINIC_REVENUE     -clinicShare
      *   DOCTOR_PAYABLE     -doctorShare    (negative ⇒ the clinic owes the doctor)
      * </pre>
@@ -301,12 +314,10 @@ public class PaymentServiceEx {
         return ledger.post(new PostingRequest(clinic, kind, lines, booking, booking.getShiftInstance(), actor, overrideReason, clientId));
     }
 
-    LedgerAccount cashAccount(Clinic clinic) {
-        return accounts.clinicAccount(clinic, LedgerAccountType.CLINIC_CASH);
-    }
-
     /**
      * The split for this visit, from the agreement effective on the VISIT DATE, allocated PER LINE.
+     *
+     * <p>{@code amount} is the next money to post for the visit; what was already posted is taken into account.
      *
      * <p>The lines matter: a كشف and a فتح ملف on the same bill do NOT share one percentage (FR-18/64).
      */
@@ -315,7 +326,14 @@ public class PaymentServiceEx {
         ClinicMember doctor = shift.getDoctorMember();
         LocalDate visitDate = shift.getDate();
         List<BookingLine> lines = bookingLineRepositoryEx.findByBooking_IdOrderByIdAsc(booking.getId());
-        return allocator.split(clinicId, doctor.getId(), visitDate, amount, lines);
+        BigDecimal postedDoctor = postedShare(clinicId, booking, LedgerAccountType.DOCTOR_PAYABLE);
+        BigDecimal postedTotal = postedDoctor.add(postedShare(clinicId, booking, LedgerAccountType.CLINIC_REVENUE));
+        return allocator.splitNext(clinicId, doctor.getId(), visitDate, amount, lines, postedTotal, postedDoctor);
+    }
+
+    /** One side's share of this visit so far. Shares are credits in the ledger, so the sign is flipped. */
+    private BigDecimal postedShare(Long clinicId, Booking booking, LedgerAccountType type) {
+        return entryRepositoryEx.balanceForBooking(clinicId, booking.getId(), type).negate();
     }
 
     /**
@@ -347,7 +365,7 @@ public class PaymentServiceEx {
 
     private Booking load(Long clinicId, Long bookingId) {
         return bookingRepositoryEx
-            .findOneByIdAndClinic_Id(bookingId, clinicId)
+            .findOneForBilling(bookingId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
     }
 
@@ -362,6 +380,7 @@ public class PaymentServiceEx {
             receipt != null ? receipt.getId() : null,
             receipt != null ? receipt.getReceiptNo() : null,
             receipt != null ? receipt.getVersion() : null,
+            receipt != null && receipt.getMessage() != null ? receipt.getMessage().getStatus() : null,
             p.getClientId()
         );
     }

@@ -2,6 +2,7 @@ package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.Payment;
 import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
+import com.remotiex.clinicos.repository.ex.BookingLineRepositoryEx.BookingTotal;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,6 +25,13 @@ public interface PaymentRepositoryEx extends JpaRepository<Payment, Long> {
     /** What has actually been collected for a visit (edits/voids are reflected in Payment.amount). */
     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.booking.id = :bookingId")
     BigDecimal totalPaidForBooking(@Param("bookingId") Long bookingId);
+
+    /** What each visit in a shift has paid. A visit without payments has no row. */
+    @Query(
+        "select p.booking.id as bookingId, sum(p.amount) as total from Payment p " +
+            "where p.clinic.id = :clinicId and p.booking.shiftInstance.id = :shiftInstanceId group by p.booking.id"
+    )
+    List<BookingTotal> totalsPaidInShift(@Param("clinicId") Long clinicId, @Param("shiftInstanceId") Long shiftInstanceId);
 
     // --- Owner dashboard (F1: FR-51) — bucketed by shiftInstance.date (already clinic-local) ---
 

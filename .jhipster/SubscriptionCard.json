@@ -1,0 +1,55 @@
+{
+  "annotations": {
+    "changelogDate": "20261229111827"
+  },
+  "applications": ["clinicos"],
+  "documentation": "A card the owner saved at Paymob for renewals.",
+  "fields": [
+    {
+      "documentation": "Paymob's card token, encrypted.",
+      "fieldName": "tokenCipher",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "500"
+    },
+    {
+      "fieldName": "lastFour",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "4"
+    },
+    {
+      "fieldName": "brand",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "30"
+    },
+    {
+      "fieldName": "isDefault",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "addedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "removedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionCard",
+  "relationships": [
+    {
+      "otherEntityName": "clinicSubscription",
+      "relationshipName": "subscription",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

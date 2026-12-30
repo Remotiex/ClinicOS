@@ -26,6 +26,13 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
     @Query("select coalesce(sum(e.amount), 0) from LedgerEntry e where e.clinic.id = :clinicId and e.account.id = :accountId")
     BigDecimal balanceOf(@Param("clinicId") Long clinicId, @Param("accountId") Long accountId);
 
+    /** Balance of one account just before a moment. */
+    @Query(
+        "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t " +
+            "where e.clinic.id = :clinicId and e.account.id = :accountId and t.at < :before"
+    )
+    BigDecimal balanceBefore(@Param("clinicId") Long clinicId, @Param("accountId") Long accountId, @Param("before") Instant before);
+
     /** One visit's balance on accounts of a type, e.g. what the patient still owes for it (PATIENT_CREDIT). */
     @Query(
         "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t join e.account a " +
@@ -75,6 +82,26 @@ public interface LedgerEntryRepositoryEx extends JpaRepository<LedgerEntry, Long
         @Param("from") Instant from,
         @Param("to") Instant to
     );
+
+    /** Money received in a window for one doctor's visits, by the day of the visit. {@code visitsTo} may be null. */
+    @Query(
+        "select coalesce(sum(e.amount), 0) from LedgerEntry e join e.transaction t join e.account a join t.shiftInstance s " +
+            "where e.clinic.id = :clinicId and a.type in :types and s.doctorMember.id = :doctorId and t.at >= :from and t.at < :to " +
+            "and s.date >= :visitsFrom and (:visitsTo is null or s.date <= :visitsTo)"
+    )
+    BigDecimal collectedForDoctor(
+        @Param("clinicId") Long clinicId,
+        @Param("doctorId") Long doctorId,
+        @Param("types") List<LedgerAccountType> types,
+        @Param("from") Instant from,
+        @Param("to") Instant to,
+        @Param("visitsFrom") LocalDate visitsFrom,
+        @Param("visitsTo") LocalDate visitsTo
+    );
+
+    /** One kind of entry on an account, newest first. */
+    @EntityGraph(attributePaths = "transaction")
+    List<LedgerEntry> findByAccount_IdAndTransaction_KindOrderByTransaction_AtDescIdDesc(Long accountId, TransactionKind kind);
 
     interface KindTotal {
         TransactionKind getKind();

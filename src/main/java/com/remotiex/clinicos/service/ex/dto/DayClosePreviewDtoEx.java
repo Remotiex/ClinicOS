@@ -2,6 +2,7 @@ package com.remotiex.clinicos.service.ex.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Read-only look at what closing a day WOULD do (S-07). Computes nothing permanent: no rent accrues,
@@ -15,5 +16,9 @@ public record DayClosePreviewDtoEx(
     BigDecimal expectedCash,
     boolean alreadyClosed,
     int shiftsToClose,
-    int pendingRentAccruals
-) {}
+    int pendingRentAccruals,
+    /** Booked for this day, never checked in and nothing paid. */
+    List<NotArrivedDtoEx> notArrived
+) {
+    public record NotArrivedDtoEx(Long bookingId, String patientName, String doctorName, Integer queueNumber, String startTime) {}
+}

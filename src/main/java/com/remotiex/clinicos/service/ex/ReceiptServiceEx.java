@@ -107,19 +107,20 @@ public class ReceiptServiceEx {
 
         ClinicMessage message = queueReceiptMessage(clinic, booking, receiptNo, amount);
 
-        Receipt receipt = new Receipt()
-            .clinic(clinic)
-            .payment(payment)
-            .receiptNo(receiptNo)
-            .version(version)
-            .supersedesReceipt(supersedes)
-            .amount(amount)
-            .linesJson(buildLinesJson(booking, amount))
-            .publicToken(UUID.randomUUID().toString().replace("-", ""))
-            // No tap-to-send value exists in this enum — receipts are always system-originated.
-            .delivery(ReceiptDelivery.SMS)
-            .deliveredAt(Instant.now())
-            .message(message);
+        Receipt receipt =
+            new Receipt()
+                .clinic(clinic)
+                .payment(payment)
+                .receiptNo(receiptNo)
+                .version(version)
+                .supersedesReceipt(supersedes)
+                .amount(amount)
+                .linesJson(buildLinesJson(booking, amount))
+                .publicToken(UUID.randomUUID().toString().replace("-", ""))
+                // No tap-to-send value exists in this enum — receipts are always system-originated.
+                .delivery(ReceiptDelivery.SMS)
+                // deliveredAt stays empty: the message is only queued until a provider confirms delivery.
+                .message(message);
         receiptRepositoryEx.save(receipt);
         return receipt;
     }
@@ -140,7 +141,8 @@ public class ReceiptServiceEx {
             .templateKey("receipt.recorded")
             .paramsJson(toJson(params))
             .status(MessageStatus.COMPOSED)
-            .cost(BigDecimal.ZERO);
+            .cost(BigDecimal.ZERO)
+            .createdAt(Instant.now());
         clinicMessageRepository.save(message);
 
         // Dispatch mutates status (QUEUED/SENT/FAILED). A transport failure must never roll back the
@@ -158,6 +160,9 @@ public class ReceiptServiceEx {
                 Map<String, Object> line = new LinkedHashMap<>();
                 line.put("service", l.getServiceItem() != null ? l.getServiceItem().getNameAr() : null);
                 line.put("price", l.getPriceAtTime());
+                if (l.getListPrice() != null) {
+                    line.put("listPrice", l.getListPrice());
+                }
                 line.put("discount", l.getDiscount());
                 line.put(
                     "net",

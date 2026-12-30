@@ -1,5 +1,6 @@
 package com.remotiex.clinicos.domain;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -10,6 +11,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * The phone: OTP, blocking, policy acceptance. Unique per (clinic, phone) — add composite index post-gen.
  */
+@Schema(description = "The phone: OTP, blocking, policy acceptance. Unique per (clinic, phone) — add composite index post-gen.")
 @Entity
 @Table(name = "patient_account")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

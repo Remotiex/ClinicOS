@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: ClinicOS one-time setup - image repository, container roles and the GitHub deploy role
+Description: ClinicOS one-time setup - image repository, screenshot bucket, container roles and the GitHub deploy role
 
 # Applied by an administrator through deploy/setup.sh, never by the pipeline. The pipeline can therefore
 # not widen its own permissions.
@@ -12,8 +12,66 @@ Parameters:
     Description: GitHub OIDC subjects allowed to deploy (classic and immutable formats of the main branch)
     Type: CommaDelimitedList
     Default: repo:Remotiex/ClinicOS:ref:refs/heads/main,repo:Remotiex@246475108/ClinicOS@1292225345:ref:refs/heads/main
+  WebAppOrigin:
+    Description: The web app, whose pages upload transfer screenshots straight to the bucket
+    Type: String
+    Default: https://clinicos.remotiex.com
+  ScreenshotDays:
+    Description: Transfer screenshots are deleted after this many days
+    Type: Number
+    Default: 365
+    MinValue: 1
 
 Resources:
+  # Patients' transfer screenshots. Nobody can open one without a link from the app that works for 5 minutes.
+  PaymentProofs:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub ${StackPrefix}-payment-proofs-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-old-screenshots
+            Status: Enabled
+            ExpirationInDays: !Ref ScreenshotDays
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Ref WebAppOrigin]
+            AllowedMethods: [GET, PUT]
+            AllowedHeaders: [content-type]
+            MaxAge: 3600
+
+  PaymentProofsPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PaymentProofs
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt PaymentProofs.Arn
+              - !Sub ${PaymentProofs.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
   ImageRepository:
     Type: AWS::ECR::Repository
     DeletionPolicy: Retain
@@ -49,7 +107,7 @@ Resources:
                 Action: ssm:GetParameters
                 Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clinicos/production/*
 
-  # Used by the app itself. It calls no AWS service; this only allows administrators to connect with ECS Exec.
+  # Used by the app itself: transfer screenshots, and administrators connecting with ECS Exec.
   TaskRole:
     Type: AWS::IAM::Role
     Properties:
@@ -73,6 +131,15 @@ Resources:
                   - ssmmessages:OpenControlChannel
                   - ssmmessages:OpenDataChannel
                 Resource: '*'
+        - PolicyName: payment-proofs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                Resource: !Sub ${PaymentProofs.Arn}/*
 
   GitHubDeployRole:
     Type: AWS::IAM::Role

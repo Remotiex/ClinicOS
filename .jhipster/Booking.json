@@ -48,6 +48,18 @@
       "fieldName": "clientId",
       "fieldType": "UUID",
       "fieldValidateRules": ["unique"]
+    },
+    {
+      "documentation": "Opens the patient's page for this booking. The token is the credential.",
+      "fieldName": "publicToken",
+      "fieldType": "String",
+      "fieldValidateRules": ["unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "64"
+    },
+    {
+      "documentation": "When policyVersion was accepted on that page.",
+      "fieldName": "policyAcceptedAt",
+      "fieldType": "Instant"
     }
   ],
   "incrementalChangelog": false,

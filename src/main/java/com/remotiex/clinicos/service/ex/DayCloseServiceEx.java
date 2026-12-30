@@ -1,16 +1,21 @@
 package com.remotiex.clinicos.service.ex;
 
+import com.remotiex.clinicos.domain.Booking;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.CompensationAgreement;
 import com.remotiex.clinicos.domain.DayClose;
 import com.remotiex.clinicos.domain.LedgerAccount;
 import com.remotiex.clinicos.domain.ShiftInstance;
+import com.remotiex.clinicos.domain.enumeration.ActorKind;
+import com.remotiex.clinicos.domain.enumeration.BookingMode;
+import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.ShiftStatus;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
+import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.DayCloseRepositoryEx;
 import com.remotiex.clinicos.repository.ex.LedgerEntryRepositoryEx;
@@ -19,8 +24,12 @@ import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingLine;
 import com.remotiex.clinicos.service.ex.LedgerPostingServiceEx.PostingRequest;
 import com.remotiex.clinicos.service.ex.dto.DayCloseDtoEx;
 import com.remotiex.clinicos.service.ex.dto.DayClosePreviewDtoEx;
+import com.remotiex.clinicos.service.ex.dto.DayClosePreviewDtoEx.NotArrivedDtoEx;
+import com.remotiex.clinicos.service.ex.util.BookingStateMachineEx;
+import com.remotiex.clinicos.service.ex.util.SlotUtilEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.DayCloseVM;
+import com.remotiex.clinicos.web.rest.ex.vm.NoShowsVM;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -39,7 +48,8 @@ import org.springframework.web.server.ResponseStatusException;
  *   <li><b>Shift rent accrues</b> for every renting doctor who worked that day (FR-53) —
  *       {@code DOCTOR_PAYABLE +rent | RENT_INCOME -rent}. This is what makes the rent settlement
  *       bidirectional.</li>
- *   <li><b>Cash is reconciled:</b> counted drawer vs. the day's CLINIC_CASH movement. The discrepancy is
+ *   <li><b>Cash is reconciled:</b> counted drawer vs. the day's CLINIC_CASH movement, which leaves out
+ *       transfers, wallet and card payments. The discrepancy is
  *       stored and flagged to the owner — never silently swallowed.</li>
  *   <li>The day's shifts are CLOSED.</li>
  * </ol>
@@ -62,6 +72,8 @@ public class DayCloseServiceEx {
     private final CompensationAllocatorEx allocator;
     private final AuditLogRecorderEx audit;
     private final ClinicClockEx clock;
+    private final BookingRepositoryEx bookings;
+    private final BookingEventRecorderEx events;
 
     public DayCloseServiceEx(
         TenantContextEx tenant,
@@ -73,7 +85,9 @@ public class DayCloseServiceEx {
         LedgerPostingServiceEx ledger,
         CompensationAllocatorEx allocator,
         AuditLogRecorderEx audit,
-        ClinicClockEx clock
+        ClinicClockEx clock,
+        BookingRepositoryEx bookings,
+        BookingEventRecorderEx events
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -85,6 +99,8 @@ public class DayCloseServiceEx {
         this.allocator = allocator;
         this.audit = audit;
         this.clock = clock;
+        this.bookings = bookings;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +132,49 @@ public class DayCloseServiceEx {
                 pendingAccruals++;
             }
         }
-        return new DayClosePreviewDtoEx(date, expected, alreadyClosed, shiftsToClose, pendingAccruals);
+        return new DayClosePreviewDtoEx(
+            date,
+            expected,
+            alreadyClosed,
+            shiftsToClose,
+            pendingAccruals,
+            notArrived(clinicId, date).stream().map(DayCloseServiceEx::toRow).toList()
+        );
+    }
+
+    /** Marks the given visits as no-shows, if they are still waiting for the patient to arrive. */
+    public DayClosePreviewDtoEx markNoShows(Long clinicId, NoShowsVM vm) {
+        ClinicMember actor = tenant.requireMember(clinicId, DESK);
+        if (vm.date().isAfter(clock.today())) {
+            throw new BadRequestAlertException("This day hasn't come yet", "dayClose", "dayinfuture");
+        }
+        for (Booking booking : notArrived(clinicId, vm.date())) {
+            // Only the ones the desk saw on its screen, so that a booking made since isn't marked by accident.
+            if (vm.bookingIds().contains(booking.getId())) {
+                BookingStateMachineEx.assertTransition(booking.getState(), BookingState.NO_SHOW);
+                booking.setState(BookingState.NO_SHOW);
+                events.record(booking, BookingState.CONFIRMED, BookingState.NO_SHOW, ActorKind.USER, actor.getUserProfile(), "day close");
+            }
+        }
+        return preview(clinicId, vm.date());
+    }
+
+    private List<Booking> notArrived(Long clinicId, LocalDate date) {
+        return bookings.findNotArrived(clinicId, date, BookingState.CONFIRMED);
+    }
+
+    private static NotArrivedDtoEx toRow(Booking b) {
+        ShiftInstance shift = b.getShiftInstance();
+        boolean slots = BookingServiceEx.bookingModeOf(shift) == BookingMode.SLOTS;
+        return new NotArrivedDtoEx(
+            b.getId(),
+            b.getProfile().getFullName(),
+            shift.getDoctorMember() != null ? shift.getDoctorMember().getUserProfile().getFullName() : null,
+            slots ? null : b.getQueueNumber(),
+            slots && b.getQueueNumber() != null
+                ? SlotUtilEx.slotAt(shift.getStartTime(), shift.getEndTime(), shift.getCapacity(), b.getQueueNumber()).startTime()
+                : shift.getStartTime()
+        );
     }
 
     public DayCloseDtoEx close(Long clinicId, DayCloseVM vm) {

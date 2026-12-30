@@ -1,0 +1,51 @@
+{
+  "annotations": {
+    "changelogDate": "20261229104415"
+  },
+  "applications": ["clinicos"],
+  "fields": [
+    {
+      "fieldName": "method",
+      "fieldType": "SubscriptionPaymentMethod",
+      "fieldTypeDocumentation": "CARD and WALLET come from Paymob, never from a person.",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "INSTAPAY,CASH,BANK_TRANSFER,CARD,WALLET"
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "reference",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "100"
+    },
+    {
+      "fieldName": "recordedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "recordedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionPayment",
+  "relationships": [
+    {
+      "otherEntityName": "subscriptionInvoice",
+      "relationshipName": "invoice",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

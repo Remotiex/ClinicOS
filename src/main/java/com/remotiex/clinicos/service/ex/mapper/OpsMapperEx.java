@@ -14,6 +14,7 @@ import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx.ProfileDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.util.SlotUtilEx;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -49,7 +50,7 @@ public final class OpsMapperEx {
      * without anything being deleted, and {@code nextQueueNumber} may exceed {@code capacity} on a shift
      * that still has room. Only {@code remaining} answers "can I book?".
      */
-    public static ShiftInstanceDtoEx from(ShiftInstance si, BookingMode mode, long occupiedSeats) {
+    public static ShiftInstanceDtoEx from(ShiftInstance si, BookingMode mode, long occupiedSeats, long waiting) {
         ClinicMember doc = si.getDoctorMember();
         UserProfile prof = doc != null ? doc.getUserProfile() : null;
         ShiftTemplate tpl = si.getTemplate();
@@ -80,11 +81,23 @@ public final class OpsMapperEx {
             next,
             booked,
             capacity - booked,
-            slotMinutes
+            slotMinutes,
+            si.getReplacedDoctor() != null ? si.getReplacedDoctor().getUserProfile().getFullName() : null,
+            waiting
         );
     }
 
+    /** Without the patient's link, which shows prices that some doctors don't get to see. */
     public static BookingDtoEx from(Booking b) {
+        return from(b, null, null, null);
+    }
+
+    public static BookingDtoEx forDesk(Booking b, BigDecimal totalDue, BigDecimal totalPaid) {
+        return from(b, totalDue, totalPaid, b.getPublicToken());
+    }
+
+    /** A queue row: the visit with what it owes and what it has paid. */
+    public static BookingDtoEx from(Booking b, BigDecimal totalDue, BigDecimal totalPaid, String publicToken) {
         PatientProfile profile = b.getProfile();
         PatientAccount account = b.getAccount();
         ServiceItem visit = b.getVisitTypeService();
@@ -104,7 +117,11 @@ public final class OpsMapperEx {
             visit != null ? visit.getId() : null,
             visit != null ? visit.getNameAr() : null,
             b.getParentBooking() != null ? b.getParentBooking().getId() : null,
-            b.getClientId()
+            b.getClientId(),
+            totalDue,
+            totalPaid,
+            publicToken,
+            b.getPolicyAcceptedAt()
         );
     }
 }

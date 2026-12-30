@@ -2,6 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.ServiceKind;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -13,6 +14,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * Catalog item: كشف / استشارة / إجراء / فتح ملف. doctorMember null = clinic-level.
  */
+@Schema(description = "Catalog item: كشف / استشارة / إجراء / فتح ملف. doctorMember null = clinic-level.")
 @Entity
 @Table(name = "service_item")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

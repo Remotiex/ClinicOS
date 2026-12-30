@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
  * Spring Data JPA repository for the PatientProfile entity.
  */
 @Repository
-public interface PatientProfileRepository extends JpaRepository<PatientProfile, Long>, JpaSpecificationExecutor<PatientProfile> {
+public interface PatientProfileRepository extends JpaRepository<PatientProfile, Long> {
     default Optional<PatientProfile> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

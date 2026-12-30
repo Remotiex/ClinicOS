@@ -18,6 +18,8 @@ import org.springframework.stereotype.Repository;
 public interface PatientAccountRepositoryEx extends JpaRepository<PatientAccount, Long> {
     Optional<PatientAccount> findOneByClinic_IdAndPhone(Long clinicId, String phone);
 
+    Optional<PatientAccount> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
     /** S-05 "browse all" — every account in the clinic, paginated. Profiles fetched separately. */
     Page<PatientAccount> findByClinic_Id(Long clinicId, Pageable pageable);
 

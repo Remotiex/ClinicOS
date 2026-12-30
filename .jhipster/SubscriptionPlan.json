@@ -1,0 +1,63 @@
+{
+  "annotations": {
+    "changelogDate": "20261229104412"
+  },
+  "applications": ["clinicos"],
+  "documentation": "What a clinic can subscribe to. An empty limit means unlimited.",
+  "fields": [
+    {
+      "fieldName": "code",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "40"
+    },
+    {
+      "fieldName": "nameAr",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "fieldName": "nameEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "fieldName": "billingInterval",
+      "fieldType": "BillingInterval",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "MONTHLY,YEARLY"
+    },
+    {
+      "documentation": "Before VAT.",
+      "fieldName": "price",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "maxDoctors",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "maxReceptionists",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "False for a plan the ClinicOS team made for one clinic.",
+      "fieldName": "isPublic",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionPlan",
+  "relationships": [],
+  "searchEngine": "no",
+  "skipClient": true
+}

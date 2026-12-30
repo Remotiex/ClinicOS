@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added columns to the entity Booking.
+    -->
+    <changeSet id="20261229124030-1-add-columns" author="jhipster">
+        <addColumn tableName="booking">
+            <column name="public_token" type="varchar(64)" remarks="Opens the patient&apos;s page for this booking. The token is the credential."/>
+            <column name="policy_accepted_at" type="${datetimeType}" remarks="When policyVersion was accepted on that page."/>
+        </addColumn>
+        <dropDefaultValue tableName="booking" columnName="policy_accepted_at" columnDataType="${datetimeType}"/>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>

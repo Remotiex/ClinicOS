@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
  * Spring Data JPA repository for the Booking entity.
  */
 @Repository
-public interface BookingRepository extends JpaRepository<Booking, Long>, JpaSpecificationExecutor<Booking> {
+public interface BookingRepository extends JpaRepository<Booking, Long> {
     default Optional<Booking> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

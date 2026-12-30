@@ -62,6 +62,7 @@ public class ClinicCopyServiceEx {
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
     private final AccountProvisioningServiceEx accountProvisioning;
     private final AuditLogRecorderEx auditLog;
+    private final SubscriptionServiceEx subscriptions;
 
     public ClinicCopyServiceEx(
         TenantContextEx tenant,
@@ -74,8 +75,10 @@ public class ClinicCopyServiceEx {
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
         CompensationAgreementRepositoryEx compensationRepositoryEx,
         AccountProvisioningServiceEx accountProvisioning,
-        AuditLogRecorderEx auditLog
+        AuditLogRecorderEx auditLog,
+        SubscriptionServiceEx subscriptions
     ) {
+        this.subscriptions = subscriptions;
         this.tenant = tenant;
         this.clinicClock = clinicClock;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -182,6 +185,12 @@ public class ClinicCopyServiceEx {
             .stream()
             .filter(m -> m.getStatus() == MemberStatus.ACTIVE)
             .toList();
+
+        long doctors = sourceStaff
+            .stream()
+            .filter(m -> m.getRole() == MemberRole.DOCTOR)
+            .count();
+        subscriptions.requireRoom(target.getId(), doctors, sourceStaff.size() - doctors);
 
         List<CopyStaffRowEx> rows = new ArrayList<>();
         for (ClinicMember sourceMember : sourceStaff) {

@@ -8,7 +8,7 @@
       "fieldName": "type",
       "fieldType": "LedgerAccountType",
       "fieldValidateRules": ["required"],
-      "fieldValues": "CLINIC_CASH,CLINIC_REVENUE,DOCTOR_PAYABLE,PATIENT_CREDIT,RENT_INCOME"
+      "fieldValues": "CLINIC_CASH,CLINIC_BANK,CLINIC_REVENUE,DOCTOR_PAYABLE,PATIENT_CREDIT,RENT_INCOME,SALARY_EXPENSE"
     }
   ],
   "incrementalChangelog": false,

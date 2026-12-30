@@ -12,6 +12,7 @@ import com.remotiex.clinicos.service.ex.dto.ComplaintDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.OpenComplaintVM;
 import com.remotiex.clinicos.web.rest.ex.vm.ResolveComplaintVM;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -60,7 +61,8 @@ public class ComplaintServiceEx {
             .receipt(receipt)
             .claimedAmount(vm.getClaimedAmount())
             .note(vm.getNote())
-            .status(ComplaintStatus.OPEN);
+            .status(ComplaintStatus.OPEN)
+            .createdAt(Instant.now());
         complaintRepositoryEx.save(complaint);
         return toDto(complaint);
     }
@@ -106,6 +108,7 @@ public class ComplaintServiceEx {
         }
 
         complaint.setResolvedBy(owner.getUserProfile());
+        complaint.setResolvedAt(Instant.now());
         complaintRepositoryEx.save(complaint);
 
         audit.record(

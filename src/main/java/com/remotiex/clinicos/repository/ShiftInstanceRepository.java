@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
  * Spring Data JPA repository for the ShiftInstance entity.
  */
 @Repository
-public interface ShiftInstanceRepository extends JpaRepository<ShiftInstance, Long>, JpaSpecificationExecutor<ShiftInstance> {
+public interface ShiftInstanceRepository extends JpaRepository<ShiftInstance, Long> {
     default Optional<ShiftInstance> findOneWithEagerRelationships(Long id) {
         return this.findOneWithToOneRelationships(id);
     }

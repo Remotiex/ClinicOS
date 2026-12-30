@@ -31,14 +31,20 @@ public class StaffServiceEx {
     private final ClinicRepositoryEx clinicRepositoryEx;
     private final ClinicMemberRepository clinicMemberRepository;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
+    private final SubscriptionServiceEx subscriptions;
+    private final CompensationServiceEx compensation;
 
     public StaffServiceEx(
         TenantContextEx tenant,
         AccountProvisioningServiceEx accountProvisioning,
         ClinicRepositoryEx clinicRepositoryEx,
         ClinicMemberRepository clinicMemberRepository,
-        ClinicMemberRepositoryEx clinicMemberRepositoryEx
+        ClinicMemberRepositoryEx clinicMemberRepositoryEx,
+        SubscriptionServiceEx subscriptions,
+        CompensationServiceEx compensation
     ) {
+        this.subscriptions = subscriptions;
+        this.compensation = compensation;
         this.tenant = tenant;
         this.accountProvisioning = accountProvisioning;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -55,6 +61,7 @@ public class StaffServiceEx {
             .findById(clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
+        subscriptions.requireRoomFor(clinicId, vm.getRole());
         UserProfile profile = accountProvisioning.provision(vm.getFullName(), vm.getPhone(), vm.getPassword());
         ClinicMember member = new ClinicMember().role(vm.getRole()).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(profile);
         clinicMemberRepository.save(member);
@@ -78,6 +85,12 @@ public class StaffServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff member not found"));
         if (member.getRole() == MemberRole.OWNER) {
             throw new BadRequestAlertException("Owner status cannot be changed here", "staff", "cannotchangeowner");
+        }
+        if (vm.getStatus() == MemberStatus.ACTIVE && member.getStatus() != MemberStatus.ACTIVE) {
+            subscriptions.requireRoomFor(clinicId, member.getRole());
+        }
+        if (member.getStatus() != vm.getStatus()) {
+            compensation.onStatusChange(member, vm.getStatus());
         }
         member.setStatus(vm.getStatus());
         clinicMemberRepository.save(member);

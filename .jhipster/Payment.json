@@ -17,10 +17,11 @@
       "fieldValidateRulesMin": "0"
     },
     {
-      "fieldName": "screenshotUrl",
+      "documentation": "The transfer's photo in the private bucket. Never a link.",
+      "fieldName": "proofKey",
       "fieldType": "String",
       "fieldValidateRules": ["maxlength"],
-      "fieldValidateRulesMaxlength": "500"
+      "fieldValidateRulesMaxlength": "200"
     },
     {
       "fieldName": "clientId",

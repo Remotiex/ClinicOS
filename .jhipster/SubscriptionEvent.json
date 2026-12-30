@@ -1,0 +1,59 @@
+{
+  "annotations": {
+    "changelogDate": "20261229104416"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Append-only history.",
+  "fields": [
+    {
+      "fieldName": "type",
+      "fieldType": "SubscriptionEventType",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "STARTED,INVOICED,PAID,INVOICE_VOIDED,PLAN_CHANGED,PLAN_SCHEDULED,TRIAL_EXTENDED,COMPED,PAST_DUE,READ_ONLY,CANCELLED,RESUMED"
+    },
+    {
+      "documentation": "The subscription's status after the event.",
+      "fieldName": "status",
+      "fieldType": "SubscriptionStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "TRIALING,ACTIVE,COMPED,PAST_DUE,READ_ONLY"
+    },
+    {
+      "fieldName": "detail",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "at",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "actorLogin",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "documentation": "The subscription's annual revenue after the event, so that past months can be worked out.",
+      "fieldName": "annualRevenue",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionEvent",
+  "relationships": [
+    {
+      "otherEntityName": "clinicSubscription",
+      "relationshipName": "subscription",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

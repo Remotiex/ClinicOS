@@ -19,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Super-admin read-only view of a clinic's full setup. Cross-tenant by design (platform admin),
  * so it deliberately does NOT go through {@link TenantContextEx} — access is gated at the URL layer
- * ({@code /api/admin/**} = ROLE_ADMIN). Read-only; never mutates tenant data.
+ * ({@code SecurityConfigurationEx}: the ClinicOS team). Read-only; never mutates tenant data.
  */
 @Service
 @Transactional(readOnly = true)
@@ -31,6 +31,7 @@ public class AdminClinicOverviewServiceEx {
     private final ServiceItemRepositoryEx serviceItemRepositoryEx;
     private final ShiftTemplateRepositoryEx shiftTemplateRepositoryEx;
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
+    private final AdminClinicListServiceEx clinicList;
 
     public AdminClinicOverviewServiceEx(
         ClinicRepositoryEx clinicRepositoryEx,
@@ -38,7 +39,8 @@ public class AdminClinicOverviewServiceEx {
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
         ServiceItemRepositoryEx serviceItemRepositoryEx,
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
-        CompensationAgreementRepositoryEx compensationRepositoryEx
+        CompensationAgreementRepositoryEx compensationRepositoryEx,
+        AdminClinicListServiceEx clinicList
     ) {
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.clinicPolicyRepositoryEx = clinicPolicyRepositoryEx;
@@ -46,6 +48,7 @@ public class AdminClinicOverviewServiceEx {
         this.serviceItemRepositoryEx = serviceItemRepositoryEx;
         this.shiftTemplateRepositoryEx = shiftTemplateRepositoryEx;
         this.compensationRepositoryEx = compensationRepositoryEx;
+        this.clinicList = clinicList;
     }
 
     public AdminClinicOverviewDtoEx overview(Long clinicId) {
@@ -54,6 +57,7 @@ public class AdminClinicOverviewServiceEx {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clinic not found"));
 
         return new AdminClinicOverviewDtoEx(
+            clinicList.row(clinic),
             SetupMapperEx.from(clinic),
             clinicPolicyRepositoryEx.findOneByClinic_IdAndActiveIsTrue(clinicId).map(SetupMapperEx::from).orElse(null),
             clinicMemberRepositoryEx
@@ -62,11 +66,7 @@ public class AdminClinicOverviewServiceEx {
                 .map(SetupMapperEx::from)
                 .toList(),
             serviceItemRepositoryEx.findByClinic_IdOrderByIdAsc(clinicId).stream().map(SetupMapperEx::from).toList(),
-            shiftTemplateRepositoryEx
-                .findByClinic_IdOrderByWeekdayAscStartTimeAsc(clinicId)
-                .stream()
-                .map(SetupMapperEx::from)
-                .toList(),
+            shiftTemplateRepositoryEx.findByClinic_IdOrderByWeekdayAscStartTimeAsc(clinicId).stream().map(SetupMapperEx::from).toList(),
             compensationRepositoryEx
                 .findByClinic_IdOrderByDoctorMember_IdAscEffectiveFromDesc(clinicId)
                 .stream()

@@ -46,7 +46,7 @@ public class WaitlistEntry implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "substituteMember" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "replacedDoctor" }, allowSetters = true)
     private ShiftInstance shiftInstance;
 
     @ManyToOne(optional = false)

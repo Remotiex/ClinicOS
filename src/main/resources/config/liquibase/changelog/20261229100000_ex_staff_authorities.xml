@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Roles of the ClinicOS team. See AuthoritiesConstantsEx for what "PENDING" means. -->
+    <changeSet id="20261229100000-ex-staff-authorities" author="ex">
+        <insert tableName="jhi_authority"><column name="name" value="ROLE_OPS"/></insert>
+        <insert tableName="jhi_authority"><column name="name" value="ROLE_MANAGEMENT"/></insert>
+        <insert tableName="jhi_authority"><column name="name" value="ROLE_ADMIN_PENDING"/></insert>
+        <insert tableName="jhi_authority"><column name="name" value="ROLE_OPS_PENDING"/></insert>
+        <insert tableName="jhi_authority"><column name="name" value="ROLE_MANAGEMENT_PENDING"/></insert>
+        <rollback>
+            <delete tableName="jhi_authority">
+                <where>name IN ('ROLE_OPS', 'ROLE_MANAGEMENT', 'ROLE_ADMIN_PENDING', 'ROLE_OPS_PENDING', 'ROLE_MANAGEMENT_PENDING')</where>
+            </delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

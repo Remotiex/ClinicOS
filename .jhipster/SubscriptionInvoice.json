@@ -1,0 +1,89 @@
+{
+  "annotations": {
+    "changelogDate": "20261229104414"
+  },
+  "applications": ["clinicos"],
+  "fields": [
+    {
+      "fieldName": "kind",
+      "fieldType": "SubscriptionInvoiceKind",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "RENEWAL,UPGRADE"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "SubscriptionInvoiceStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "OPEN,PAID,VOIDED"
+    },
+    {
+      "fieldName": "periodStart",
+      "fieldType": "LocalDate",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "The first day after the period.",
+      "fieldName": "periodEnd",
+      "fieldType": "LocalDate",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "netAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Percent, such as 14.",
+      "fieldName": "vatRate",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "vatAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "totalAmount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Subscription, kind and first day: one invoice for each. Empty once voided, so it can be issued again.",
+      "fieldName": "periodKey",
+      "fieldType": "String",
+      "fieldValidateRules": ["unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "60"
+    },
+    {
+      "fieldName": "issuedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionInvoice",
+  "relationships": [
+    {
+      "otherEntityName": "clinicSubscription",
+      "relationshipName": "subscription",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "code",
+      "otherEntityName": "subscriptionPlan",
+      "relationshipName": "plan",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

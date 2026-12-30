@@ -119,7 +119,7 @@ shift_instances (            -- materialized per date, on first booking or day-o
   date DATE, start_time TIME, end_time TIME,
   capacity INT,              -- copied; mid-shift cut edits this + manual cancels (FR-45)
   status TEXT CHECK (status IN ('scheduled','open','closed','cancelled')),
-  substitute_member_id FK NULL,                       -- FR-43
+  replaced_doctor_id FK NULL,                         -- FR-43: who was planned; doctor_member_id is who treats
   next_queue_number INT DEFAULT 1,                    -- atomic assignment (FR-48)
   UNIQUE (template_id, date)
 )
@@ -289,7 +289,7 @@ day_closes (
 payments (                   -- the operational act; each posts one ledger transaction
   id UUID PK, clinic_id FK, booking_id FK, transaction_id FK,
   method TEXT CHECK (method IN ('cash','instapay','wallet','card_pos')),
-  amount NUMERIC(12,2), screenshot_file_id FK NULL,    -- transfer proof (in/out)
+  amount NUMERIC(12,2), proof_key TEXT NULL,           -- transfer screenshot in the private S3 bucket
   verified_by_user_id FK NULL, client_id UUID UNIQUE
 )
 

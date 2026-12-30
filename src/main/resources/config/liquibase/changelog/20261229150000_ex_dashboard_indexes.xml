@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- The dashboard counts all clinics over a period. Starting with the date, these read that period and not all history. -->
+    <changeSet id="20261229150000-ex-dashboard-indexes" author="ex">
+        <createIndex indexName="ix_booking_event__at_clinic" tableName="booking_event">
+            <column name="at"/>
+            <column name="clinic_id"/>
+        </createIndex>
+        <createIndex indexName="ix_clinic_message__created_at" tableName="clinic_message">
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,11 @@
+id;type;status;detail;at;actor_login;subscription_id
+1;PLAN_SCHEDULED;PAST_DUE;bleakly painfully apropos;2026-12-29T01:10:57;peter meal;1
+2;PLAN_SCHEDULED;READ_ONLY;even;2026-12-28T12:16:16;amidst seemingly back;2
+3;READ_ONLY;COMPED;the ugh meh;2026-12-28T17:04:18;although inasmuch;3
+4;PAID;TRIALING;curly kookily;2026-12-28T15:47:07;outrun;4
+5;PLAN_CHANGED;ACTIVE;that;2026-12-28T12:02:21;hexagon with;5
+6;INVOICED;ACTIVE;oblong;2026-12-29T06:46:35;delight deficient;6
+7;TRIAL_EXTENDED;ACTIVE;scared;2026-12-29T04:40:20;urgently;7
+8;PAST_DUE;ACTIVE;from by;2026-12-28T21:55:42;yowza aside;8
+9;PLAN_CHANGED;ACTIVE;hastily however aha;2026-12-29T00:21:36;er;9
+10;COMPED;TRIALING;promptly tributary;2026-12-28T12:51:15;psst;10

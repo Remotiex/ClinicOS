@@ -3,6 +3,7 @@ package com.remotiex.clinicos.domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -13,6 +14,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * A user's role in one clinic. Same person can hold roles in many clinics (FR-55).
  */
+@Schema(description = "A user's role in one clinic. Same person can hold roles in many clinics (FR-55).")
 @Entity
 @Table(name = "clinic_member")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

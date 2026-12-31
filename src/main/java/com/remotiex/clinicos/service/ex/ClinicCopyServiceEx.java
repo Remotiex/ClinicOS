@@ -62,6 +62,7 @@ public class ClinicCopyServiceEx {
     private final CompensationAgreementRepositoryEx compensationRepositoryEx;
     private final AccountProvisioningServiceEx accountProvisioning;
     private final AuditLogRecorderEx auditLog;
+    private final SubscriptionServiceEx subscriptions;
 
     public ClinicCopyServiceEx(
         TenantContextEx tenant,
@@ -74,8 +75,10 @@ public class ClinicCopyServiceEx {
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
         CompensationAgreementRepositoryEx compensationRepositoryEx,
         AccountProvisioningServiceEx accountProvisioning,
-        AuditLogRecorderEx auditLog
+        AuditLogRecorderEx auditLog,
+        SubscriptionServiceEx subscriptions
     ) {
+        this.subscriptions = subscriptions;
         this.tenant = tenant;
         this.clinicClock = clinicClock;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -172,7 +175,7 @@ public class ClinicCopyServiceEx {
         return new CopySectionResultEx(true);
     }
 
-    /** Only ACTIVE doctors/receptionists; OWNER is never copied — the target clinic already has one. */
+    /** Only ACTIVE doctors/receptionists. The caller owns both clinics; if they treat patients in one, they do in the other. */
     private List<CopyStaffRowEx> copyStaff(Clinic target, Clinic source, Map<Long, ClinicMember> doctorRemap) {
         if (clinicMemberRepositoryEx.existsByClinic_IdAndRoleIn(target.getId(), STAFF_ROLES)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Target clinic already has staff");
@@ -182,6 +185,20 @@ public class ClinicCopyServiceEx {
             .stream()
             .filter(m -> m.getStatus() == MemberStatus.ACTIVE)
             .toList();
+
+        long doctors = sourceStaff
+            .stream()
+            .filter(m -> m.getRole() == MemberRole.DOCTOR)
+            .count();
+        ClinicMember owner = tenant.requireOwner(source.getId());
+        ClinicMember targetOwner = tenant.requireOwner(target.getId());
+        boolean ownerStarts = DoctorRulesEx.isDoctor(owner) && !DoctorRulesEx.isDoctor(targetOwner);
+        subscriptions.requireRoomForDoctors(target.getId(), doctors + (ownerStarts ? 1 : 0));
+        if (DoctorRulesEx.isDoctor(owner)) {
+            targetOwner.setTreatsPatients(true);
+            clinicMemberRepository.save(targetOwner);
+            doctorRemap.put(owner.getId(), targetOwner);
+        }
 
         List<CopyStaffRowEx> rows = new ArrayList<>();
         for (ClinicMember sourceMember : sourceStaff) {

@@ -4,6 +4,7 @@ import com.remotiex.clinicos.service.ex.StaffServiceEx;
 import com.remotiex.clinicos.service.ex.dto.StaffDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.AddStaffVM;
 import com.remotiex.clinicos.web.rest.ex.vm.StaffStatusVM;
+import com.remotiex.clinicos.web.rest.ex.vm.TreatsPatientsVM;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,6 +37,12 @@ public class StaffResourceEx {
     @GetMapping
     public List<StaffDtoEx> listStaff(@PathVariable Long clinicId) {
         return staffService.listStaff(clinicId);
+    }
+
+    /** The owner's own row: whether they are also a doctor here. */
+    @PutMapping("/me/treats-patients")
+    public StaffDtoEx setTreatsPatients(@PathVariable Long clinicId, @Valid @RequestBody TreatsPatientsVM vm) {
+        return staffService.setTreatsPatients(clinicId, vm.treatsPatients());
     }
 
     @PatchMapping("/{memberId}/status")

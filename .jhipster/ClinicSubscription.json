@@ -1,0 +1,93 @@
+{
+  "annotations": {
+    "changelogDate": "20261229104413"
+  },
+  "applications": ["clinicos"],
+  "documentation": "One per clinic.",
+  "fields": [
+    {
+      "fieldName": "status",
+      "fieldType": "SubscriptionStatus",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "TRIALING,ACTIVE,COMPED,PAST_DUE,READ_ONLY"
+    },
+    {
+      "documentation": "Before VAT, per billing interval. Empty until a package is chosen.",
+      "fieldName": "agreedPrice",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "The first day that is not covered by the trial, a payment or a free period.",
+      "fieldName": "coveredUntil",
+      "fieldType": "LocalDate",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "Day of the month that periods start on. Kept so that 31 January leads to 28 February, then 31 March.",
+      "fieldName": "billingDay",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "31",
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "nextPlanFrom",
+      "fieldType": "LocalDate"
+    },
+    {
+      "fieldName": "cancelAtPeriodEnd",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost.",
+      "fieldName": "annualRevenue",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Days from the end of the cover until the clinic is read-only.",
+      "fieldName": "graceDays",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "30",
+      "fieldValidateRulesMin": "0"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "ClinicSubscription",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "planVersion",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "nextVersion",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "code",
+      "otherEntityName": "subscriptionPlan",
+      "relationshipName": "wantedPlan",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

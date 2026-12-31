@@ -67,6 +67,7 @@ Same rule for a procedure added mid-visit: its own line, its own kind, its own s
 ```jsonc
 {
   "bookingId": 501,
+  "patientName": "يوسف حسن",
   "lines": [
     { "id": 9, "serviceItemId": 14, "serviceName": "كشف", "kind": "KASHF",
       "priceAtTime": 400.00, "discount": 0.00, "discountReason": null, "net": 400.00 }
@@ -78,14 +79,22 @@ Same rule for a procedure added mid-visit: its own line, its own kind, its own s
 ```
 
 ### `POST /bookings/{bookingId}/lines` — mid-visit addition (FR-44)
-"كشف + an injection decided in the room." Owner/Receptionist. Returns the updated bill.
+"كشف + an injection decided in the room." Owner/Receptionist, or the **treating doctor** (the doctor of the
+visit's shift). Returns the updated bill.
 ```jsonc
 { "serviceItemId": 22, "discount": 50, "discountReason": "ذمة", "clientId": "…uuid" }
 ```
-Rejected on a closed visit (`400 visitclosed`).
+Rejected on a closed visit (`400 visitclosed`). For a doctor also:
+- another doctor's visit, or any `discount` → `403`
+- a patient who isn't `IN_ROOM` or `SERVED` → `400 notcalledin`
+- a service that belongs to another doctor → `400 invalidservice`
+
+Payments and closing the visit stay Owner/Receptionist. The desk may have the bill open while the doctor adds to
+it, so **refetch it whenever the checkout screen is opened or focused**.
 
 ### `DELETE /bookings/{bookingId}/lines/{lineId}`
-Only while **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
+Same roles and the same limits for a doctor.
+Only while the visit is open (`400 visitclosed` otherwise) and **nothing has been paid** (`400 alreadypaid` otherwise) — once money moved, you must
 **edit the payment** instead, so a corrected receipt goes out.
 
 ---
@@ -105,7 +114,8 @@ Owner/Receptionist. **One call does three things atomically:** posts the ledger,
 // 201
 { "paymentId": 77, "bookingId": 501, "method": "CASH", "amount": 400.00,
   "transactionId": 310,
-  "receiptId": 55, "receiptNo": 1042, "receiptVersion": 1,   // ← already sent
+  "receiptId": 55, "receiptNo": 1042, "receiptVersion": 1,
+  "receiptStatus": "QUEUED",   // the patient has not been sent it: no message provider yet
   "clientId": null }
 ```
 You may pay **less than the total** — the rest stays as `balance`. Partial payments are normal.
@@ -119,7 +129,7 @@ Bill = كشف 400 + فتح ملف 50, paid 450, doctor on 60%:
   كشف      400 × 60%  = 240 → doctor
   فتح ملف   50 ×  0%  =   0 → doctor     (100% clinic — FR-64)
 
-CLINIC_CASH      +450
+CLINIC_CASH      +450      ← CLINIC_BANK for InstaPay, wallet and card payments
 CLINIC_REVENUE   −210
 DOCTOR_PAYABLE   −240      ← negative = the clinic owes the doctor
 ```
@@ -170,7 +180,7 @@ POST /api/ex/public/receipts/{token}/complaints     → "المبلغ غير ص�
 { "receiptNo": 1042, "version": 1, "clinicName": "Nile Clinic",
   "amount": 400.00,
   "linesJson": "{\"lines\":[{\"service\":\"كشف\",\"price\":400,\"discount\":0,\"net\":400}],\"paid\":400}",
-  "deliveredAt": "2026-07-13T10:02:00Z",
+  "deliveredAt": null,           // empty until a provider confirms delivery
   "superseded": false }   // true ⇒ a corrected version exists; show "this receipt was updated"
 
 // POST complaint body
@@ -251,9 +261,11 @@ number, each linked to its `bookingId`. Build the "explain this number" drill-do
 
 ### `POST /doctors/{memberId}/settlement/payout` — owner hands over the money
 ```jsonc
-{ "amount": 2500.00, "note": "July settlement" }
+{ "amount": 2500.00,
+  "fromDrawer": true,           // required. Cash from the drawer: the day close expects less in it
+  "note": "July settlement" }
 ```
-Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` and returns the refreshed settlement.
+Posts `DOCTOR_PAYABLE +2500 | CLINIC_CASH −2500` (`CLINIC_BANK` when `fromDrawer` is false) and returns the refreshed settlement.
 
 ---
 
@@ -317,7 +329,7 @@ call as often as you like. Compute `discrepancy = countedCash − expectedCash` 
 ```jsonc
 // 200
 { "date": "2026-07-13",
-  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement: no transfers, wallet or card payments
   "alreadyClosed": false,       // true ⇒ POST would 400 alreadyclosed; show the closed state instead
   "shiftsToClose": 2,
   "pendingRentAccruals": 1 }    // renting doctors whose rent will be accrued on close
@@ -335,7 +347,7 @@ reconciles the drawer, and closes the day's shifts.
 
 // 201
 { "id": 12, "date": "2026-07-13",
-  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement, from the ledger
+  "expectedCash": 5500.00,      // the day's CLINIC_CASH movement: no transfers, wallet or card payments
   "countedCash": 5400.00,
   "discrepancy": -100.00,       // counted − expected. Negative = short. FLAG THIS to the owner.
   "shiftsClosed": 2, "rentAccruals": 1 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Reading a notice twice, or on two phones at once, counts one reader. -->
+    <changeSet id="20261229140000-ex-unique-notice-read" author="ex">
+        <addUniqueConstraint
+            tableName="notice_read"
+            columnNames="notice_id, user_profile_id"
+            constraintName="ux_notice_read__notice_user"
+        />
+    </changeSet>
+</databaseChangeLog>

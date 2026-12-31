@@ -2,6 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.PaymentMethod;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -40,9 +41,13 @@ public class Payment implements Serializable {
     @Column(name = "amount", precision = 21, scale = 2, nullable = false)
     private BigDecimal amount;
 
-    @Size(max = 500)
-    @Column(name = "screenshot_url", length = 500)
-    private String screenshotUrl;
+    /**
+     * The transfer's photo in the private bucket. Never a link.
+     */
+    @Schema(description = "The transfer's photo in the private bucket. Never a link.")
+    @Size(max = 200)
+    @Column(name = "proof_key", length = 200)
+    private String proofKey;
 
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "client_id", length = 36, unique = true)
@@ -109,17 +114,17 @@ public class Payment implements Serializable {
         this.amount = amount;
     }
 
-    public String getScreenshotUrl() {
-        return this.screenshotUrl;
+    public String getProofKey() {
+        return this.proofKey;
     }
 
-    public Payment screenshotUrl(String screenshotUrl) {
-        this.setScreenshotUrl(screenshotUrl);
+    public Payment proofKey(String proofKey) {
+        this.setProofKey(proofKey);
         return this;
     }
 
-    public void setScreenshotUrl(String screenshotUrl) {
-        this.screenshotUrl = screenshotUrl;
+    public void setProofKey(String proofKey) {
+        this.proofKey = proofKey;
     }
 
     public UUID getClientId() {
@@ -213,7 +218,7 @@ public class Payment implements Serializable {
             "id=" + getId() +
             ", method='" + getMethod() + "'" +
             ", amount=" + getAmount() +
-            ", screenshotUrl='" + getScreenshotUrl() + "'" +
+            ", proofKey='" + getProofKey() + "'" +
             ", clientId='" + getClientId() + "'" +
             "}";
     }

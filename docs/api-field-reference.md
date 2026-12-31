@@ -76,6 +76,11 @@ if (problem.message?.startsWith('error.http.')) useDetail(problem.detail);  // s
 else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)); // domain error
 ```
 
+### 2c. Unpaid clinic — `402`, with the key `subscriptionreadonly`
+Any change under `/clinics/{clinicId}/` while the clinic's `/me` membership says `readOnly`. Reading, exports, paying,
+staff status, day close, resolving complaints and marking notices as read still work. **Don't throw the request away**:
+keep it and send it again once `readOnly` is false.
+
 ---
 
 ## 3. Domain error keys (from `BadRequestAlertException` call sites)
@@ -88,7 +93,7 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `cannotchangeowner` | staff status |
 | `invaliddoctor` | services / compensation / shifts / settlement |
 | `noagreement` | payment — no comp agreement effective on the visit date |
-| `unsupportedcompmodel` | payment — SALARY/HYBRID not billable in pilot |
+| `unsupportedcompmodel` | compensation, payment — SALARY/HYBRID are refused until they are built |
 | `badparams` | compensation `paramsJson` malformed |
 | `duplicatebooking` | booking — same patient, same shift (retry with `allowDuplicate:true`) |
 | `shiftnotopen` | booking into a CLOSED/CANCELLED shift |
@@ -99,14 +104,19 @@ else if (problem.message?.startsWith('error.'))  useKey(problem.message.slice(6)
 | `overbooknotsupportedforslots` | booking — a slot holds exactly one patient |
 | `notslotted`, `shiftnotslottable` | `/slots` on a NUMBER shift · capacity too high to slot the window |
 | `notcheckedin`, `notskipped` | queue — skip/return preconditions |
+| `patientblocked` | booking — the phone number is blocked in this clinic |
 | `visitclosed`, `alreadypaid` | bill lines |
+| `discountreasonrequired`, `discounttoohigh` | adding a bill line — a discount needs a reason and can't exceed the price |
 | `visitnotbillable`, `selfcollected` | payment |
 | `alreadyresolved`, `missingamount` | complaint resolve |
 | `alreadyclosed` | day-close (a day closes once) |
 
+| `notinpackage` | add a doctor, reactivate one, copy staff — the clinic's plan has no room or lacks the feature, named in `params` (`DOCTORS`). Never before the clinic has paid |
+| `planinuse`, `sameplan`, `stafftoomany` | owner choosing a ClinicOS plan |
+| `invalidperiod` | CSV export — no period, or longer than 366 days |
 | `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
 
-**Not a `400` key** — these are status errors (§2b): shift **full** on booking is **`409`** (offer the
+**Not a `400` key** — `subscriptionreadonly` is a **`402`** (§2c). The rest are status errors (§2b): shift **full** on booking is **`409`** (offer the
 waitlist); a **slot just taken** is also **`409`** (re-fetch `/slots`); wrong role / not a member is
 **`403`**; unknown id is **`404`**; **copy clinic into a target section that already has data** is
 also **`409`** (copy into an empty clinic — it's not a merge).
@@ -129,7 +139,9 @@ Transcribed from source. Java `Long`/`Integer` → JSON number; `BigDecimal` →
 
 ```jsonc
 MeDtoEx              { userProfileId, fullName, phone, memberships: [
-  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status } ] }
+  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status, readOnly,
+                       doctor,         // has shifts and prices: a doctor, or an owner who treats patients
+                       setupDone } ] } // owner only: a patient can be booked and their payment recorded
 
 ClinicSignupResultEx { clinicId, clinicSlug, login, userProfileId, clinicMemberId }
 ClinicCreatedDtoEx   { clinicId, clinicSlug, clinicMemberId }
@@ -138,7 +150,14 @@ ClinicSettingsDtoEx  { clinicId, name, slug, specialty, address, phone, whatsapp
                        confirmationMode, queuePolicy, firstVisitFeeScope,
                        pendingTtlMinutes, noShowAutoHours }
 ClinicPolicyDtoEx    { id, version, contentJson, active }
-StaffDtoEx           { memberId, role, status, userProfileId, fullName, phone }
+StaffDtoEx           { memberId, role, status, userProfileId, fullName, phone, doctor }
+                       // PUT /staff/me/treats-patients { treatsPatients } → StaffDtoEx (owner)
+SetupProgressDtoEx   { ownerTreats, otherDoctors, doctors, prices, pay, workingDays, ready,
+                       receptionist, contact, policy, booked, paid }
+                       // GET /setup (owner). ready = the first five that apply; the rest is the checklist
+
+// No sign-in: GET /api/ex/public/app-version, headers X-App-Platform: IOS|ANDROID|WEB, X-App-Version: 1.3.0
+AppVersionDtoEx      { status, newestVersion }   // CURRENT | UPDATE_AVAILABLE | UPDATE_REQUIRED
 ServiceItemDtoEx     { id, kind, nameAr, price, followupWindowDays, followupPrice, active,
                        doctorMemberId, doctorName }
 CompensationDtoEx    { id, doctorMemberId, model, paramsJson, collectionBy, effectiveFrom, effectiveTo }
@@ -187,13 +206,16 @@ ShiftInstanceDtoEx   { id, templateId, doctorMemberId, doctorName, date, startTi
 SlotDtoEx            { slotIndex, startTime, endTime, taken, bookingId, patientName }
 BookingDtoEx         { bookingId, shiftInstanceId, state, queueNumber, queuePosition, isSkipped,
                        isOverbook, source, cancellationReason, profileId, patientName, patientPhone,
-                       visitTypeServiceId, visitTypeName, parentBookingId, clientId }
+                       visitTypeServiceId, visitTypeName, parentBookingId, clientId,
+                       totalDue, totalPaid }   // the bill; filled by GET …/queue only, else null
 
 BookingLineDtoEx     { id, serviceItemId, serviceName, kind, priceAtTime, discount,
                        discountReason, net }
-BillSummaryDtoEx     { bookingId, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
+BillSummaryDtoEx     { bookingId, patientName, lines: [BookingLineDtoEx], totalDue, totalPaid, balance }
 PaymentDtoEx         { paymentId, bookingId, method, amount, transactionId,
-                       receiptId, receiptNo, receiptVersion, clientId }
+                       receiptId, receiptNo, receiptVersion,
+                       receiptStatus,   // QUEUED = not sent to the patient yet
+                       clientId }
 PublicReceiptDtoEx   { receiptNo, version, clinicName, amount, linesJson, deliveredAt, superseded }
 ComplaintDtoEx       { id, receiptId, receiptNo, recordedAmount, claimedAmount, note, status,
                        resolutionTransactionId }
@@ -206,6 +228,37 @@ SettlementDtoEx      { doctorMemberId, doctorName, from, to, net, direction, amo
 DayCloseDtoEx        { id, date, expectedCash, countedCash, discrepancy, note,
                        shiftsClosed, rentAccruals }
 DayClosePreviewDtoEx { date, expectedCash, alreadyClosed, shiftsToClose, pendingRentAccruals }
+
+// What the clinic pays ClinicOS (owner only): GET /subscription, PUT /subscription/plan { planId }
+SubscriptionDtoEx    { status, plan, price, coveredUntil, daysLeft, graceUntil, cancelAtPeriodEnd, nextPlan,
+                       nextPlanFrom, doctors, canChangePlan, plans[], fitting[], suggested, wanted, invoices[],
+                       onlinePayment, cards[], lastAttempt }
+                       plan and price are null until the owner has chosen; no invoice comes before that.
+                       fitting = ids of the plans with room now, cheapest first; suggested = the first of them;
+                       wanted = the plan clicked on the website before signing up
+SubscriptionPlanDtoEx { id, code, nameAr, nameEn, billingInterval, price, total, maxDoctors }
+                       one version of a plan, and id is the version's; price is before VAT, total includes it;
+                       a null maximum = no limit
+// No sign-in: GET /api/ex/public/offer → { trialDays }. POST /api/ex/onboarding takes an optional plan code.
+// GET /api/ex/me: each membership has features[], what the clinic may use now: DOCTORS, BRANCHES,
+// ALL_BRANCHES_DASHBOARD, BRANCH_MANAGER
+SubscriptionInvoiceDtoEx { id, number, kind, status, plan, firstDay, lastDay, netAmount, vatRate, vatAmount,
+                       totalAmount, issuedAt, paidAt, paymentMethod, paymentReference }   lastDay is inclusive
+SubscriptionCardDtoEx { id, lastFour, brand, isDefault }
+PaymobAttemptDtoEx   { id, purpose, status, invoiceId, startedAt, cardSaved }
+PaymobPageDtoEx      { url }     send the browser there; read the subscription again when it comes back
+                       POST /subscription/invoices/{id}/checkout, POST /subscription/cards → PaymobPageDtoEx
+                       POST /subscription/invoices/{id}/card-payment, PUT /subscription/cards/{id}/default,
+                       DELETE /subscription/cards/{id} → SubscriptionDtoEx
+
+// From ClinicOS, any member: GET /notices, PUT /notices/{id}/read → 204
+NoticesDtoEx         { billing { reason, day } | null, notices[] }   billing: owners only, nothing due = null.
+                       reason: TRIAL_ENDING, CHOOSE_PACKAGE, NO_PACKAGE, PACKAGE_CHANGES (day = its start),
+                       PAYMENT_DUE, UNPAID, CARD_DECLINED, ENDING, ENDED
+NoticeDtoEx          { id, kind, titleAr, titleEn, bodyAr, bodyEn, publishedAt, read }   read = in any clinic
+
+// CSV, owner only: GET /exports/{PATIENTS|VISITS|PAYMENTS|SETTLEMENTS}?from&to&lang=ar|en → text/csv
+//                  both days inclusive, at most 366 days; PATIENTS ignores them
 
 // Super-admin only
 AdminClinicRowEx     { clinicId, name, slug, specialty, address, confirmationMode, queuePolicy,
@@ -235,9 +288,16 @@ PaymentMethod     CASH | INSTAPAY | WALLET | CARD_POS
 TransactionKind   VISIT_PAYMENT | PREPAYMENT | PREPAYMENT_APPLIED | REFUND | NO_SHOW_FORFEIT |
                   SHIFT_RENT_ACCRUAL | SETTLEMENT_PAYOUT | OWNER_OVERRIDE | CORRECTION_REVERSAL |
                   SALARY_ACCRUAL
-LedgerAccountType CLINIC_CASH | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
+LedgerAccountType CLINIC_CASH | CLINIC_BANK | CLINIC_REVENUE | DOCTOR_PAYABLE | PATIENT_CREDIT | RENT_INCOME
 ComplaintStatus   OPEN | RESOLVED_ADJUSTED | DISMISSED
 ReceiptDelivery   SMS | WHATSAPP_API          ← no tap-to-send value exists, by design
+SubscriptionStatus TRIALING | ACTIVE | COMPED | PAST_DUE | READ_ONLY     (changes answer 402, §2c)
+BillingInterval   MONTHLY | YEARLY
+SubscriptionInvoiceKind   RENEWAL | UPGRADE
+SubscriptionInvoiceStatus OPEN | PAID | VOIDED     (an owner never gets VOIDED)
+SubscriptionPaymentMethod INSTAPAY | CASH | BANK_TRANSFER | CARD | WALLET     (the last two only through Paymob)
+PaymobPurpose      CHECKOUT | SAVE_CARD | CARD_CHARGE
+PaymobStatus       PENDING | SUCCEEDED | DECLINED | NOT_SENT | REFUNDED
 
 // Copy-clinic request/response only (not JDL entity enums)
 CopyClinicVM.Section   DETAILS | POLICY | STAFF | SERVICES | SHIFTS | COMPENSATION

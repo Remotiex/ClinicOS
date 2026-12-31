@@ -3,6 +3,7 @@ package com.remotiex.clinicos.domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.CollectionBy;
 import com.remotiex.clinicos.domain.enumeration.CompModel;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -14,6 +15,9 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * Time-sliced; the agreement effective on the visit date drives posting-time allocation. paramsJson carries model params.
  */
+@Schema(
+    description = "Time-sliced; the agreement effective on the visit date drives posting-time allocation. paramsJson carries model params."
+)
 @Entity
 @Table(name = "compensation_agreement")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

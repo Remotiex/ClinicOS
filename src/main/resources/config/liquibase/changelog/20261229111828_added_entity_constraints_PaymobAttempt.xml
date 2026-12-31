@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+    <!--
+        Added the constraints for entity PaymobAttempt.
+    -->
+    <changeSet id="20261229111828-2" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="subscription_id"
+                                 baseTableName="paymob_attempt"
+                                 constraintName="fk_paymob_attempt__subscription_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="clinic_subscription"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="invoice_id"
+                                 baseTableName="paymob_attempt"
+                                 constraintName="fk_paymob_attempt__invoice_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="subscription_invoice"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="card_id"
+                                 baseTableName="paymob_attempt"
+                                 constraintName="fk_paymob_attempt__card_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="subscription_card"
+                                 />
+    </changeSet>
+</databaseChangeLog>

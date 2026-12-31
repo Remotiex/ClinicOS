@@ -47,6 +47,13 @@ public class ClinicSignupVM {
 
     private QueuePolicy queuePolicy;
 
+    /** The owner is also a doctor in this clinic. */
+    private boolean treatsPatients;
+
+    /** The code of the package they clicked on the landing page. Only a hint: they choose one before the trial ends. */
+    @Size(max = 40)
+    private String plan;
+
     public String getOwnerFullName() {
         return ownerFullName;
     }
@@ -125,5 +132,21 @@ public class ClinicSignupVM {
 
     public void setQueuePolicy(QueuePolicy queuePolicy) {
         this.queuePolicy = queuePolicy;
+    }
+
+    public String getPlan() {
+        return plan;
+    }
+
+    public void setPlan(String plan) {
+        this.plan = plan;
+    }
+
+    public boolean isTreatsPatients() {
+        return treatsPatients;
+    }
+
+    public void setTreatsPatients(boolean treatsPatients) {
+        this.treatsPatients = treatsPatients;
     }
 }

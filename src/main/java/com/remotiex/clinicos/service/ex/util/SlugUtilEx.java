@@ -9,6 +9,9 @@ import java.util.function.Predicate;
  */
 public final class SlugUtilEx {
 
+    /** The size of the clinic.slug column. A clinic's name can be longer. */
+    private static final int MAX_LENGTH = 60;
+
     private SlugUtilEx() {}
 
     public static String generateUniqueSlug(String name, Predicate<String> exists) {
@@ -16,13 +19,18 @@ public final class SlugUtilEx {
         if (base.isBlank()) {
             base = "clinic";
         }
-        String slug = base;
+        String slug = fit(base, "");
         int suffix = 1;
         while (exists.test(slug)) {
             suffix++;
-            slug = base + "-" + suffix;
+            slug = fit(base, "-" + suffix);
         }
         return slug;
+    }
+
+    private static String fit(String base, String suffix) {
+        int room = MAX_LENGTH - suffix.length();
+        return (base.length() > room ? base.substring(0, room).replaceAll("-$", "") : base) + suffix;
     }
 
     public static String slugify(String value) {

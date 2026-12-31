@@ -4,6 +4,7 @@ import com.remotiex.clinicos.service.ex.DayCloseServiceEx;
 import com.remotiex.clinicos.service.ex.dto.DayCloseDtoEx;
 import com.remotiex.clinicos.service.ex.dto.DayClosePreviewDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.DayCloseVM;
+import com.remotiex.clinicos.web.rest.ex.vm.NoShowsVM;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -38,6 +39,12 @@ public class DayCloseResourceEx {
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
         return dayClose.preview(clinicId, date);
+    }
+
+    /** The visits nobody came for. Answers with the preview as it is now. */
+    @PostMapping("/no-shows")
+    public DayClosePreviewDtoEx noShows(@PathVariable Long clinicId, @Valid @RequestBody NoShowsVM vm) {
+        return dayClose.markNoShows(clinicId, vm);
     }
 
     @PostMapping

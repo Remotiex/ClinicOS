@@ -16,6 +16,8 @@ public record OwnerDashboardDtoEx(
     LocalDate from,
     LocalDate to,
     BigDecimal clinicRevenue,
+    /** Doctors' salaries for the months that ended in the period. Not deducted from {@code clinicRevenue}. */
+    BigDecimal salaries,
     long visits,
     long noShows,
     BigDecimal noShowRate,

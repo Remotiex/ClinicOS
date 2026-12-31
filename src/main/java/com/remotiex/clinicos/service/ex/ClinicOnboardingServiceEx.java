@@ -15,6 +15,7 @@ import com.remotiex.clinicos.service.ex.dto.ClinicSignupResultEx;
 import com.remotiex.clinicos.service.ex.util.SlugUtilEx;
 import com.remotiex.clinicos.web.rest.ex.vm.AddClinicVM;
 import com.remotiex.clinicos.web.rest.ex.vm.ClinicSignupVM;
+import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -37,14 +38,17 @@ public class ClinicOnboardingServiceEx {
     private final AccountProvisioningServiceEx accountProvisioning;
     private final TenantContextEx tenant;
     private final ClinicRepositoryEx clinicRepositoryEx;
+    private final SubscriptionServiceEx subscriptions;
     private final ClinicMemberRepository clinicMemberRepository;
 
     public ClinicOnboardingServiceEx(
         AccountProvisioningServiceEx accountProvisioning,
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
-        ClinicMemberRepository clinicMemberRepository
+        ClinicMemberRepository clinicMemberRepository,
+        SubscriptionServiceEx subscriptions
     ) {
+        this.subscriptions = subscriptions;
         this.accountProvisioning = accountProvisioning;
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
@@ -63,7 +67,9 @@ public class ClinicOnboardingServiceEx {
             vm.getClinicPhone(),
             vm.getWhatsappNumber(),
             vm.getConfirmationMode(),
-            vm.getQueuePolicy()
+            vm.getQueuePolicy(),
+            vm.isTreatsPatients(),
+            vm.getPlan()
         );
         Clinic clinic = member.getClinic();
         LOG.info("Onboarded clinic {} (slug={}) with new owner {}", clinic.getId(), clinic.getSlug(), profile.getPhone());
@@ -82,14 +88,16 @@ public class ClinicOnboardingServiceEx {
             vm.getClinicPhone(),
             vm.getWhatsappNumber(),
             vm.getConfirmationMode(),
-            vm.getQueuePolicy()
+            vm.getQueuePolicy(),
+            vm.isTreatsPatients(),
+            null
         );
         Clinic clinic = member.getClinic();
         LOG.info("Owner {} added clinic {} (slug={})", profile.getPhone(), clinic.getId(), clinic.getSlug());
         return new ClinicCreatedDtoEx(clinic.getId(), clinic.getSlug(), member.getId());
     }
 
-    /** Shared: create a Clinic + its OWNER membership for the given profile, then index both. */
+    /** Shared: create a Clinic, its OWNER membership and its subscription to ClinicOS. */
     private ClinicMember createClinicWithOwner(
         UserProfile owner,
         String name,
@@ -98,7 +106,9 @@ public class ClinicOnboardingServiceEx {
         String phone,
         String whatsappNumber,
         ConfirmationMode confirmationMode,
-        QueuePolicy queuePolicy
+        QueuePolicy queuePolicy,
+        boolean treatsPatients,
+        String wantedPlan
     ) {
         Clinic clinic = new Clinic()
             .name(name)
@@ -110,11 +120,18 @@ public class ClinicOnboardingServiceEx {
             .confirmationMode(confirmationMode != null ? confirmationMode : ConfirmationMode.APPROVAL)
             .queuePolicy(queuePolicy != null ? queuePolicy : QueuePolicy.STRICT_NUMBER)
             .firstVisitFeeScope(FirstVisitFeeScope.NONE)
-            .pendingTtlMinutes(120);
+            .pendingTtlMinutes(120)
+            .createdAt(Instant.now());
         clinicRepositoryEx.save(clinic);
 
-        ClinicMember member = new ClinicMember().role(MemberRole.OWNER).status(MemberStatus.ACTIVE).clinic(clinic).userProfile(owner);
+        ClinicMember member = new ClinicMember()
+            .role(MemberRole.OWNER)
+            .status(MemberStatus.ACTIVE)
+            .clinic(clinic)
+            .userProfile(owner)
+            .treatsPatients(treatsPatients);
         clinicMemberRepository.save(member);
+        subscriptions.start(clinic, owner, wantedPlan);
 
         return member;
     }

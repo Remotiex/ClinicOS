@@ -1,5 +1,6 @@
 package com.remotiex.clinicos.domain;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -10,6 +11,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * Domain profile linked to JHipster's built-in User (OTP phone login).
  */
+@Schema(description = "Domain profile linked to JHipster's built-in User (OTP phone login).")
 @Entity
 @Table(name = "user_profile")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)

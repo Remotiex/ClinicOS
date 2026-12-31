@@ -2,17 +2,20 @@ package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.ComplaintStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.Instant;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * FR-58: visible to OWNER role only — enforce in service layer.
  */
+@Schema(description = "FR-58: visible to OWNER role only — enforce in service layer.")
 @Entity
 @Table(name = "payment_complaint")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -40,6 +43,17 @@ public class PaymentComplaint implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ComplaintStatus status;
+
+    @NotNull
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    /**
+     * Empty while the complaint is open.
+     */
+    @Schema(description = "Empty while the complaint is open.")
+    @Column(name = "resolved_at")
+    private Instant resolvedAt;
 
     @ManyToOne(optional = false)
     @NotNull
@@ -110,6 +124,32 @@ public class PaymentComplaint implements Serializable {
 
     public void setStatus(ComplaintStatus status) {
         this.status = status;
+    }
+
+    public Instant getCreatedAt() {
+        return this.createdAt;
+    }
+
+    public PaymentComplaint createdAt(Instant createdAt) {
+        this.setCreatedAt(createdAt);
+        return this;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Instant getResolvedAt() {
+        return this.resolvedAt;
+    }
+
+    public PaymentComplaint resolvedAt(Instant resolvedAt) {
+        this.setResolvedAt(resolvedAt);
+        return this;
+    }
+
+    public void setResolvedAt(Instant resolvedAt) {
+        this.resolvedAt = resolvedAt;
     }
 
     public Clinic getClinic() {
@@ -191,6 +231,8 @@ public class PaymentComplaint implements Serializable {
             ", claimedAmount=" + getClaimedAmount() +
             ", note='" + getNote() + "'" +
             ", status='" + getStatus() + "'" +
+            ", createdAt='" + getCreatedAt() + "'" +
+            ", resolvedAt='" + getResolvedAt() + "'" +
             "}";
     }
 }

@@ -102,6 +102,23 @@ public class CacheConfiguration {
             createCache(cm, com.remotiex.clinicos.domain.ExternalLocation.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.Operation.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.AuditLog.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionPlan.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.ClinicSubscription.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionInvoice.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionPayment.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionEvent.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionCard.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PaymobAttempt.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PaymobCallback.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.Notice.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.NoticeRead.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.AppRelease.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionPlanVersion.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PlanEntitlement.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.EntitlementOverride.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.FeatureSwitch.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.FeatureSwitchClinic.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionSettings.class.getName(), jcacheConfiguration);
             // jhipster-needle-redis-add-entry
         };
     }

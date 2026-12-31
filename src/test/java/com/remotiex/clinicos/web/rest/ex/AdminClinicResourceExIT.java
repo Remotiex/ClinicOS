@@ -13,6 +13,7 @@ import com.remotiex.clinicos.domain.enumeration.FirstVisitFeeScope;
 import com.remotiex.clinicos.domain.enumeration.QueuePolicy;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.security.AuthoritiesConstants;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +69,7 @@ class AdminClinicResourceExIT {
             .phone(phone)
             .confirmationMode(ConfirmationMode.values()[0])
             .queuePolicy(QueuePolicy.values()[0])
-            .firstVisitFeeScope(FirstVisitFeeScope.values()[0]);
+            .firstVisitFeeScope(FirstVisitFeeScope.values()[0])
+            .createdAt(Instant.now());
     }
 }

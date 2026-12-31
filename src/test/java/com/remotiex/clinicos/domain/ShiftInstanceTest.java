@@ -62,14 +62,14 @@ class ShiftInstanceTest {
     }
 
     @Test
-    void substituteMemberTest() {
+    void replacedDoctorTest() {
         ShiftInstance shiftInstance = getShiftInstanceRandomSampleGenerator();
         ClinicMember clinicMemberBack = getClinicMemberRandomSampleGenerator();
 
-        shiftInstance.setSubstituteMember(clinicMemberBack);
-        assertThat(shiftInstance.getSubstituteMember()).isEqualTo(clinicMemberBack);
+        shiftInstance.setReplacedDoctor(clinicMemberBack);
+        assertThat(shiftInstance.getReplacedDoctor()).isEqualTo(clinicMemberBack);
 
-        shiftInstance.substituteMember(null);
-        assertThat(shiftInstance.getSubstituteMember()).isNull();
+        shiftInstance.replacedDoctor(null);
+        assertThat(shiftInstance.getReplacedDoctor()).isNull();
     }
 }

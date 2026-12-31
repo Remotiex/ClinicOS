@@ -1,11 +1,13 @@
 package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.ShiftInstance;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,6 +24,11 @@ public interface ShiftInstanceRepositoryEx extends JpaRepository<ShiftInstance, 
 
     @EntityGraph(attributePaths = { "doctorMember", "template" })
     Optional<ShiftInstance> findOneByIdAndClinic_Id(Long id, Long clinicId);
+
+    /** The shift, locked until the transaction ends. The caller has checked which clinic it belongs to. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ShiftInstance s where s.id = :id")
+    ShiftInstance lock(@Param("id") Long id);
 
     /**
      * Atomically claim the next queue number, refusing to exceed capacity.

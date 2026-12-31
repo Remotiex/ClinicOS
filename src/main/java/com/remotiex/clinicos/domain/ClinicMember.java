@@ -3,6 +3,7 @@ package com.remotiex.clinicos.domain;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -13,6 +14,7 @@ import org.hibernate.annotations.CacheConcurrencyStrategy;
 /**
  * A user's role in one clinic. Same person can hold roles in many clinics (FR-55).
  */
+@Schema(description = "A user's role in one clinic. Same person can hold roles in many clinics (FR-55).")
 @Entity
 @Table(name = "clinic_member")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -36,6 +38,13 @@ public class ClinicMember implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private MemberStatus status;
+
+    /**
+     * Only for an OWNER: they are also a doctor here, with shifts and prices. What they bring in is the clinic's.
+     */
+    @Schema(description = "Only for an OWNER: they are also a doctor here, with shifts and prices. What they bring in is the clinic's.")
+    @Column(name = "treats_patients")
+    private Boolean treatsPatients;
 
     @ManyToOne(optional = false)
     @NotNull
@@ -85,6 +94,19 @@ public class ClinicMember implements Serializable {
 
     public void setStatus(MemberStatus status) {
         this.status = status;
+    }
+
+    public Boolean getTreatsPatients() {
+        return this.treatsPatients;
+    }
+
+    public ClinicMember treatsPatients(Boolean treatsPatients) {
+        this.setTreatsPatients(treatsPatients);
+        return this;
+    }
+
+    public void setTreatsPatients(Boolean treatsPatients) {
+        this.treatsPatients = treatsPatients;
     }
 
     public Clinic getClinic() {
@@ -139,6 +161,7 @@ public class ClinicMember implements Serializable {
             "id=" + getId() +
             ", role='" + getRole() + "'" +
             ", status='" + getStatus() + "'" +
+            ", treatsPatients='" + getTreatsPatients() + "'" +
             "}";
     }
 }

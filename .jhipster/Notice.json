@@ -1,0 +1,71 @@
+{
+  "annotations": {
+    "changelogDate": "20261229115037"
+  },
+  "applications": ["clinicos"],
+  "documentation": "What the ClinicOS team tells clinics inside the app. Never edited: withdraw it and publish another.",
+  "fields": [
+    {
+      "fieldName": "kind",
+      "fieldType": "NoticeKind",
+      "fieldTypeDocumentation": "TERMS: the terms or the privacy policy changed.",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "INFO,TERMS"
+    },
+    {
+      "fieldName": "audience",
+      "fieldType": "NoticeAudience",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "OWNERS,EVERYONE"
+    },
+    {
+      "fieldName": "titleAr",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "titleEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "120"
+    },
+    {
+      "fieldName": "bodyAr",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "1500"
+    },
+    {
+      "fieldName": "bodyEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "1500"
+    },
+    {
+      "fieldName": "publishedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "publishedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "documentation": "The last day it is shown. Empty: until withdrawn.",
+      "fieldName": "lastDay",
+      "fieldType": "LocalDate"
+    },
+    {
+      "fieldName": "withdrawnAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "Notice",
+  "relationships": [],
+  "searchEngine": "no",
+  "skipClient": true
+}

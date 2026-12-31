@@ -7,10 +7,12 @@ import com.remotiex.clinicos.domain.ShiftTemplate;
 import com.remotiex.clinicos.domain.enumeration.BookingMode;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
 import com.remotiex.clinicos.domain.enumeration.ShiftStatus;
+import com.remotiex.clinicos.domain.enumeration.WaitlistStatus;
 import com.remotiex.clinicos.repository.ex.BookingRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftInstanceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
+import com.remotiex.clinicos.repository.ex.WaitlistRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.ShiftInstanceDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SlotDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.OpsMapperEx;
@@ -45,14 +47,17 @@ public class ShiftInstanceServiceEx {
     private final ShiftTemplateRepositoryEx shiftTemplateRepositoryEx;
     private final ShiftInstanceRepositoryEx shiftInstanceRepositoryEx;
     private final BookingRepositoryEx bookingRepositoryEx;
+    private final WaitlistRepositoryEx waitlist;
 
     public ShiftInstanceServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         ShiftTemplateRepositoryEx shiftTemplateRepositoryEx,
         ShiftInstanceRepositoryEx shiftInstanceRepositoryEx,
-        BookingRepositoryEx bookingRepositoryEx
+        BookingRepositoryEx bookingRepositoryEx,
+        WaitlistRepositoryEx waitlist
     ) {
+        this.waitlist = waitlist;
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.shiftTemplateRepositoryEx = shiftTemplateRepositoryEx;
@@ -98,10 +103,19 @@ public class ShiftInstanceServiceEx {
         if (instances.isEmpty()) {
             return List.of();
         }
-        Map<Long, Long> seats = occupiedSeatCounts(instances.stream().map(ShiftInstance::getId).toList());
+        List<Long> ids = instances.stream().map(ShiftInstance::getId).toList();
+        Map<Long, Long> seats = occupiedSeatCounts(ids);
+        Map<Long, Long> waiting = waitingCounts(ids);
         List<ShiftInstanceDtoEx> dtos = new ArrayList<>(instances.size());
         for (ShiftInstance si : instances) {
-            dtos.add(OpsMapperEx.from(si, BookingServiceEx.bookingModeOf(si), seats.getOrDefault(si.getId(), 0L)));
+            dtos.add(
+                OpsMapperEx.from(
+                    si,
+                    BookingServiceEx.bookingModeOf(si),
+                    seats.getOrDefault(si.getId(), 0L),
+                    waiting.getOrDefault(si.getId(), 0L)
+                )
+            );
         }
         return dtos;
     }
@@ -114,6 +128,15 @@ public class ShiftInstanceServiceEx {
     private Map<Long, Long> occupiedSeatCounts(List<Long> shiftInstanceIds) {
         return bookingRepositoryEx
             .countLiveByShiftInstanceIds(shiftInstanceIds, BookingStateMachineEx.seatConsumingStates())
+            .stream()
+            .collect(
+                Collectors.toMap(BookingRepositoryEx.ShiftBookingCount::getShiftInstanceId, BookingRepositoryEx.ShiftBookingCount::getTotal)
+            );
+    }
+
+    private Map<Long, Long> waitingCounts(List<Long> shiftInstanceIds) {
+        return waitlist
+            .countByShift(shiftInstanceIds, WaitlistStatus.WAITING)
             .stream()
             .collect(
                 Collectors.toMap(BookingRepositoryEx.ShiftBookingCount::getShiftInstanceId, BookingRepositoryEx.ShiftBookingCount::getTotal)
@@ -175,7 +198,12 @@ public class ShiftInstanceServiceEx {
             .findOneByIdAndClinic_Id(shiftInstanceId, clinicId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shift instance not found"));
         long seats = occupiedSeatCounts(List.of(si.getId())).getOrDefault(si.getId(), 0L);
-        return OpsMapperEx.from(si, BookingServiceEx.bookingModeOf(si), seats);
+        return OpsMapperEx.from(
+            si,
+            BookingServiceEx.bookingModeOf(si),
+            seats,
+            waitingCounts(List.of(si.getId())).getOrDefault(si.getId(), 0L)
+        );
     }
 
     /** Find-or-create the instance for (template, date). Capacity + times are copied from the template. */

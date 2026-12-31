@@ -10,14 +10,14 @@ public class PaymentTestSamples {
     private static final AtomicLong longCount = new AtomicLong(random.nextInt() + (2L * Integer.MAX_VALUE));
 
     public static Payment getPaymentSample1() {
-        return new Payment().id(1L).screenshotUrl("screenshotUrl1").clientId(UUID.fromString("23d8dc04-a48b-45d9-a01d-4b728f0ad4aa"));
+        return new Payment().id(1L).proofKey("proofKey1").clientId(UUID.fromString("23d8dc04-a48b-45d9-a01d-4b728f0ad4aa"));
     }
 
     public static Payment getPaymentSample2() {
-        return new Payment().id(2L).screenshotUrl("screenshotUrl2").clientId(UUID.fromString("ad79f240-3727-46c3-b89f-2cf6ebd74367"));
+        return new Payment().id(2L).proofKey("proofKey2").clientId(UUID.fromString("ad79f240-3727-46c3-b89f-2cf6ebd74367"));
     }
 
     public static Payment getPaymentRandomSampleGenerator() {
-        return new Payment().id(longCount.incrementAndGet()).screenshotUrl(UUID.randomUUID().toString()).clientId(UUID.randomUUID());
+        return new Payment().id(longCount.incrementAndGet()).proofKey(UUID.randomUUID().toString()).clientId(UUID.randomUUID());
     }
 }

@@ -1,0 +1,40 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092522"
+  },
+  "applications": ["clinicos"],
+  "documentation": "What a version includes. A feature without a row is not included.",
+  "fields": [
+    {
+      "fieldName": "feature",
+      "fieldType": "PlanFeature",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DOCTORS,BRANCHES,ALL_BRANCHES_DASHBOARD,BRANCH_MANAGER"
+    },
+    {
+      "fieldName": "enabled",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "For a feature that is counted. Empty means no limit.",
+      "fieldName": "maximum",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "PlanEntitlement",
+  "relationships": [
+    {
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "planVersion",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

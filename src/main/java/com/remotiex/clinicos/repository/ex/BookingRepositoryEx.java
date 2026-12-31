@@ -2,6 +2,7 @@ package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.Booking;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,9 +24,43 @@ public interface BookingRepositoryEx extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = { "profile", "visitTypeService" })
     Optional<Booking> findOneByIdAndClinic_Id(Long id, Long clinicId);
 
+    /**
+     * The visit, locked until the transaction ends. Everything that changes what a visit owes takes this lock,
+     * so a service can't be added while the desk is taking the payment or closing the visit.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id and b.clinic.id = :clinicId")
+    Optional<Booking> findOneForBilling(@Param("id") Long id, @Param("clinicId") Long clinicId);
+
     /** The live queue: number is fixed, position is mutable (skip/return). */
     @EntityGraph(attributePaths = { "profile", "account", "visitTypeService" })
     List<Booking> findByShiftInstance_IdOrderByQueuePositionAscQueueNumberAsc(Long shiftInstanceId);
+
+    /** Booked for a day and never arrived. A visit with a payment is left to the desk. */
+    @EntityGraph(attributePaths = { "profile", "shiftInstance.template", "shiftInstance.doctorMember.userProfile" })
+    @Query(
+        "select b from Booking b where b.clinic.id = :clinicId and b.shiftInstance.date = :date and b.state = :state " +
+            "and (select coalesce(sum(p.amount), 0) from Payment p where p.booking = b) = 0 " +
+            "order by b.shiftInstance.startTime, b.queueNumber, b.id"
+    )
+    List<Booking> findNotArrived(@Param("clinicId") Long clinicId, @Param("date") LocalDate date, @Param("state") BookingState state);
+
+    @EntityGraph(attributePaths = { "profile", "account", "visitTypeService.doctorMember" })
+    List<Booking> findByShiftInstance_IdAndStateInOrderByQueueNumberAsc(Long shiftInstanceId, Collection<BookingState> states);
+
+    boolean existsByShiftInstance_IdAndStateIn(Long shiftInstanceId, Collection<BookingState> states);
+
+    /** The patient's own page. The token is the credential. */
+    @EntityGraph(
+        attributePaths = {
+            "clinic",
+            "shiftInstance.template",
+            "shiftInstance.doctorMember.userProfile",
+            "visitTypeService",
+            "policyVersion",
+        }
+    )
+    Optional<Booking> findOneByPublicToken(String publicToken);
 
     /** FR-09 duplicate protection: same person, same shift, still live. */
     boolean existsByShiftInstance_IdAndProfile_IdAndStateIn(Long shiftInstanceId, Long profileId, Collection<BookingState> states);

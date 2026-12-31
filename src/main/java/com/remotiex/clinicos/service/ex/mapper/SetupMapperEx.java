@@ -7,6 +7,7 @@ import com.remotiex.clinicos.domain.CompensationAgreement;
 import com.remotiex.clinicos.domain.ServiceItem;
 import com.remotiex.clinicos.domain.ShiftTemplate;
 import com.remotiex.clinicos.domain.UserProfile;
+import com.remotiex.clinicos.service.ex.DoctorRulesEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicPolicyDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicSettingsDtoEx;
 import com.remotiex.clinicos.service.ex.dto.CompensationDtoEx;
@@ -52,7 +53,8 @@ public final class SetupMapperEx {
             m.getStatus(),
             p != null ? p.getId() : null,
             p != null ? p.getFullName() : null,
-            p != null ? p.getPhone() : null
+            p != null ? p.getPhone() : null,
+            DoctorRulesEx.isDoctor(m)
         );
     }
 

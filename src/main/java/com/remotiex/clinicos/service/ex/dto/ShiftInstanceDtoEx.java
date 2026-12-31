@@ -33,5 +33,9 @@ public record ShiftInstanceDtoEx(
     Integer booked,
     Integer remaining,
     /** SLOTS only: minutes per appointment (window ÷ capacity). Null for NUMBER shifts. */
-    Integer slotMinutes
+    Integer slotMinutes,
+    /** The planned doctor, when another one took the shift. Null otherwise. */
+    String replacedDoctorName,
+    /** How many patients are on the waitlist. */
+    long waiting
 ) {}

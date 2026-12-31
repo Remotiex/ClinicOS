@@ -4,6 +4,7 @@ import com.remotiex.clinicos.service.ex.PatientServiceEx;
 import com.remotiex.clinicos.service.ex.dto.PatientAccountRowDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PatientRecordDtoEx;
+import com.remotiex.clinicos.web.rest.ex.vm.BlockPatientVM;
 import com.remotiex.clinicos.web.rest.ex.vm.CreatePatientVM;
 import com.remotiex.clinicos.web.rest.ex.vm.UpdatePatientProfileVM;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Patients (accounts = phones, profiles = the people on them). Clinic-scoped. */
@@ -88,5 +91,18 @@ public class PatientResourceEx {
         @Valid @RequestBody UpdatePatientProfileVM vm
     ) {
         return patientService.updateProfile(clinicId, profileId, vm);
+    }
+
+    /** FR-39: block a phone number from booking in this clinic. Applies to everyone on it. */
+    @PutMapping("/accounts/{accountId}/block")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void block(@PathVariable Long clinicId, @PathVariable Long accountId, @Valid @RequestBody BlockPatientVM vm) {
+        patientService.block(clinicId, accountId, vm.getReason());
+    }
+
+    @DeleteMapping("/accounts/{accountId}/block")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unblock(@PathVariable Long clinicId, @PathVariable Long accountId) {
+        patientService.unblock(clinicId, accountId);
     }
 }

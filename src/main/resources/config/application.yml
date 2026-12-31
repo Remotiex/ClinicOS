@@ -237,3 +237,32 @@ clinicos:
   # periods, "today") is computed in this zone — see ClinicClockEx. Ledger instants stay UTC.
   # Egypt-only pilot ⇒ one app-wide zone. Per-clinic timezones would replace this with a Clinic column.
   timezone: Africa/Cairo
+
+# Clinics paying ClinicOS through Paymob. Off until PAYMOB_SECRET_KEY is set; then the rest is needed too, except the
+# wallet. Never write a key in this file: this repository is public. See PaymobPropertiesEx for what each one is.
+paymob:
+  secret-key: ${PAYMOB_SECRET_KEY:}
+  public-key: ${PAYMOB_PUBLIC_KEY:}
+  hmac-secret: ${PAYMOB_HMAC_SECRET:}
+  card-key: ${PAYMOB_CARD_KEY:}
+  card-integration-id: ${PAYMOB_CARD_INTEGRATION_ID:}
+  moto-integration-id: ${PAYMOB_MOTO_INTEGRATION_ID:}
+  wallet-integration-id: ${PAYMOB_WALLET_INTEGRATION_ID:}
+  callback-url: ${PAYMOB_CALLBACK_URL:}
+  return-url: ${PAYMOB_RETURN_URL:}
+  billing-email: ${PAYMOB_BILLING_EMAIL:}
+  live-charge-clinic-ids: ${PAYMOB_LIVE_CHARGE_CLINIC_IDS:}
+
+# Sign-ups and subscription payments, posted to the team's Slack channel. Off until an incoming webhook's address is set.
+# Never write the address in this file: anyone who has it can post to the channel. See SlackPropertiesEx.
+slack:
+  webhook-url: ${SLACK_WEBHOOK_URL:}
+
+# Screenshots of transfers, in a private S3 bucket. Off until a bucket is named. On ECS the container's role gives the
+# credentials; elsewhere set the two keys, and the endpoint for another S3-compatible server.
+payment-proofs:
+  bucket: ${PAYMENT_PROOFS_BUCKET:}
+  region: ${PAYMENT_PROOFS_REGION:eu-west-1}
+  endpoint: ${PAYMENT_PROOFS_ENDPOINT:}
+  access-key-id: ${PAYMENT_PROOFS_ACCESS_KEY_ID:}
+  secret-access-key: ${PAYMENT_PROOFS_SECRET_ACCESS_KEY:}

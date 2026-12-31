@@ -66,12 +66,6 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/activate").permitAll()
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
-                    // Ex: self-serve clinic owner signup + phone login (public; OTP verification deferred)
-                    .requestMatchers(HttpMethod.POST, "/api/ex/onboarding").permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/ex/auth/login").permitAll()
-                    // Ex: the patient's receipt link + mismatch complaint (FR-56/58). The unguessable
-                    // token is the credential — patients have no account.
-                    .requestMatchers("/api/ex/public/**").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/**").authenticated()
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)

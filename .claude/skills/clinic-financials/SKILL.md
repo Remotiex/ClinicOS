@@ -14,7 +14,9 @@ Use `BigDecimal` for all amounts — never floating point.
 ## Double-entry ledger — the invariants
 Entities: `LedgerAccount` (per clinic), `LedgerTransaction` (a posting event), `LedgerEntry` (the
 individual debit/credit lines). Account types (`LedgerAccountType`):
-`CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME`.
+`CLINIC_CASH, CLINIC_BANK, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME, SALARY_EXPENSE`.
+`CLINIC_CASH` is the drawer. Money that never was in it (InstaPay, wallet, card, a payout by transfer) goes to
+`CLINIC_BANK`: use `LedgerAccountProvisionerEx.moneyAccount`. "Collected" means both.
 
 1. **Sum = 0.** Every `LedgerTransaction`'s entries must sum to zero (debits = credits). This is a
    hard invariant, enforced in code (MySQL can't).
@@ -35,9 +37,9 @@ individual debit/credit lines). Account types (`LedgerAccountType`):
 - **Shift rent** — `CollectionBy = CLINIC | DOCTOR` drives **bidirectional** settlement direction
   (doctor pays clinic rent, or clinic collects for doctor and owes them). This bidirectionality is
   the whole point of the `DOCTOR_PAYABLE` sign convention — respect the sign.
-- **Salary** and **Hybrid** — schema-ready; UI is post-pilot. Don't build salary/hybrid UI now, but
-  don't hard-code assumptions that break them.
-Pilot ships **percentage + rent** only.
+- **Salary** — a visit's money is all the clinic's; `SalaryServiceEx` posts each finished month once as
+  `SALARY_ACCRUAL`. Unless `show_per_visit` is true, the doctor sees no visit amounts (FR-54).
+- **Hybrid** — a salary plus a percentage of what the doctor's visits bring in above a monthly threshold.
 
 First-visit fee (فتح ملف) is a **separate service line** with its own split rule — it never rides
 inside the كشف (consultation) split. Typically 100% clinic, but configurable per service. Auto-applied
@@ -56,7 +58,7 @@ Visit payment 400 cash, doctor 60%:
   CLINIC_CASH +400 | CLINIC_REVENUE −160 | DOCTOR_PAYABLE −240
 
 Prepayment 200 (Instapay), then applied at check-in:
-  prepayment:         CLINIC_CASH +200      | PATIENT_CREDIT −200
+  prepayment:         CLINIC_BANK +200      | PATIENT_CREDIT −200
   prepayment_applied: PATIENT_CREDIT +200   | CLINIC_REVENUE −80 | DOCTOR_PAYABLE −120
 
 Shift rent 500, collection_by=CLINIC (clinic collected 3000 of the renting doctor's visits):
@@ -68,7 +70,7 @@ No-show forfeit 100, policy split 50/50:
   PATIENT_CREDIT +100 | CLINIC_REVENUE −50 | DOCTOR_PAYABLE −50
 
 Settlement payout (owner hands doctor 12,400):
-  DOCTOR_PAYABLE +12400 | CLINIC_CASH −12400
+  DOCTOR_PAYABLE +12400 | CLINIC_CASH −12400   (CLINIC_BANK if not from the drawer)
 ```
 Balances are **always queries over entries** — there are no balance columns anywhere. A settlement
 report = entries on `DOCTOR_PAYABLE(doctor)` over a period, grouped by kind; the dispute pack is the

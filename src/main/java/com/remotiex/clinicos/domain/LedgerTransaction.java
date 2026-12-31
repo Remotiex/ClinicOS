@@ -59,7 +59,7 @@ public class LedgerTransaction implements Serializable {
     private Booking booking;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "substituteMember" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "template", "doctorMember", "replacedDoctor" }, allowSetters = true)
     private ShiftInstance shiftInstance;
 
     @ManyToOne(fetch = FetchType.LAZY)

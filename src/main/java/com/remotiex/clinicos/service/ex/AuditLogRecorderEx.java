@@ -1,9 +1,11 @@
 package com.remotiex.clinicos.service.ex;
 
+import com.remotiex.clinicos.config.Constants;
 import com.remotiex.clinicos.domain.AuditLog;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.repository.AuditLogRepository;
+import com.remotiex.clinicos.security.SecurityUtils;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +22,12 @@ public class AuditLogRecorderEx {
         this.auditLogRepository = auditLogRepository;
     }
 
+    /** @param actor the clinic-side profile, or null for platform staff and jobs; the login is always recorded. */
     public void record(Clinic clinic, UserProfile actor, String entityName, Object entityId, String action, String before, String after) {
         AuditLog log = new AuditLog()
             .clinic(clinic)
             .actorUser(actor)
+            .actorLogin(SecurityUtils.getCurrentUserLogin().orElse(Constants.SYSTEM))
             .entityName(entityName)
             .entityId(entityId != null ? String.valueOf(entityId) : null)
             .action(action)

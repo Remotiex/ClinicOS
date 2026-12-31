@@ -49,6 +49,7 @@ describe('AccountMenu', () => {
     const html = await guestWrapper();
 
     expect(html).toContain('/login');
+    expect(html).not.toContain('/register');
     expect(html).not.toContain('/logout');
   });
 });

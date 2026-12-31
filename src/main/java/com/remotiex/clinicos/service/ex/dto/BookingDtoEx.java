@@ -2,6 +2,8 @@ package com.remotiex.clinicos.service.ex.dto;
 
 import com.remotiex.clinicos.domain.enumeration.BookingSource;
 import com.remotiex.clinicos.domain.enumeration.BookingState;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -25,5 +27,12 @@ public record BookingDtoEx(
     String visitTypeName,
     /** FR-04: the كشف this استشارة follows from, when applicable. */
     Long parentBookingId,
-    UUID clientId
+    UUID clientId,
+    /** The visit's bill, filled in the queue only. Null elsewhere. */
+    BigDecimal totalDue,
+    BigDecimal totalPaid,
+    /** Opens the patient's page for this booking. Only for the desk, when booking and in the queue. */
+    String publicToken,
+    /** When the patient accepted the clinic's policy on that page. */
+    Instant policyAcceptedAt
 ) {}

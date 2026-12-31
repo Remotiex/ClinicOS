@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added columns to the entity SubscriptionPlan.
+    -->
+    <changeSet id="20261231092527-1-add-columns" author="jhipster">
+        <addColumn tableName="subscription_plan">
+            <column name="on_sale" type="boolean" remarks="False once we stopped selling it. The clinics that have it keep it."/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Ex: each plan becomes the first version of itself, before its price and limits go. -->
+    <changeSet id="20261231092527-ex-first-versions" author="ex">
+        <sql>UPDATE subscription_plan SET on_sale = is_public</sql>
+        <sql>
+            INSERT INTO subscription_plan_version
+                (version_no, name_ar, name_en, billing_interval, price, on_sale_from, revision, updated_at, updated_by, published_at, published_by, plan_id)
+            SELECT 1, name_ar, name_en, billing_interval, price, '2026-12-29', 1, NOW(6), 'system', NOW(6), 'system', id FROM subscription_plan
+        </sql>
+        <!-- Only Solo limits doctors. Receptionists are never limited. -->
+        <sql>
+            INSERT INTO plan_entitlement (feature, enabled, maximum, plan_version_id)
+            SELECT 'DOCTORS', TRUE, IF(p.code = 'CLINIC', NULL, p.max_doctors), v.id
+            FROM subscription_plan_version v JOIN subscription_plan p ON p.id = v.plan_id
+        </sql>
+        <sql>
+            INSERT INTO plan_entitlement (feature, enabled, maximum, plan_version_id)
+            SELECT 'BRANCHES', TRUE, CASE p.code WHEN 'SOLO' THEN 2 WHEN 'CLINIC' THEN 3 END, v.id
+            FROM subscription_plan_version v JOIN subscription_plan p ON p.id = v.plan_id
+        </sql>
+        <sql>
+            INSERT INTO plan_entitlement (feature, enabled, plan_version_id)
+            SELECT 'ALL_BRANCHES_DASHBOARD', TRUE, id FROM subscription_plan_version
+        </sql>
+        <sql>
+            INSERT INTO plan_entitlement (feature, enabled, plan_version_id)
+            SELECT 'BRANCH_MANAGER', NOT p.is_public, v.id FROM subscription_plan_version v JOIN subscription_plan p ON p.id = v.plan_id
+        </sql>
+    </changeSet>
+
+    <!--
+        Dropped columns to the entity SubscriptionPlan.
+    -->
+    <changeSet id="20261231092527-1-drop-columns" author="jhipster">
+        <dropColumn tableName="subscription_plan">
+            <column name="name_ar"/>
+            <column name="name_en"/>
+            <column name="billing_interval"/>
+            <column name="price"/>
+            <column name="max_doctors"/>
+            <column name="max_receptionists"/>
+        </dropColumn>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>

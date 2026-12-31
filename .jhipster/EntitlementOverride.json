@@ -1,0 +1,67 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092523"
+  },
+  "applications": ["clinicos"],
+  "documentation": "An exception for one clinic. It counts instead of what the clinic's package says.",
+  "fields": [
+    {
+      "fieldName": "feature",
+      "fieldType": "PlanFeature",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "DOCTORS,BRANCHES,ALL_BRANCHES_DASHBOARD,BRANCH_MANAGER"
+    },
+    {
+      "fieldName": "enabled",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "maximum",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Empty for one without an end.",
+      "fieldName": "lastDay",
+      "fieldType": "LocalDate"
+    },
+    {
+      "fieldName": "reason",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "200"
+    },
+    {
+      "fieldName": "createdAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "createdBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "documentation": "Set when it was ended early or replaced.",
+      "fieldName": "endedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "EntitlementOverride",
+  "relationships": [
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

@@ -2,11 +2,14 @@ package com.remotiex.clinicos.repository.ex;
 
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
+import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -15,6 +18,21 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface ClinicMemberRepositoryEx extends JpaRepository<ClinicMember, Long> {
+    /** The rule of {@code DoctorRulesEx.isDoctor}, for a member {@code m}. */
+    String IS_DOCTOR =
+        "(m.role = com.remotiex.clinicos.domain.enumeration.MemberRole.DOCTOR or " +
+        "(m.role = com.remotiex.clinicos.domain.enumeration.MemberRole.OWNER and m.treatsPatients = true))";
+
+    @Query("select m from ClinicMember m join fetch m.userProfile where m.clinic.id = :clinicId and " + IS_DOCTOR + " order by m.id")
+    List<ClinicMember> findDoctors(@Param("clinicId") Long clinicId);
+
+    @Query(
+        "select count(m) from ClinicMember m where m.clinic.id = :clinicId and " +
+            "m.status = com.remotiex.clinicos.domain.enumeration.MemberStatus.ACTIVE and " +
+            IS_DOCTOR
+    )
+    long countActiveDoctors(@Param("clinicId") Long clinicId);
+
     @EntityGraph(attributePaths = "userProfile")
     Optional<ClinicMember> findFirstByClinic_IdAndRole(Long clinicId, MemberRole role);
 
@@ -43,4 +61,6 @@ public interface ClinicMemberRepositoryEx extends JpaRepository<ClinicMember, Lo
     /** Resolve a batch of member ids to display names — tenant-constrained so a bare id can't cross clinics. */
     @EntityGraph(attributePaths = "userProfile")
     List<ClinicMember> findByIdInAndClinic_Id(Collection<Long> ids, Long clinicId);
+
+    long countByClinic_IdAndRoleAndStatus(Long clinicId, MemberRole role, MemberStatus status);
 }

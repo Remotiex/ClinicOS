@@ -34,6 +34,13 @@
       "fieldName": "at",
       "fieldType": "Instant",
       "fieldValidateRules": ["required"]
+    },
+    {
+      "documentation": "Who was signed in. Platform staff have no UserProfile, so actorUser can't name them.",
+      "fieldName": "actorLogin",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
     }
   ],
   "incrementalChangelog": false,

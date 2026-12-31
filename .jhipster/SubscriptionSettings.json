@@ -1,0 +1,40 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092526"
+  },
+  "applications": ["clinicos"],
+  "documentation": "One row, for all of ClinicOS.",
+  "fields": [
+    {
+      "fieldName": "trialDays",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "90",
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "documentation": "From the end of the cover until the clinic is read-only.",
+      "fieldName": "graceDays",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "30",
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "updatedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "updatedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionSettings",
+  "relationships": [],
+  "searchEngine": "no",
+  "skipClient": true
+}

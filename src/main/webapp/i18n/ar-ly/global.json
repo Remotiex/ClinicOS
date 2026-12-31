@@ -1,6 +1,6 @@
 {
   "global": {
-    "title": "Clinicos",
+    "title": "Clinic OS",
     "browsehappy": "أنت تستخدم متصفح <strong>قديم</strong> . من فضلك <a href=\"https://browsehappy.com/?locale=en\">قم بتحديث متصفحك</a> لتحسين تجربتك.",
     "menu": {
       "home": "الصفحة الرئيسية",
@@ -12,11 +12,10 @@
       "account": {
         "main": "الحساب",
         "settings": "الإعدادات",
-        "password": "كلمه السر",
+        "password": "كلمة السر",
         "sessions": "جلسات",
         "login": "تسجيل الدخول",
-        "logout": "تسجيل الخروج",
-        "register": "التسجيل"
+        "logout": "تسجيل الخروج"
       },
       "admin": {
         "main": "الادارة",
@@ -35,8 +34,8 @@
     "form": {
       "username.label": "اسم المستخدم",
       "username.placeholder": "إسم المستخدم الخاص بك",
-      "currentpassword.label": "Current password",
-      "currentpassword.placeholder": "Current password",
+      "currentpassword.label": "كلمة السر الحالية",
+      "currentpassword.placeholder": "كلمة السر الحالية",
       "newpassword.label": "كلمة السر الجديدة",
       "newpassword.placeholder": "كلمة السر الجديدة",
       "confirmpassword.label": "تأكيد كلمة السر الجديدة",
@@ -45,17 +44,6 @@
       "email.placeholder": "بريدك الالكتروني"
     },
     "messages": {
-      "info": {
-        "authenticated": {
-          "prefix": "إذا اردت أن ",
-          "link": "تسجل دخولك",
-          "suffix": ", يمكنك تجربة الحسابات التجريبية:<br/>- المدير (login=\"admin\" و كلمة المرور=\"admin\") <br/>- المستخدم (login=\"user\" و كلمة المرور=\"user\")."
-        },
-        "register": {
-          "noaccount": "لا تملك حسابا حتى الآن؟",
-          "link": "تسجيل حساب جديد"
-        }
-      },
       "error": {
         "dontmatch": "كلمة السر وتأكيدها لا تتطابق!"
       },
@@ -118,7 +106,7 @@
       "pattern": "هذا الحقل يجب أن يتبع نمط {{ pattern }}.",
       "number": "هذا الحقل يجب أن يكون رقم.",
       "datetimelocal": "هذا الحقل يجب أن يكون تاريخ ووقت.",
-      "patternLogin": "This field can only contain letters, digits and e-mail addresses."
+      "patternLogin": "الحقل ده بيقبل حروف إنجليزي وأرقام وإيميلات بس."
     },
     "filters": {
       "set": "Following filters are set",
@@ -142,6 +130,5 @@
       "could.not.extract": "Could not extract file",
       "not.image": "File was expected to be an image but was found to be \"{{ fileType }}\""
     }
-  },
-  "footer": "هنا يضع الفووتر"
+  }
 }

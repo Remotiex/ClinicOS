@@ -175,13 +175,12 @@ class CompensationAllocatorExTest {
     }
 
     @Test
-    @DisplayName("SALARY/HYBRID fail loudly rather than silently mis-splitting money")
-    void salaryAndHybridAreRejected() {
+    @DisplayName("SALARY/HYBRID: a visit's money is the clinic's, because the doctor is paid by the month")
+    void monthlyModelsGiveVisitMoneyToTheClinic() {
         givenAgreement(CompModel.SALARY, "{\"monthly\":8000}");
-
-        assertThatThrownBy(() -> split(new BigDecimal("400"), List.of(line(ServiceKind.KASHF, "400"))))
-            .isInstanceOf(BadRequestAlertException.class)
-            .hasMessageContaining("not billable yet");
+        Split split = split(new BigDecimal("400"), List.of(line(ServiceKind.KASHF, "400")));
+        assertThat(split.doctorShare()).isEqualByComparingTo("0");
+        assertThat(split.clinicShare()).isEqualByComparingTo("400");
     }
 
     @Test

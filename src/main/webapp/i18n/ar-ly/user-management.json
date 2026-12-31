@@ -2,7 +2,7 @@
   "userManagement": {
     "home": {
       "title": "المستخدمين",
-      "refreshListLabel": "Refresh list",
+      "refreshListLabel": "تحديث القائمة",
       "createLabel": "إنشاء مستخدم جديد",
       "createOrEditLabel": "إنشاء أو تعديل مستخدم"
     },
@@ -15,7 +15,7 @@
     "detail": {
       "title": "مستخدم"
     },
-    "login": "تسجيل الدخول",
+    "login": "اسم الدخول",
     "firstName": "الاسم الاول",
     "lastName": "اللقب",
     "email": "البريد الإلكتروني",

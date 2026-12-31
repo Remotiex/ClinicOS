@@ -48,7 +48,7 @@ enum SubstitutionResponse { PENDING, STAY, CANCEL }
 enum ServiceKind { KASHF, ESTESHARA, PROCEDURE, FILE_FEE, OTHER }
 enum CompModel { PERCENTAGE, SHIFT_RENT, SALARY, HYBRID }
 enum CollectionBy { CLINIC, DOCTOR }
-enum LedgerAccountType { CLINIC_CASH, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME }
+enum LedgerAccountType { CLINIC_CASH, CLINIC_BANK, CLINIC_REVENUE, DOCTOR_PAYABLE, PATIENT_CREDIT, RENT_INCOME, SALARY_EXPENSE }
 enum TransactionKind {
   VISIT_PAYMENT, PREPAYMENT, PREPAYMENT_APPLIED, REFUND, NO_SHOW_FORFEIT,
   SHIFT_RENT_ACCRUAL, SETTLEMENT_PAYOUT, OWNER_OVERRIDE, CORRECTION_REVERSAL, SALARY_ACCRUAL
@@ -61,6 +61,27 @@ enum MessageStatus { COMPOSED, QUEUED, SENT, DELIVERED, FAILED }
 enum ConfirmationMode { AUTO, APPROVAL }
 enum QueuePolicy { STRICT_NUMBER, ARRIVAL_ORDER }
 enum FirstVisitFeeScope { NONE, CLINIC, DOCTOR }
+enum BillingInterval { MONTHLY, YEARLY }
+enum SubscriptionStatus { TRIALING, ACTIVE, COMPED, PAST_DUE, READ_ONLY }
+enum PlanFeature { DOCTORS, BRANCHES, ALL_BRANCHES_DASHBOARD, BRANCH_MANAGER }
+enum SwitchMode { ON, OFF, CHOSEN }
+enum SubscriptionInvoiceKind { RENEWAL, UPGRADE }
+enum SubscriptionInvoiceStatus { OPEN, PAID, VOIDED }
+/** CARD and WALLET come from Paymob, never from a person. */
+enum SubscriptionPaymentMethod { INSTAPAY, CASH, BANK_TRANSFER, CARD, WALLET }
+enum PaymobPurpose { CHECKOUT, SAVE_CARD, CARD_CHARGE }
+/** NOT_SENT: nothing was asked of the card, so nothing can have been charged. */
+enum PaymobStatus { PENDING, SUCCEEDED, DECLINED, NOT_SENT, REFUNDED }
+enum SubscriptionEventType {
+  STARTED, INVOICED, PAID, INVOICE_VOIDED, PLAN_CHANGED, PLAN_SCHEDULED,
+  TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED, PLAN_OUTGROWN, SCHEDULE_CANCELLED
+}
+
+enum AppPlatform { IOS, ANDROID, WEB }
+
+/** TERMS: the terms or the privacy policy changed. */
+enum NoticeKind { INFO, TERMS }
+enum NoticeAudience { OWNERS, EVERYONE }
 
 /* ==================== IDENTITY & TENANCY ==================== */
 
@@ -82,12 +103,15 @@ entity Clinic {
   firstVisitFeeScope FirstVisitFeeScope required
   pendingTtlMinutes Integer min(5)
   noShowAutoHours Integer min(0)
+  createdAt Instant required
 }
 
 /** A user's role in one clinic. Same person can hold roles in many clinics (FR-55). */
 entity ClinicMember {
   role MemberRole required
   status MemberStatus required
+  /** Only for an OWNER: they are also a doctor here, with shifts and prices. What they bring in is the clinic's. */
+  treatsPatients Boolean
 }
 
 /* ======================== PATIENTS ======================== */
@@ -119,7 +143,8 @@ entity ShiftTemplate {
   active Boolean required
 }
 
-/** Materialized per date. nextQueueNumber drives atomic number assignment (FR-48). */
+/** Materialized per date. nextQueueNumber drives atomic number assignment (FR-48).
+    doctorMember is whoever treats; after a substitution, replacedDoctor is who was planned (FR-43). */
 entity ShiftInstance {
   date LocalDate required
   startTime String required maxlength(5)
@@ -140,6 +165,10 @@ entity Booking {
   cancellationReason String maxlength(255)
   expiresAt Instant
   clientId UUID unique
+  /** Opens the patient's page for this booking. The token is the credential. */
+  publicToken String unique maxlength(64)
+  /** When policyVersion was accepted on that page. */
+  policyAcceptedAt Instant
 }
 
 /** Append-only transition log — the booking audit trail. */
@@ -183,6 +212,9 @@ entity BookingLine {
   discount BigDecimal min(0)
   discountReason String maxlength(255)
   clientId UUID unique
+  /** The price-list price, when the owner or the doctor charged another one. Empty otherwise. */
+  listPrice BigDecimal min(0)
+  priceReason String maxlength(255)
 }
 
 /* ==================== COMPENSATION ==================== */
@@ -229,7 +261,8 @@ entity DayClose {
 entity Payment {
   method PaymentMethod required
   amount BigDecimal required min(0)
-  screenshotUrl String maxlength(500)
+  /** The transfer's photo in the private bucket. Never a link. */
+  proofKey String maxlength(200)
   clientId UUID unique
 }
 
@@ -249,6 +282,9 @@ entity PaymentComplaint {
   claimedAmount BigDecimal required min(0)
   note String maxlength(500)
   status ComplaintStatus required
+  createdAt Instant required
+  /** Empty while the complaint is open. */
+  resolvedAt Instant
 }
 
 /* ================== POLICY & MESSAGING ================== */
@@ -269,6 +305,9 @@ entity ClinicMessage {
   paramsJson TextBlob
   status MessageStatus required
   cost BigDecimal required min(0)
+  createdAt Instant required
+  /** When it left for the provider. Empty until then. */
+  sentAt Instant
 }
 
 /* ============ DOCTOR PERSONAL SPACE (no clinic FK) ============ */
@@ -299,6 +338,208 @@ entity AuditLog {
   beforeJson TextBlob
   afterJson TextBlob
   at Instant required
+  /** Who was signed in. Platform staff have no UserProfile, so actorUser can't name them. */
+  actorLogin String required maxlength(50)
+}
+
+/* ==================== SUBSCRIPTIONS ==================== */
+/* Clinics paying ClinicOS. Never joined to a clinic's own ledger, payments or receipts. */
+
+/** What a clinic can subscribe to. What it costs and includes is in its versions. */
+entity SubscriptionPlan {
+  code String required unique maxlength(40)
+  /** False for a plan the ClinicOS team made for one clinic. */
+  isPublic Boolean required
+  /** False once we stopped selling it. The clinics that have it keep it. */
+  onSale Boolean required
+}
+
+/** Never edited once it has a first day on sale: a change is a new version. */
+entity SubscriptionPlanVersion {
+  versionNo Integer required min(1)
+  nameAr String required maxlength(80)
+  nameEn String required maxlength(80)
+  billingInterval BillingInterval required
+  /** Before VAT. */
+  price BigDecimal required min(0)
+  /** The first day new clinics get it. Empty for a draft. */
+  onSaleFrom LocalDate
+  /** How often it was saved, so that two people can't overwrite each other's draft. */
+  revision Integer required min(1)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
+  publishedAt Instant
+  publishedBy String maxlength(50)
+}
+
+/** What a version includes. A feature without a row is not included. */
+entity PlanEntitlement {
+  feature PlanFeature required
+  enabled Boolean required
+  /** For a feature that is counted. Empty means no limit. */
+  maximum Integer min(0)
+}
+
+/** An exception for one clinic. It counts instead of what the clinic's package says. */
+entity EntitlementOverride {
+  feature PlanFeature required
+  enabled Boolean required
+  maximum Integer min(0)
+  /** Empty for one without an end. */
+  lastDay LocalDate
+  reason String required maxlength(200)
+  createdAt Instant required
+  createdBy String required maxlength(50)
+  /** Set when it was ended early or replaced. */
+  endedAt Instant
+}
+
+/** Turns a feature off for a fault or a gradual start. Nothing to do with payment. No row means on. */
+entity FeatureSwitch {
+  feature PlanFeature required unique
+  mode SwitchMode required
+  reason String maxlength(200)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
+}
+
+/** A clinic the feature is on for while its switch is CHOSEN. */
+entity FeatureSwitchClinic {}
+
+/** One row, for all of ClinicOS. */
+entity SubscriptionSettings {
+  trialDays Integer required min(1) max(90)
+  /** From the end of the cover until the clinic is read-only. */
+  graceDays Integer required min(0) max(30)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
+}
+
+/** One per clinic. */
+entity ClinicSubscription {
+  status SubscriptionStatus required
+  /** Before VAT, per billing interval. Empty until a package is chosen. */
+  agreedPrice BigDecimal min(0)
+  /** The first day that is not covered by the trial, a payment or a free period. */
+  coveredUntil LocalDate required
+  /** Day of the month that periods start on. Kept so that 31 January leads to 28 February, then 31 March. */
+  billingDay Integer required min(1) max(31)
+  nextPlanFrom LocalDate
+  cancelAtPeriodEnd Boolean required
+  /** What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost. */
+  annualRevenue BigDecimal required min(0)
+  /** Days from the end of the cover until the clinic is read-only. */
+  graceDays Integer required min(0) max(30)
+}
+
+entity SubscriptionInvoice {
+  kind SubscriptionInvoiceKind required
+  status SubscriptionInvoiceStatus required
+  periodStart LocalDate required
+  /** The first day after the period. */
+  periodEnd LocalDate required
+  netAmount BigDecimal required min(0)
+  /** Percent, such as 14. */
+  vatRate BigDecimal required min(0)
+  vatAmount BigDecimal required min(0)
+  totalAmount BigDecimal required min(0)
+  /** Subscription, kind and first day: one invoice for each. Empty once voided, so it can be issued again. */
+  periodKey String unique maxlength(60)
+  issuedAt Instant required
+}
+
+entity SubscriptionPayment {
+  method SubscriptionPaymentMethod required
+  amount BigDecimal required min(0)
+  reference String maxlength(100)
+  recordedAt Instant required
+  recordedBy String required maxlength(50)
+}
+
+/** Append-only history. */
+entity SubscriptionEvent {
+  type SubscriptionEventType required
+  /** The subscription's status after the event. */
+  status SubscriptionStatus required
+  detail String maxlength(255)
+  at Instant required
+  actorLogin String required maxlength(50)
+  /** The subscription's annual revenue after the event, so that past months can be worked out. */
+  annualRevenue BigDecimal required min(0)
+}
+
+/** A card the owner saved at Paymob for renewals. */
+entity SubscriptionCard {
+  /** Paymob's card token, encrypted. */
+  tokenCipher String required maxlength(500)
+  lastFour String required maxlength(4)
+  brand String maxlength(30)
+  isDefault Boolean required
+  addedAt Instant required
+  removedAt Instant
+}
+
+/** One request for money to Paymob. Saved before Paymob is asked, so no charge can go unrecorded. */
+entity PaymobAttempt {
+  purpose PaymobPurpose required
+  status PaymobStatus required
+  amount BigDecimal required min(0)
+  /** Our own reference. Paymob repeats it in its callback. */
+  reference String required unique maxlength(60)
+  paymobIntentionId String maxlength(100)
+  paymobOrderId String maxlength(40)
+  paymobTransactionId String maxlength(40)
+  /** Paymob took money that pays for nothing here. */
+  needsRefund Boolean required
+  error String maxlength(255)
+  startedAt Instant required
+  settledAt Instant
+  /** When the ClinicOS team was told that Paymob never confirmed this charge. */
+  reportedAt Instant
+}
+
+/** A callback with a valid signature, stored before it is acted on. */
+entity PaymobCallback {
+  /** Transaction and outcome, so that a repeat is recognised but a later outcome is not. */
+  eventKey String required unique maxlength(80)
+  /** Without the card token, which is stored encrypted. */
+  payload TextBlob required
+  receivedAt Instant required
+  processedAt Instant
+  error String maxlength(255)
+}
+
+/* ==================== APP VERSIONS ==================== */
+
+/** Which versions of the app may still be used on one platform. No row, or an empty version: no limit. */
+entity AppRelease {
+  platform AppPlatform required unique
+  /** Anything older must be updated before it can be used. */
+  oldestVersion String maxlength(20)
+  /** Anything older is told about it. */
+  newestVersion String maxlength(20)
+}
+
+/* ==================== NOTICES FROM CLINICOS ==================== */
+
+/** What the ClinicOS team tells clinics inside the app. Never edited: withdraw it and publish another. */
+entity Notice {
+  kind NoticeKind required
+  audience NoticeAudience required
+  titleAr String required maxlength(120)
+  titleEn String required maxlength(120)
+  bodyAr String required maxlength(1500)
+  bodyEn String required maxlength(1500)
+  publishedAt Instant required
+  publishedBy String required maxlength(50)
+  /** The last day it is shown. Empty: until withdrawn. */
+  lastDay LocalDate
+  withdrawnAt Instant
+}
+
+/** One person has read one notice, whichever of their clinics they were in. Unique key in *_ex_notices.xml. */
+entity NoticeRead {
+  readAt Instant required
 }
 
 /* ==================== RELATIONSHIPS ==================== */
@@ -321,7 +562,7 @@ relationship ManyToOne {
   ShiftInstance{clinic(name) required} to Clinic
   ShiftInstance{template} to ShiftTemplate
   ShiftInstance{doctorMember required} to ClinicMember
-  ShiftInstance{substituteMember} to ClinicMember
+  ShiftInstance{replacedDoctor} to ClinicMember
 
   Booking{clinic(name) required} to Clinic
   Booking{shiftInstance required} to ShiftInstance
@@ -398,6 +639,29 @@ relationship ManyToOne {
 
   AuditLog{clinic} to Clinic
   AuditLog{actorUser} to UserProfile
+
+  NoticeRead{notice required} to Notice
+  NoticeRead{userProfile(fullName) required} to UserProfile
+
+  // One per clinic: the unique key is in *_ex_subscriptions.xml. OneToOne would add a query to every Clinic load.
+  ClinicSubscription{clinic(name) required} to Clinic
+  SubscriptionPlanVersion{plan(code) required} to SubscriptionPlan
+  PlanEntitlement{planVersion required} to SubscriptionPlanVersion
+  EntitlementOverride{clinic(name) required} to Clinic
+  FeatureSwitchClinic{featureSwitch required} to FeatureSwitch
+  FeatureSwitchClinic{clinic(name) required} to Clinic
+  ClinicSubscription{planVersion} to SubscriptionPlanVersion
+  ClinicSubscription{nextVersion} to SubscriptionPlanVersion
+  ClinicSubscription{wantedPlan(code)} to SubscriptionPlan
+  SubscriptionInvoice{subscription required} to ClinicSubscription
+  SubscriptionInvoice{planVersion required} to SubscriptionPlanVersion
+  SubscriptionPayment{invoice required} to SubscriptionInvoice
+  SubscriptionEvent{subscription required} to ClinicSubscription
+  SubscriptionEvent{planVersion} to SubscriptionPlanVersion
+  SubscriptionCard{subscription required} to ClinicSubscription
+  PaymobAttempt{subscription required} to ClinicSubscription
+  PaymobAttempt{invoice} to SubscriptionInvoice
+  PaymobAttempt{card} to SubscriptionCard
 }
 
 /* ==================== GENERATION OPTIONS ==================== */

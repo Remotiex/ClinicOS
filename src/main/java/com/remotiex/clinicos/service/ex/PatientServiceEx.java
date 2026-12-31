@@ -53,19 +53,22 @@ public class PatientServiceEx {
     private final PatientAccountRepositoryEx patientAccountRepositoryEx;
     private final PatientProfileRepositoryEx patientProfileRepositoryEx;
     private final BookingRepositoryEx bookingRepositoryEx;
+    private final AuditLogRecorderEx audit;
 
     public PatientServiceEx(
         TenantContextEx tenant,
         ClinicRepositoryEx clinicRepositoryEx,
         PatientAccountRepositoryEx patientAccountRepositoryEx,
         PatientProfileRepositoryEx patientProfileRepositoryEx,
-        BookingRepositoryEx bookingRepositoryEx
+        BookingRepositoryEx bookingRepositoryEx,
+        AuditLogRecorderEx audit
     ) {
         this.tenant = tenant;
         this.clinicRepositoryEx = clinicRepositoryEx;
         this.patientAccountRepositoryEx = patientAccountRepositoryEx;
         this.patientProfileRepositoryEx = patientProfileRepositoryEx;
         this.bookingRepositoryEx = bookingRepositoryEx;
+        this.audit = audit;
     }
 
     /**
@@ -190,6 +193,43 @@ public class PatientServiceEx {
         patientProfileRepositoryEx.save(profile);
 
         return getRecord(clinicId, profileId);
+    }
+
+    /**
+     * FR-39: stop a phone number, and so everyone on it, from booking in this clinic. Bookings already made
+     * are left alone.
+     */
+    public void block(Long clinicId, Long accountId, String reason) {
+        setBlocked(clinicId, accountId, reason);
+    }
+
+    public void unblock(Long clinicId, Long accountId) {
+        setBlocked(clinicId, accountId, null);
+    }
+
+    /** @param reason why it is blocked, or null to unblock */
+    private void setBlocked(Long clinicId, Long accountId, String reason) {
+        ClinicMember actor = tenant.requireMember(clinicId, MemberRole.OWNER, MemberRole.RECEPTIONIST);
+        PatientAccount account = patientAccountRepositoryEx
+            .findOneByIdAndClinic_Id(accountId, clinicId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found"));
+        String before = describeBlock(account);
+        account.setIsBlocked(reason != null);
+        account.setBlockReason(reason);
+        patientAccountRepositoryEx.save(account);
+        audit.record(
+            account.getClinic(),
+            actor.getUserProfile(),
+            "PatientAccount",
+            accountId,
+            reason != null ? "BLOCK" : "UNBLOCK",
+            before,
+            describeBlock(account)
+        );
+    }
+
+    private static String describeBlock(PatientAccount account) {
+        return Boolean.TRUE.equals(account.getIsBlocked()) ? "blocked; reason=" + account.getBlockReason() : "not blocked";
     }
 
     private Map<Long, Long> countsByProfile(Long clinicId, List<Long> ids, BookingState state) {

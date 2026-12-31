@@ -1,6 +1,7 @@
 package com.remotiex.clinicos.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -52,6 +53,15 @@ public class AuditLog implements Serializable {
     @NotNull
     @Column(name = "at", nullable = false)
     private Instant at;
+
+    /**
+     * Who was signed in. Platform staff have no UserProfile, so actorUser can't name them.
+     */
+    @Schema(description = "Who was signed in. Platform staff have no UserProfile, so actorUser can't name them.", required = true)
+    @NotNull
+    @Size(max = 50)
+    @Column(name = "actor_login", length = 50, nullable = false)
+    private String actorLogin;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Clinic clinic;
@@ -153,6 +163,19 @@ public class AuditLog implements Serializable {
         this.at = at;
     }
 
+    public String getActorLogin() {
+        return this.actorLogin;
+    }
+
+    public AuditLog actorLogin(String actorLogin) {
+        this.setActorLogin(actorLogin);
+        return this;
+    }
+
+    public void setActorLogin(String actorLogin) {
+        this.actorLogin = actorLogin;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -209,6 +232,7 @@ public class AuditLog implements Serializable {
             ", beforeJson='" + getBeforeJson() + "'" +
             ", afterJson='" + getAfterJson() + "'" +
             ", at='" + getAt() + "'" +
+            ", actorLogin='" + getActorLogin() + "'" +
             "}";
     }
 }

@@ -1,0 +1,1179 @@
+$ink: #003a48;
+$pulse: #08b6af;
+$mist: #f2f6f8;
+$text: #121c23;
+$grey: #50565a;
+$line: rgba(0, 58, 72, 0.16);
+$side-width: 16rem;
+
+.entry-ex {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: $mist;
+  color: $ink;
+
+  h1 {
+    margin-bottom: 1.25rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+}
+
+.entry-ex-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem;
+  background: $ink;
+  color: #fff;
+
+  p {
+    margin: 1rem 0 0;
+    max-width: 24rem;
+    font-size: 1.125rem;
+  }
+}
+
+.entry-ex-name {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+
+  img {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+
+.entry-ex-main {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+
+.entry-ex-languages {
+  text-align: end;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 0;
+    background: none;
+    color: $ink;
+    text-decoration: underline;
+  }
+}
+
+.entry-ex-content {
+  width: 100%;
+  max-width: 24rem;
+  margin: auto;
+  padding-block: 1.5rem;
+
+  // The password reset pages bring a grid of their own.
+  .row {
+    margin-inline: 0;
+
+    > * {
+      width: 100%;
+      padding-inline: 0;
+    }
+  }
+}
+
+.entry-ex-field {
+  margin-bottom: 1rem;
+
+  label,
+  legend {
+    margin-bottom: 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.entry-ex-check,
+.entry-ex-field .entry-ex-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: $ink;
+  }
+}
+
+.entry-ex,
+.console-ex,
+.dialog-ex {
+  .form-control {
+    min-height: 2.75rem;
+    font-size: 1rem;
+
+    &:focus {
+      border-color: $pulse;
+      box-shadow: 0 0 0 3px rgba($pulse, 0.3);
+    }
+  }
+
+  .btn-primary {
+    --bs-btn-bg: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-bg: #00526a;
+    --bs-btn-hover-border-color: #00526a;
+    --bs-btn-active-bg: #00526a;
+    --bs-btn-disabled-bg: #{$ink};
+    --bs-btn-disabled-border-color: #{$ink};
+  }
+
+  // The system pages that JHipster makes use these two.
+  .btn-success {
+    --bs-btn-bg: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-bg: #00526a;
+    --bs-btn-hover-border-color: #00526a;
+    --bs-btn-active-bg: #00526a;
+  }
+
+  .btn-info {
+    --bs-btn-color: #{$ink};
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #{$ink};
+    --bs-btn-hover-border-color: #{$ink};
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #{$ink};
+  }
+
+  .btn-outline-primary {
+    --bs-btn-color: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-bg: #{$ink};
+    --bs-btn-hover-border-color: #{$ink};
+    --bs-btn-active-bg: #{$ink};
+    --bs-btn-active-border-color: #{$ink};
+    --bs-btn-disabled-color: #{$grey};
+    --bs-btn-disabled-border-color: #{$grey};
+  }
+}
+
+.entry-ex-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.entry-ex-secondary.btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  color: $ink;
+}
+
+.entry-ex-note {
+  margin: 1.25rem 0 0;
+}
+
+.staff-account-ex {
+  max-width: 32rem;
+
+  dd code {
+    font-size: 1.125rem;
+    color: $ink;
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .entry-ex {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .entry-ex-brand {
+    padding: 1.25rem 1.5rem;
+
+    p {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+  }
+
+  .entry-ex-name {
+    font-size: 1.5rem;
+
+    img {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+
+  .entry-ex-content {
+    margin-block: 0;
+  }
+}
+
+// The console: a side menu and a page. Logical properties throughout, so Arabic mirrors by itself.
+.console-ex {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: $mist;
+  color: $text;
+
+  a:not(.btn) {
+    color: $ink;
+    font-weight: 600;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid $pulse;
+    outline-offset: 2px;
+  }
+}
+
+.console-ex-skip {
+  position: absolute;
+  z-index: 10;
+  inset-inline-start: 1rem;
+  top: -10rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+
+  &:focus {
+    top: 1rem;
+  }
+}
+
+.console-ex-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+
+  img {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.console-ex-top,
+.console-ex-side-top {
+  display: flex;
+  align-items: center;
+
+  button {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.25rem;
+  }
+}
+
+.console-ex-top {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  background: $ink;
+}
+
+.console-ex-side-top {
+  justify-content: space-between;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.console-ex-side.offcanvas-lg {
+  --bs-offcanvas-width: #{$side-width};
+  --bs-offcanvas-bg: #{$ink};
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0.5rem;
+  overflow-y: auto;
+  background: $ink;
+
+  h2 {
+    margin: 1.25rem 0.75rem 0.25rem;
+    color: rgba(#fff, 0.75);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a:not(.btn),
+  .console-ex-foot button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: #fff;
+    font-weight: 400;
+    text-align: start;
+    text-decoration: none;
+
+    &:hover {
+      background: rgba(#fff, 0.1);
+    }
+
+    &.active {
+      background: #fff;
+      color: $ink;
+      font-weight: 700;
+    }
+  }
+}
+
+.console-ex-development {
+  margin: 0 0.75rem 0.5rem;
+  color: rgba(#fff, 0.75);
+}
+
+.console-ex-foot {
+  margin-top: auto;
+  padding-top: 1rem;
+
+  span {
+    display: block;
+    padding: 0.375rem 0.75rem;
+    color: rgba(#fff, 0.75);
+    overflow-wrap: anywhere;
+  }
+}
+
+.console-ex-main {
+  min-width: 0;
+  max-width: 80rem;
+  padding: 2rem;
+  outline: none;
+
+  // The system pages that JHipster makes: the same title as ours, and wide tables scroll by themselves.
+  h2[id$='-page-heading'],
+  h2[id$='-title'],
+  h2[data-cy='userManagementDetailsHeading'] {
+    font-size: 1.75rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  table:not(.table-ex) {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .row > *,
+  .d-table td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .d-table {
+    table-layout: fixed;
+  }
+
+  // One line of level buttons per logger, reached by scrolling the table.
+  table[aria-describedby='logs-page-heading'] td {
+    min-width: 12rem;
+
+    &:last-child {
+      white-space: nowrap;
+    }
+  }
+
+  // This page is in English only, and its sentences scramble from right to left.
+  &:has(#metrics-page-heading) {
+    direction: ltr;
+  }
+}
+
+.clinics-ex-setup {
+  min-width: 11rem;
+}
+
+@media (min-width: 992px) {
+  .console-ex {
+    display: grid;
+    grid-template-columns: $side-width minmax(0, 1fr);
+  }
+
+  .console-ex-top {
+    display: none;
+  }
+
+  .console-ex-side.offcanvas-lg {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    background: $ink !important; // Bootstrap clears it here with !important too.
+  }
+}
+
+// Page pieces, see app/ex/ui.
+.page-header-ex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+
+  p {
+    max-width: 45rem;
+    margin: 0.25rem 0 0;
+    color: $grey;
+  }
+}
+
+.back-ex {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.console-ex .btn,
+.dialog-ex .btn,
+.entry-ex .btn {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.toolbar-ex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  form {
+    display: flex;
+    flex: 1 1 20rem;
+    gap: 0.5rem;
+  }
+}
+
+.choices-ex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid $line;
+    border-radius: 0.5rem;
+    background: #fff;
+    color: $ink;
+
+    &[aria-pressed='true'] {
+      border-color: $ink;
+      background: $ink;
+      color: #fff;
+    }
+  }
+}
+
+.choices-ex + div {
+  margin-top: 1rem;
+}
+
+.tabs-ex {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+  border-bottom: 1px solid $line;
+
+  a:not(.btn) {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-bottom: 3px solid transparent;
+    font-weight: 400;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &.active {
+      border-color: $ink;
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+}
+
+.table-ex-scroll {
+  position: relative; // Holds the hidden caption, which otherwise adds a vertical scrollbar.
+  overflow: auto hidden;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.table-ex {
+  width: 100%;
+
+  th,
+  td {
+    padding: 0.75rem 1rem;
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  th {
+    color: $grey;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    border-top: 1px solid $line;
+    overflow-wrap: break-word;
+  }
+
+  small {
+    display: block;
+    color: $grey;
+    font-size: 0.875rem;
+  }
+
+  // Left-to-right text such as a phone number still lines up with the rest of an Arabic cell.
+  small[dir='ltr'] {
+    width: fit-content;
+    white-space: nowrap;
+  }
+
+  .table-ex-number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.table-ex-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: $grey;
+}
+
+.console-ex .badge-ex-good {
+  background: $ink !important;
+}
+
+.console-ex .badge-ex-off {
+  background: $grey !important;
+}
+
+.console-ex .badge.bg-info {
+  background: $grey !important;
+}
+
+.console-ex .badge {
+  font-size: 0.875rem;
+}
+
+.note-ex {
+  max-width: 45rem;
+  margin: 0.75rem 0 0;
+}
+
+.row-actions-ex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pager-ex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.loading-ex {
+  padding: 1.5rem 0;
+}
+
+.loading-ex-stale {
+  opacity: 0.6;
+}
+
+.loading-ex-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.section-ex {
+  margin-bottom: 2rem;
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+}
+
+.console-ex .steps-ex {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px dashed $grey;
+    border-radius: 0.75rem;
+    background: #fff;
+    font-weight: 600;
+  }
+
+  small {
+    grid-column: 2;
+    color: $grey;
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .steps-ex-done {
+    border: 1px solid $line;
+    color: $ink;
+  }
+}
+
+.facts-ex,
+.tiles-ex {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+
+  dt {
+    color: $grey;
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.facts-ex {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.tiles-ex {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  margin-bottom: 1rem;
+
+  div {
+    padding: 1rem;
+    border: 1px solid $line;
+    border-radius: 0.75rem;
+    background: #fff;
+  }
+
+  dd {
+    color: $ink;
+    font-size: 1.75rem;
+    font-weight: 700;
+  }
+}
+
+.tiles-ex-wide {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+
+  small {
+    display: block;
+    margin-top: 0.25rem;
+    color: $grey;
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+}
+
+.section-ex h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.console-ex .bars-ex {
+  max-width: 45rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 9.5rem 3rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2rem;
+  }
+
+  strong {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // From the numbers outwards, so Arabic grows to the left.
+  div div {
+    height: 0.75rem;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: $ink;
+  }
+}
+
+.console-ex .income-ex {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: 0.75rem;
+  background: #fff;
+
+  i {
+    display: block;
+  }
+
+  .income-ex-added {
+    background: #2a78d6;
+  }
+
+  .income-ex-upgraded {
+    background: #1baf7a;
+  }
+
+  .income-ex-downgraded {
+    background: #eda100;
+  }
+
+  .income-ex-lost {
+    background: #e34948;
+  }
+
+  figcaption,
+  .income-ex-tip {
+    i {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 3px;
+    }
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  ol {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  li:hover .income-ex-column {
+    background: $mist;
+  }
+
+  li:hover .income-ex-tip {
+    display: grid;
+  }
+}
+
+.details-ex summary {
+  min-height: 2.75rem;
+  padding-block: 0.625rem;
+  font-weight: 600;
+}
+
+.income-ex-plot {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.income-ex-scale {
+  position: relative;
+  flex: none;
+  width: 6rem;
+  height: 14rem;
+  color: $grey;
+  font-size: 0.8125rem;
+
+  span {
+    position: absolute;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+}
+
+.income-ex-column {
+  height: 14rem;
+  padding-inline: 18%;
+}
+
+.income-ex-gains,
+.income-ex-losses {
+  display: flex;
+  flex-direction: column;
+
+  // The line between what they show is the page showing through.
+  i[class] {
+    flex-basis: 0;
+    min-height: 2px;
+    border-bottom: 2px solid #fff;
+  }
+}
+
+.income-ex-gains {
+  // The zero line runs through all months.
+  margin-inline: -29%;
+  padding-inline: 29%;
+  border-bottom: 1px solid $grey;
+
+  i[class]:nth-last-child(1 of [class]) {
+    border-bottom: 0;
+  }
+
+  i[class]:nth-child(1 of [class]) {
+    border-start-start-radius: 4px;
+    border-start-end-radius: 4px;
+  }
+}
+
+.income-ex-losses i[class] {
+  border-top: 2px solid #fff;
+  border-bottom: 0;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &:nth-last-child(1 of [class]) {
+    border-end-start-radius: 4px;
+    border-end-end-radius: 4px;
+  }
+}
+
+.income-ex-month {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.75rem;
+  color: $grey;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.income-ex-tip {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 1rem;
+  inset-inline-start: 100%;
+  display: none;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.75rem;
+  border: 1px solid $line;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 58, 72, 0.16);
+  font-size: 0.875rem;
+  pointer-events: none;
+
+  b {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Away from the edge that the later months are near.
+li:nth-child(n + 7) > .income-ex-tip {
+  inset-inline: auto 100%;
+}
+
+.modal-content.dialog-ex {
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  color: $text;
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  label {
+    margin-bottom: 0.375rem;
+    font-weight: 600;
+  }
+
+  small {
+    color: $grey;
+  }
+
+  code {
+    color: $ink;
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+}
+
+.dialog-ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .table-ex th,
+  .table-ex td {
+    padding-inline: 0.625rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .console-ex-main {
+    padding: 1.25rem 1rem;
+  }
+
+  // Every other month, and the tip across the chart.
+  .income-ex-scale {
+    width: 5rem;
+    font-size: 0.75rem;
+  }
+
+  .income-ex-plot {
+    position: relative;
+    gap: 0.5rem;
+  }
+
+  .income-ex-plot li:nth-child(odd) .income-ex-month {
+    visibility: hidden;
+  }
+
+  .income-ex-plot li {
+    position: static !important;
+  }
+
+  .income-ex-plot li > .income-ex-tip {
+    inset-inline: 5.5rem auto;
+  }
+
+  .console-ex .bars-ex li {
+    grid-template-columns: 8.5rem 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  // One card per row, each value beside the name of its column.
+  .table-ex-scroll {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .table-ex {
+    &,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      margin-bottom: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid $line;
+      border-radius: 0.75rem;
+      background: #fff;
+    }
+
+    td,
+    td.table-ex-number {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 0.75rem;
+      padding: 0.375rem 0;
+      border: 0;
+      text-align: start;
+
+      &::before {
+        content: attr(data-label);
+        color: $grey;
+      }
+
+      &:first-child {
+        display: block;
+        font-weight: 600;
+
+        &::before {
+          content: none;
+        }
+
+        small {
+          font-weight: 400;
+        }
+      }
+    }
+  }
+}
+
+.notice-form-ex {
+  max-width: 40rem;
+
+  legend {
+    float: none;
+  }
+}
+
+.console-ex details summary {
+  min-height: 2.75rem;
+  display: list-item;
+  align-content: center;
+  color: $ink;
+  cursor: pointer;
+}
+
+.notice-ex-text {
+  max-width: 32rem;
+  margin-top: 0.75rem;
+
+  p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}
+
+.console-ex .changed-ex {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.console-ex .plain-ex {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.console-ex .moves-ex-actions {
+  margin-block-end: 1rem;
+}
+
+.console-ex .moves-ex-clinic {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.clinic-picker-ex {
+  margin-block-end: 1rem;
+}
+
+.console-ex .facts-ex small {
+  display: block;
+}
+
+.section-ex .table-ex-scroll + .row-actions-ex,
+.section-ex .note-ex + .row-actions-ex {
+  margin-block-start: 1rem;
+}

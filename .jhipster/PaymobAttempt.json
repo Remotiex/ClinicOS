@@ -1,0 +1,104 @@
+{
+  "annotations": {
+    "changelogDate": "20261229111828"
+  },
+  "applications": ["clinicos"],
+  "documentation": "One request for money to Paymob. Saved before Paymob is asked, so no charge can go unrecorded.",
+  "fields": [
+    {
+      "fieldName": "purpose",
+      "fieldType": "PaymobPurpose",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "CHECKOUT,SAVE_CARD,CARD_CHARGE"
+    },
+    {
+      "fieldName": "status",
+      "fieldType": "PaymobStatus",
+      "fieldTypeDocumentation": "NOT_SENT: nothing was asked of the card, so nothing can have been charged.",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "PENDING,SUCCEEDED,DECLINED,NOT_SENT,REFUNDED"
+    },
+    {
+      "fieldName": "amount",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Our own reference. Paymob repeats it in its callback.",
+      "fieldName": "reference",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "unique", "maxlength"],
+      "fieldValidateRulesMaxlength": "60"
+    },
+    {
+      "fieldName": "paymobIntentionId",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "100"
+    },
+    {
+      "fieldName": "paymobOrderId",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "40"
+    },
+    {
+      "fieldName": "paymobTransactionId",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "40"
+    },
+    {
+      "documentation": "Paymob took money that pays for nothing here.",
+      "fieldName": "needsRefund",
+      "fieldType": "Boolean",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "error",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "255"
+    },
+    {
+      "fieldName": "startedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "settledAt",
+      "fieldType": "Instant"
+    },
+    {
+      "documentation": "When the ClinicOS team was told that Paymob never confirmed this charge.",
+      "fieldName": "reportedAt",
+      "fieldType": "Instant"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "PaymobAttempt",
+  "relationships": [
+    {
+      "otherEntityName": "clinicSubscription",
+      "relationshipName": "subscription",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityName": "subscriptionInvoice",
+      "relationshipName": "invoice",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "subscriptionCard",
+      "relationshipName": "card",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

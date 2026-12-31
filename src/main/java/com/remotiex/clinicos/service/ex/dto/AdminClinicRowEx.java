@@ -18,6 +18,6 @@ public record AdminClinicRowEx(
     SubscriptionStatus subscription,
     LocalDate coveredUntil
 ) {
-    /** Which setup steps are done. {@code pay} means that every active doctor has a pay agreement. */
-    public record Setup(boolean doctor, boolean services, boolean shifts, boolean pay, boolean policy) {}
+    /** Which of the needed setup steps are done. {@code pay} means that every active doctor has a pay agreement. */
+    public record Setup(boolean doctor, boolean services, boolean shifts, boolean pay) {}
 }

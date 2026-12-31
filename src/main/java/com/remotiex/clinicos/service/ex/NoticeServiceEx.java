@@ -99,18 +99,24 @@ public class NoticeServiceEx {
         LocalDate end = s.getCoveredUntil();
         boolean cancelled = Boolean.TRUE.equals(s.getCancelAtPeriodEnd());
         boolean soon = !clock.today().isBefore(end.minusDays(SubscriptionRulesEx.INVOICE_LEAD_DAYS));
+        boolean chosen = s.getPlanVersion() != null;
         BillingReason reason = switch (s.getStatus()) {
             case PAST_DUE, READ_ONLY -> cancelled
                 ? BillingReason.ENDED
-                : cardDeclined(s)
-                    ? BillingReason.CARD_DECLINED
-                    : BillingReason.UNPAID;
+                : !chosen
+                    ? BillingReason.NO_PACKAGE
+                    : cardDeclined(s)
+                        ? BillingReason.CARD_DECLINED
+                        : BillingReason.UNPAID;
             case TRIALING, ACTIVE, COMPED -> {
                 if (!soon) {
                     yield null;
                 }
                 if (cancelled) {
                     yield BillingReason.ENDING;
+                }
+                if (!chosen) {
+                    yield BillingReason.CHOOSE_PACKAGE;
                 }
                 if (paidByCard(s)) {
                     yield null;
@@ -121,6 +127,9 @@ public class NoticeServiceEx {
                 };
             }
         };
+        if (reason == null && !cancelled && s.getNextVersion() != null) {
+            return new Billing(BillingReason.PACKAGE_CHANGES, s.getNextPlanFrom());
+        }
         return reason != null ? new Billing(reason, end) : null;
     }
 

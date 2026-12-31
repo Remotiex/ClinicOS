@@ -11,13 +11,19 @@ import java.util.List;
  */
 public record NoticesDtoEx(Billing billing, List<NoticeDtoEx> notices) {
     /**
-     * @param day the day the trial or paid time ends or ended
+     * @param day the day the trial or paid time ends or ended, except for PACKAGE_CHANGES
      */
     public record Billing(BillingReason reason, LocalDate day) {}
 
     /** Worked out from the subscription each time, so it disappears as soon as it no longer applies. */
     public enum BillingReason {
         TRIAL_ENDING,
+        /** The trial or free time ends soon and no package is chosen. */
+        CHOOSE_PACKAGE,
+        /** It has ended, still without a package. */
+        NO_PACKAGE,
+        /** The package gets another version on {@code day}. */
+        PACKAGE_CHANGES,
         /** The next period is invoiced, and no saved card will pay it. */
         PAYMENT_DUE,
         UNPAID,

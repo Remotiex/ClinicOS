@@ -3,6 +3,7 @@ package com.remotiex.clinicos.domain;
 import static com.remotiex.clinicos.domain.ClinicSubscriptionTestSamples.*;
 import static com.remotiex.clinicos.domain.ClinicTestSamples.*;
 import static com.remotiex.clinicos.domain.SubscriptionPlanTestSamples.*;
+import static com.remotiex.clinicos.domain.SubscriptionPlanVersionTestSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.remotiex.clinicos.web.rest.TestUtil;
@@ -37,26 +38,38 @@ class ClinicSubscriptionTest {
     }
 
     @Test
-    void planTest() {
+    void planVersionTest() {
         ClinicSubscription clinicSubscription = getClinicSubscriptionRandomSampleGenerator();
-        SubscriptionPlan subscriptionPlanBack = getSubscriptionPlanRandomSampleGenerator();
+        SubscriptionPlanVersion subscriptionPlanVersionBack = getSubscriptionPlanVersionRandomSampleGenerator();
 
-        clinicSubscription.setPlan(subscriptionPlanBack);
-        assertThat(clinicSubscription.getPlan()).isEqualTo(subscriptionPlanBack);
+        clinicSubscription.setPlanVersion(subscriptionPlanVersionBack);
+        assertThat(clinicSubscription.getPlanVersion()).isEqualTo(subscriptionPlanVersionBack);
 
-        clinicSubscription.plan(null);
-        assertThat(clinicSubscription.getPlan()).isNull();
+        clinicSubscription.planVersion(null);
+        assertThat(clinicSubscription.getPlanVersion()).isNull();
     }
 
     @Test
-    void nextPlanTest() {
+    void nextVersionTest() {
+        ClinicSubscription clinicSubscription = getClinicSubscriptionRandomSampleGenerator();
+        SubscriptionPlanVersion subscriptionPlanVersionBack = getSubscriptionPlanVersionRandomSampleGenerator();
+
+        clinicSubscription.setNextVersion(subscriptionPlanVersionBack);
+        assertThat(clinicSubscription.getNextVersion()).isEqualTo(subscriptionPlanVersionBack);
+
+        clinicSubscription.nextVersion(null);
+        assertThat(clinicSubscription.getNextVersion()).isNull();
+    }
+
+    @Test
+    void wantedPlanTest() {
         ClinicSubscription clinicSubscription = getClinicSubscriptionRandomSampleGenerator();
         SubscriptionPlan subscriptionPlanBack = getSubscriptionPlanRandomSampleGenerator();
 
-        clinicSubscription.setNextPlan(subscriptionPlanBack);
-        assertThat(clinicSubscription.getNextPlan()).isEqualTo(subscriptionPlanBack);
+        clinicSubscription.setWantedPlan(subscriptionPlanBack);
+        assertThat(clinicSubscription.getWantedPlan()).isEqualTo(subscriptionPlanBack);
 
-        clinicSubscription.nextPlan(null);
-        assertThat(clinicSubscription.getNextPlan()).isNull();
+        clinicSubscription.wantedPlan(null);
+        assertThat(clinicSubscription.getWantedPlan()).isNull();
     }
 }

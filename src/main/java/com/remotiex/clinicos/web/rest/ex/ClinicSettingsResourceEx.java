@@ -1,8 +1,10 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.ClinicSettingsServiceEx;
+import com.remotiex.clinicos.service.ex.SetupProgressServiceEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicPolicyDtoEx;
 import com.remotiex.clinicos.service.ex.dto.ClinicSettingsDtoEx;
+import com.remotiex.clinicos.service.ex.dto.SetupProgressDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.ClinicPolicyVM;
 import com.remotiex.clinicos.web.rest.ex.vm.ClinicSettingsVM;
 import jakarta.validation.Valid;
@@ -16,15 +18,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Clinic settings + booking policy (owner-configured). Authorization is enforced in the service. */
+/** Clinic settings, booking policy and how far the setup is (owner only). Authorization is enforced in the service. */
 @RestController
 @RequestMapping("/api/ex/clinics/{clinicId}")
 public class ClinicSettingsResourceEx {
 
     private final ClinicSettingsServiceEx settingsService;
+    private final SetupProgressServiceEx setupProgress;
 
-    public ClinicSettingsResourceEx(ClinicSettingsServiceEx settingsService) {
+    public ClinicSettingsResourceEx(ClinicSettingsServiceEx settingsService, SetupProgressServiceEx setupProgress) {
         this.settingsService = settingsService;
+        this.setupProgress = setupProgress;
+    }
+
+    @GetMapping("/setup")
+    public SetupProgressDtoEx getSetup(@PathVariable Long clinicId) {
+        return setupProgress.get(clinicId);
     }
 
     @GetMapping("/settings")

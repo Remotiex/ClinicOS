@@ -19,4 +19,6 @@ public interface ShiftTemplateRepositoryEx extends JpaRepository<ShiftTemplate, 
     Optional<ShiftTemplate> findOneByIdAndClinic_Id(Long id, Long clinicId);
 
     boolean existsByClinic_Id(Long clinicId);
+
+    boolean existsByDoctorMember_IdAndActiveIsTrue(Long doctorMemberId);
 }

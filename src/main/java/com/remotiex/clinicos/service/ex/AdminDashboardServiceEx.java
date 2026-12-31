@@ -1,6 +1,6 @@
 package com.remotiex.clinicos.service.ex;
 
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Bookings;
@@ -11,6 +11,7 @@ import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Recorded;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Unpaid;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Worth;
 import com.remotiex.clinicos.service.ex.dto.AdminDashboardEx;
+import com.remotiex.clinicos.service.ex.dto.AdminDashboardEx.Plan.Kind;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -210,28 +211,45 @@ public class AdminDashboardServiceEx {
         return annual.divide(MONTHS_IN_YEAR, 2, RoundingMode.HALF_UP);
     }
 
-    /** Public plans by price, then all custom plans as one. */
+    /** Public packages by price with all their versions, then all custom plans as one, then clinics that haven't chosen. */
     private List<AdminDashboardEx.Plan> plans() {
         return figures
             .planCounts()
             .stream()
-            .collect(Collectors.groupingBy(c -> isPublic(c.getPlan()) ? c.getPlan().getId() : -1L))
+            .collect(Collectors.groupingBy(AdminDashboardServiceEx::group))
             .values()
             .stream()
             .sorted(
-                Comparator.comparing((List<PlanCount> plan) -> !isPublic(plan.getFirst().getPlan())).thenComparing(plan ->
-                    plan.getFirst().getPlan().getPrice()
+                Comparator.comparing((List<PlanCount> plan) -> kind(plan.getFirst().getVersion())).thenComparing(plan ->
+                    kind(plan.getFirst().getVersion()) == Kind.PUBLIC ? newest(plan).getPrice() : BigDecimal.ZERO
                 )
             )
             .map(AdminDashboardServiceEx::toPlan)
             .toList();
     }
 
+    private static String group(PlanCount count) {
+        Kind kind = kind(count.getVersion());
+        return kind == Kind.PUBLIC ? "PUBLIC" + count.getVersion().getPlan().getId() : kind.name();
+    }
+
+    private static Kind kind(SubscriptionPlanVersion version) {
+        if (version == null) {
+            return Kind.NOT_CHOSEN;
+        }
+        return Boolean.TRUE.equals(version.getPlan().getIsPublic()) ? Kind.PUBLIC : Kind.CUSTOM;
+    }
+
+    private static SubscriptionPlanVersion newest(List<PlanCount> counts) {
+        return counts.stream().map(PlanCount::getVersion).max(Comparator.comparing(SubscriptionPlanVersion::getVersionNo)).orElseThrow();
+    }
+
     private static AdminDashboardEx.Plan toPlan(List<PlanCount> counts) {
-        SubscriptionPlan plan = counts.getFirst().getPlan();
+        Kind kind = kind(counts.getFirst().getVersion());
         return new AdminDashboardEx.Plan(
-            isPublic(plan) ? plan.getNameAr() : null,
-            isPublic(plan) ? plan.getNameEn() : null,
+            kind,
+            kind == Kind.PUBLIC ? newest(counts).getNameAr() : null,
+            kind == Kind.PUBLIC ? newest(counts).getNameEn() : null,
             clinics(counts, SubscriptionStatus.TRIALING),
             clinics(counts, SubscriptionStatus.ACTIVE),
             clinics(counts, SubscriptionStatus.COMPED),
@@ -247,10 +265,6 @@ public class AdminDashboardServiceEx {
             .filter(c -> c.getStatus() == status)
             .mapToLong(PlanCount::getClinics)
             .sum();
-    }
-
-    private static boolean isPublic(SubscriptionPlan plan) {
-        return Boolean.TRUE.equals(plan.getIsPublic());
     }
 
     private static void requireValid(int days) {

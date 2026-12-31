@@ -4,7 +4,6 @@ import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.ShiftTemplate;
 import com.remotiex.clinicos.domain.enumeration.BookingMode;
-import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
@@ -92,7 +91,7 @@ public class ShiftTemplateServiceEx {
     private ClinicMember requireDoctor(Long clinicId, Long doctorMemberId) {
         return clinicMemberRepositoryEx
             .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
-            .filter(m -> m.getRole() == MemberRole.DOCTOR)
+            .filter(DoctorRulesEx::isDoctor)
             .orElseThrow(() ->
                 new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "shiftTemplate", "invaliddoctor")
             );

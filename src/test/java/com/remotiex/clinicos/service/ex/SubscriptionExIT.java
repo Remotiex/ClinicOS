@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import com.remotiex.clinicos.domain.*;
 import com.remotiex.clinicos.domain.enumeration.*;
-import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.*;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.*;
@@ -39,7 +38,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * A clinic's life with ClinicOS. The fixture's own clinic has no subscription; {@code trial()} makes a new one, whose
- * owner is signed in. The clock is moved by hand.
+ * owner is signed in and has chosen Solo. The clock is moved by hand.
  */
 class SubscriptionExIT extends AbstractVisitExIT {
 
@@ -73,15 +72,13 @@ class SubscriptionExIT extends AbstractVisitExIT {
     @Autowired
     private AdminMonitoringServiceEx monitoring;
 
-    @Autowired
-    private SubscriptionPlanRepositoryEx plans;
-
     private Long id;
 
     @BeforeEach
     void trial() {
         on(SIGNUP);
         id = newClinic();
+        owner.choosePlan(id, plan("SOLO").getId());
     }
 
     @Test
@@ -281,7 +278,7 @@ class SubscriptionExIT extends AbstractVisitExIT {
         assertThat(now().nextPlan().code()).isEqualTo("SOLO");
         assertThat(now().nextPlanFrom()).isEqualTo("2027-02-28");
         add(MemberRole.DOCTOR, 1);
-        assertRefused("planlimit", () -> add(MemberRole.DOCTOR, 2));
+        assertRefused("notinpackage", () -> add(MemberRole.DOCTOR, 2));
 
         runJobOn(LocalDate.of(2027, 2, 21));
         assertThat(openInvoice().netAmount()).isEqualByComparingTo("499");
@@ -306,14 +303,6 @@ class SubscriptionExIT extends AbstractVisitExIT {
     }
 
     @Test
-    void aPriceIncreaseDoesNotReachAnExistingClinic() {
-        plan("SOLO").setPrice(new BigDecimal("599"));
-        em.flush();
-        runJobOn(TRIAL_END);
-        assertThat(openInvoice().netAmount()).isEqualByComparingTo("499");
-    }
-
-    @Test
     void aCustomPlanCanBeYearly() {
         team.changePlan(id, new SupportPlanVM(null, customTerms(BillingInterval.YEARLY, "20000", 8), "big clinic"));
         runJobOn(TRIAL_END);
@@ -325,19 +314,21 @@ class SubscriptionExIT extends AbstractVisitExIT {
     // --- Staff limits ---
 
     @Test
-    void staffMustFitThePlan() {
+    void doctorsMustFitThePackageAndReceptionistsAreNeverCounted() {
+        activeUntilEndOfFebruary();
         Long doctorId = add(MemberRole.DOCTOR, 1);
-        assertRefused("planlimit", () -> add(MemberRole.DOCTOR, 2));
-        add(MemberRole.RECEPTIONIST, 3);
-        add(MemberRole.RECEPTIONIST, 4);
-        assertRefused("planlimit", () -> add(MemberRole.RECEPTIONIST, 5));
+        assertRefused("notinpackage", () -> add(MemberRole.DOCTOR, 2));
+        for (int number = 3; number < 7; number++) {
+            add(MemberRole.RECEPTIONIST, number);
+        }
         assertThat(now().doctors()).isEqualTo(1);
-        assertThat(now().receptionists()).isEqualTo(2);
 
         setStatus(doctorId, MemberStatus.DEACTIVATED);
         add(MemberRole.DOCTOR, 2);
-        assertRefused("planlimit", () -> setStatus(doctorId, MemberStatus.ACTIVE));
+        assertRefused("notinpackage", () -> setStatus(doctorId, MemberStatus.ACTIVE));
         team.changePlan(id, to("CLINIC"));
+        assertRefused("notinpackage", () -> setStatus(doctorId, MemberStatus.ACTIVE));
+        pay(openInvoice());
         setStatus(doctorId, MemberStatus.ACTIVE);
         assertRefused("stafftoomany", () -> team.changePlan(id, to("SOLO")));
     }
@@ -364,7 +355,7 @@ class SubscriptionExIT extends AbstractVisitExIT {
         Long first = id;
         id = newClinic();
         owner.choosePlan(id, plan("SOLO").getId());
-        assertRefused("planlimit", () -> copies.copy(id, first, copyStaff()));
+        assertRefused("notinpackage", () -> copies.copy(id, first, copyStaff()));
     }
 
     // --- What the team can give ---
@@ -430,13 +421,15 @@ class SubscriptionExIT extends AbstractVisitExIT {
             .containsExactly(
                 org.assertj.core.api.Assertions.tuple("PAYMENT", null),
                 org.assertj.core.api.Assertions.tuple("INVOICE", "asked for it"),
-                org.assertj.core.api.Assertions.tuple("PLAN", "test")
+                org.assertj.core.api.Assertions.tuple("PLAN", "test"),
+                org.assertj.core.api.Assertions.tuple("PLAN", null)
             );
         assertThat(team.get(id).history())
             .extracting(AdminSubscriptionDtoEx.Event::type)
             .containsExactly(
                 SubscriptionEventType.PAID,
                 SubscriptionEventType.INVOICED,
+                SubscriptionEventType.PLAN_CHANGED,
                 SubscriptionEventType.PLAN_CHANGED,
                 SubscriptionEventType.STARTED
             );
@@ -523,13 +516,8 @@ class SubscriptionExIT extends AbstractVisitExIT {
         team.recordPayment(id, invoice.id(), new SubscriptionPaymentVM(method, new BigDecimal(amount), reference));
     }
 
-    private SubscriptionPlan plan(String code) {
-        return plans
-            .findByIsPublicTrueOrderByPriceAsc()
-            .stream()
-            .filter(p -> p.getCode().equals(code))
-            .findFirst()
-            .orElseThrow();
+    private SubscriptionPlanVersion plan(String code) {
+        return packageOnSale(code);
     }
 
     private SupportPlanVM to(String code) {
@@ -541,7 +529,7 @@ class SubscriptionExIT extends AbstractVisitExIT {
     }
 
     private static SupportPlanVM.Custom customTerms(BillingInterval interval, String price, int doctors) {
-        return new SupportPlanVM.Custom(interval, new BigDecimal(price), doctors, null);
+        return new SupportPlanVM.Custom(interval, new BigDecimal(price), doctors);
     }
 
     private Long add(MemberRole role, int number) {

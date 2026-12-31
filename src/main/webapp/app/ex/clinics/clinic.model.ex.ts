@@ -1,7 +1,9 @@
+import { IPlanValueEx } from '../plans/plan.model.ex';
+
 /** What the server sends to the console: see AdminClinicResourceEx and the DTOs it returns. */
 
-/** The setup steps, in the order a clinic goes through them. */
-export const SETUP_STEPS = ['doctor', 'services', 'shifts', 'pay', 'policy'] as const;
+/** What a clinic needs before its first booking and payment. */
+export const SETUP_STEPS = ['doctor', 'services', 'shifts', 'pay'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 export interface IClinicRowEx {
@@ -141,7 +143,7 @@ export interface IClinicOverviewEx {
 
 export type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'COMPED' | 'PAST_DUE' | 'READ_ONLY';
 
-/** Prices are before VAT, totals include it. A missing maximum means unlimited. */
+/** One version of a plan. Prices are before VAT, totals include it. A missing maximum means no limit. */
 export interface ISubscriptionPlanEx {
   id: number;
   code: string;
@@ -151,7 +153,6 @@ export interface ISubscriptionPlanEx {
   price: number;
   total: number;
   maxDoctors?: number | null;
-  maxReceptionists?: number | null;
 }
 
 export interface ISubscriptionInvoiceEx {
@@ -192,8 +193,9 @@ export interface IOnlinePaymentEx {
 export interface IClinicSubscriptionEx {
   subscription: {
     status: SubscriptionStatus;
-    plan: ISubscriptionPlanEx;
-    price: number;
+    /** Missing until the owner has chosen one. */
+    plan?: ISubscriptionPlanEx | null;
+    price?: number | null;
     coveredUntil: string;
     daysLeft: number;
     graceUntil?: string | null;
@@ -201,13 +203,23 @@ export interface IClinicSubscriptionEx {
     nextPlan?: ISubscriptionPlanEx | null;
     nextPlanFrom?: string | null;
     doctors: number;
-    receptionists: number;
     plans: ISubscriptionPlanEx[];
+    /** Ids of plans: the cheapest that has room, and the one they clicked before signing up. */
+    suggested?: number | null;
+    wanted?: number | null;
     invoices: ISubscriptionInvoiceEx[];
   };
   neverPaid: boolean;
   history: { id: number; type: string; detail?: string | null; at: string; actor: string }[];
   onlinePayments: IOnlinePaymentEx[];
+  features: IClinicFeatureEx[];
+}
+
+/** What the clinic has of one feature, and why. */
+export interface IClinicFeatureEx extends IPlanValueEx {
+  inUse?: number | null;
+  source: 'PACKAGE' | 'TRIAL' | 'EXCEPTION' | 'SWITCHED_OFF';
+  exception?: { id: number; lastDay?: string | null; reason: string; createdBy: string } | null;
 }
 
 /** `readers` = how many people pressed "Got it". */

@@ -127,6 +127,23 @@ class NoticeServiceExIT extends AbstractVisitExIT {
         assertThat(notices.list(clinicId).billing()).isEqualTo(expected != null ? new Billing(expected, end) : null);
     }
 
+    @ParameterizedTest
+    @CsvSource({ "TRIALING, 8, ", "TRIALING, 7, CHOOSE_PACKAGE", "PAST_DUE, 0, NO_PACKAGE", "READ_ONLY, -7, NO_PACKAGE" })
+    void withoutAPackageTheOwnerIsAskedToChoose(SubscriptionStatus status, int daysLeft, BillingReason expected) {
+        subscription(status, daysLeft, false).planVersion(null).agreedPrice(null);
+        em.flush();
+        LocalDate end = clock.today().plusDays(daysLeft);
+        assertThat(notices.list(clinicId).billing()).isEqualTo(expected != null ? new Billing(expected, end) : null);
+    }
+
+    @Test
+    void aComingVersionIsAnnouncedWithItsDay() {
+        LocalDate from = clock.today().plusDays(40);
+        subscription(SubscriptionStatus.ACTIVE, 10, false).nextVersion(packageOnSale("CLINIC")).nextPlanFrom(from);
+        em.flush();
+        assertThat(notices.list(clinicId).billing()).isEqualTo(new Billing(BillingReason.PACKAGE_CHANGES, from));
+    }
+
     @Test
     void aDeclinedCardIsNamedAsTheCause() {
         ClinicSubscription subscription = subscription(SubscriptionStatus.PAST_DUE, -1, false);
@@ -153,15 +170,14 @@ class NoticeServiceExIT extends AbstractVisitExIT {
     }
 
     private ClinicSubscription subscription(SubscriptionStatus status, int daysLeft, boolean cancelled) {
-        SubscriptionPlan plan = em
-            .createQuery("select p from SubscriptionPlan p where p.code = 'SOLO'", SubscriptionPlan.class)
-            .getSingleResult();
+        SubscriptionPlanVersion plan = packageOnSale("SOLO");
         LocalDate end = clock.today().plusDays(daysLeft);
         ClinicSubscription subscription = save(
             new ClinicSubscription()
                 .annualRevenue(BigDecimal.ZERO)
                 .clinic(clinic)
-                .plan(plan)
+                .planVersion(plan)
+                .graceDays(7)
                 .status(status)
                 .agreedPrice(plan.getPrice())
                 .coveredUntil(end)

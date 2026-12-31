@@ -1,7 +1,7 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.ClinicSubscription;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.domain.enumeration.BillingInterval;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import java.math.BigDecimal;
@@ -16,10 +16,8 @@ import java.time.temporal.ChronoUnit;
  */
 public final class SubscriptionRulesEx {
 
-    public static final int TRIAL_DAYS = 14;
-
-    /** After the cover ends, before the clinic becomes read-only. */
-    public static final int GRACE_DAYS = 7;
+    /** Owners are told this long before a package they have gets dearer. */
+    public static final int PRICE_NOTICE_DAYS = 30;
 
     /** The next period is invoiced this long before it starts. */
     public static final int INVOICE_LEAD_DAYS = 7;
@@ -66,15 +64,22 @@ public final class SubscriptionRulesEx {
         if (!pays) {
             return BigDecimal.ZERO;
         }
-        int periods = 12 / months(subscription.getPlan().getBillingInterval());
+        int periods = 12 / months(subscription.getPlanVersion().getBillingInterval());
         return subscription.getAgreedPrice().multiply(BigDecimal.valueOf(periods));
     }
 
-    public static boolean fits(SubscriptionPlan plan, long doctors, long receptionists) {
-        return (
-            (plan.getMaxDoctors() == null || doctors <= plan.getMaxDoctors()) &&
-            (plan.getMaxReceptionists() == null || receptionists <= plan.getMaxReceptionists())
-        );
+    /** A yearly price counts as one twelfth. */
+    public static BigDecimal monthlyPrice(SubscriptionPlanVersion version) {
+        return version.getPrice().divide(BigDecimal.valueOf(months(version.getBillingInterval())), 2, RoundingMode.HALF_UP);
+    }
+
+    /** The first period of the clinic that starts on {@code earliest} or later. */
+    static LocalDate firstPeriodFrom(LocalDate earliest, ClinicSubscription subscription) {
+        LocalDate start = subscription.getCoveredUntil();
+        while (start.isBefore(earliest)) {
+            start = periodEnd(start, subscription.getBillingDay(), subscription.getPlanVersion().getBillingInterval());
+        }
+        return start;
     }
 
     private static LocalDate onBillingDay(YearMonth month, int billingDay) {

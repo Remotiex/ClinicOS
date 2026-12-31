@@ -13,12 +13,15 @@ import {
   faCogs,
   faHeart,
   faHospital,
+  faHourglassHalf,
   faLanguage,
   faLock,
   faMessage,
   faSignOutAlt,
   faTachometerAlt,
+  faTags,
   faTasks,
+  faToggleOn,
   faUser,
   faUserPlus,
   faUsers,
@@ -136,6 +139,15 @@ export const ConsoleLayoutEx = ({ children }: { children: React.ReactNode }) => 
         )}
         <nav aria-label={translate('exConsole.menu.main')} data-cy="consoleMenu">
           <Links links={clinicLinks} onFollow={close} />
+          <Links
+            title="exConsole.menu.offer"
+            onFollow={close}
+            links={[
+              { to: '/ex/admin/plans', icon: faTags, text: 'exConsole.menu.plans' },
+              { to: '/ex/admin/features', icon: faToggleOn, text: 'exConsole.menu.features' },
+              { to: '/ex/admin/trial', icon: faHourglassHalf, text: 'exConsole.menu.trial' },
+            ]}
+          />
           {isAdmin && (
             <>
               <Links

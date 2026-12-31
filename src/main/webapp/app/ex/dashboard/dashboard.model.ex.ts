@@ -44,7 +44,8 @@ export interface IChangeEx {
 export const PLAN_STATUSES = ['trialing', 'active', 'comped', 'pastDue', 'readOnly'] as const;
 
 export type IPlanRowEx = Record<(typeof PLAN_STATUSES)[number], number> & {
-  /** Missing for all custom plans together. */
+  kind: 'PUBLIC' | 'CUSTOM' | 'NOT_CHOSEN';
+  /** Only for a public plan. */
   nameAr?: string | null;
   nameEn?: string | null;
   monthly: number;

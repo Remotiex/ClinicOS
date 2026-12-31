@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added columns to the entity ClinicSubscription.
+    -->
+    <changeSet id="20261231092528-1-add-columns" author="jhipster">
+        <addColumn tableName="clinic_subscription">
+            <column name="grace_days" type="integer" remarks="Days from the end of the cover until the clinic is read-only."/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261231092528-ex-grace-days" author="ex">
+        <sql>UPDATE clinic_subscription SET grace_days = 7</sql>
+        <dropNotNullConstraint tableName="clinic_subscription" columnName="agreed_price" columnDataType="decimal(21,2)"/>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>

@@ -3,7 +3,6 @@ package com.remotiex.clinicos.service.ex;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.ServiceItem;
-import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ServiceItemRepositoryEx;
@@ -87,14 +86,14 @@ public class ServiceCatalogServiceEx {
         return items.stream().map(ServiceCatalogServiceEx::toDto).toList();
     }
 
-    /** Validates that a supplied doctorMemberId is a DOCTOR of this clinic; null = clinic-level item. */
+    /** Validates that a supplied doctorMemberId is a doctor of this clinic; null = clinic-level item. */
     private ClinicMember resolveDoctor(Long clinicId, Long doctorMemberId) {
         if (doctorMemberId == null) {
             return null;
         }
         return clinicMemberRepositoryEx
             .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
-            .filter(m -> m.getRole() == MemberRole.DOCTOR)
+            .filter(DoctorRulesEx::isDoctor)
             .orElseThrow(() ->
                 new BadRequestAlertException("doctorMemberId is not a doctor of this clinic", "serviceItem", "invaliddoctor")
             );

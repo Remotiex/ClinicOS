@@ -138,6 +138,7 @@ class PaymobExIT extends AbstractVisitExIT {
         AddClinicVM vm = new AddClinicVM();
         vm.setName("Pays online");
         id = onboarding.addClinicForCurrentUser(vm).clinicId();
+        owner.choosePlan(id, packageOnSale("SOLO").getId());
         when(paymob.orderForCheckout(any())).thenAnswer(i -> intention());
         when(paymob.orderForSavingCard(any())).thenAnswer(i -> intention());
         when(paymob.orderForCharge(any())).thenAnswer(i -> intention());
@@ -493,8 +494,8 @@ class PaymobExIT extends AbstractVisitExIT {
     @Test
     void theTeamHearsAboutCardsPaymentsAndDeclines() throws Exception {
         assertThat(told()).satisfiesExactly(
-            text -> assertThat(text).contains("New clinic", "Clinic: Pays online (no. " + id + ")", "Solo, monthly"),
-            text -> assertThat(text).contains("Payment due, no saved card", "568.86 EGP")
+            text -> assertThat(text).contains("New clinic", "Clinic: Pays online (no. " + id + ")"),
+            text -> assertThat(text).contains("Payment due, no saved card", "Solo, monthly", "568.86 EGP")
         );
         saveCard("token-1", "4242");
         assertThat(told()).singleElement().asString().contains("Card saved", "Visa ending 4242").doesNotContain("token-1");

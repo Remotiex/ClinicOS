@@ -36,7 +36,7 @@ export const DashboardEx = () => {
   const { data, ...state } = useFetchEx<IDashboardEx>(`api/admin/ex/dashboard?days=${days}`);
 
   const share = (part: number, whole: number) => (whole > 0 ? percent(part / whole) : '—');
-  const planName = (plan: IPlanRowEx) => (arabic ? plan.nameAr : plan.nameEn) ?? text('plans.custom');
+  const planName = (plan: IPlanRowEx) => (arabic ? plan.nameAr : plan.nameEn) ?? text(`plans.${plan.kind}`);
 
   return (
     <>
@@ -122,7 +122,7 @@ export const DashboardEx = () => {
                 caption={text('plans.title')}
                 empty={text('plans.empty')}
                 rows={data.revenue.plans}
-                rowKey={plan => plan.nameEn ?? 'custom'}
+                rowKey={plan => plan.nameEn ?? plan.kind}
                 columns={[
                   { key: 'plan', header: text('plans.plan'), render: planName },
                   ...PLAN_STATUSES.map(status => ({

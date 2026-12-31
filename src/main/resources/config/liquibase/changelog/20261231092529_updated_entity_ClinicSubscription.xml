@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+    <!--
+        Added relationships to the entity ClinicSubscription.
+    -->
+    <changeSet id="20261231092529-1-add-relationships" author="jhipster">
+        <addColumn tableName="clinic_subscription">
+                <column name="plan_version_id" type="bigint"/>
+                <column name="next_version_id" type="bigint"/>
+                <column name="wanted_plan_id" type="bigint"/>
+        </addColumn>
+    </changeSet>
+
+    <!-- Ex: nobody chose the plan that every trial used to start on. -->
+    <changeSet id="20261231092529-ex-versions" author="ex">
+        <sql>UPDATE clinic_subscription s JOIN subscription_plan_version v ON v.plan_id = s.plan_id SET s.plan_version_id = v.id</sql>
+        <sql>UPDATE clinic_subscription s JOIN subscription_plan_version v ON v.plan_id = s.next_plan_id SET s.next_version_id = v.id</sql>
+        <sql>
+            UPDATE clinic_subscription s SET s.plan_version_id = NULL, s.agreed_price = NULL
+            WHERE s.status = 'TRIALING' AND NOT EXISTS (SELECT 1 FROM subscription_invoice i WHERE i.subscription_id = s.id)
+        </sql>
+    </changeSet>
+
+    <!--
+        Dropped relationships to the entity ClinicSubscription.
+    -->
+    <changeSet id="20261231092529-1-drop-relationships" author="jhipster">
+        <dropForeignKeyConstraint baseTableName="clinic_subscription" constraintName="fk_clinic_subscription__plan_id"/>
+        <dropForeignKeyConstraint baseTableName="clinic_subscription" constraintName="fk_clinic_subscription__next_plan_id"/>
+        <dropColumn tableName="clinic_subscription">
+            <column name="plan_id"/>
+            <column name="next_plan_id"/>
+        </dropColumn>
+    </changeSet>
+
+    <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
+
+</databaseChangeLog>

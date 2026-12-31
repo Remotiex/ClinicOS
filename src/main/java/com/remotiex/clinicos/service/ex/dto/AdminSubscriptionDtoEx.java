@@ -2,9 +2,12 @@ package com.remotiex.clinicos.service.ex.dto;
 
 import com.remotiex.clinicos.domain.enumeration.PaymobPurpose;
 import com.remotiex.clinicos.domain.enumeration.PaymobStatus;
+import com.remotiex.clinicos.domain.enumeration.PlanFeature;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionEventType;
+import com.remotiex.clinicos.service.ex.EntitlementEx;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -15,8 +18,31 @@ public record AdminSubscriptionDtoEx(
     SubscriptionDtoEx subscription,
     boolean neverPaid,
     List<Event> history,
-    List<OnlinePayment> onlinePayments
+    List<OnlinePayment> onlinePayments,
+    List<Feature> features
 ) {
+    /**
+     * What the clinic has of one feature.
+     *
+     * @param counted it has a number; {@code maximum} is null for no limit
+     * @param built false while the app can't do it yet
+     * @param inUse null for a feature that isn't counted
+     * @param exception why this clinic has something else than its package, or null
+     */
+    public record Feature(
+        PlanFeature feature,
+        boolean counted,
+        boolean built,
+        boolean enabled,
+        Integer maximum,
+        Long inUse,
+        EntitlementEx.Source source,
+        Exception exception
+    ) {}
+
+    /** @param lastDay null without an end */
+    public record Exception(Long id, LocalDate lastDay, String reason, String createdBy) {}
+
     public record Event(Long id, SubscriptionEventType type, String detail, Instant at, String actor) {}
 
     /**

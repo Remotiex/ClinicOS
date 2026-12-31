@@ -12,10 +12,10 @@
       "fieldValues": "TRIALING,ACTIVE,COMPED,PAST_DUE,READ_ONLY"
     },
     {
-      "documentation": "Before VAT, per billing interval. Later changes to the plan's price don't change it.",
+      "documentation": "Before VAT, per billing interval. Empty until a package is chosen.",
       "fieldName": "agreedPrice",
       "fieldType": "BigDecimal",
-      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRules": ["min"],
       "fieldValidateRulesMin": "0"
     },
     {
@@ -47,6 +47,14 @@
       "fieldType": "BigDecimal",
       "fieldValidateRules": ["required", "min"],
       "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "Days from the end of the cover until the clinic is read-only.",
+      "fieldName": "graceDays",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min", "max"],
+      "fieldValidateRulesMax": "30",
+      "fieldValidateRulesMin": "0"
     }
   ],
   "incrementalChangelog": true,
@@ -61,17 +69,21 @@
       "relationshipValidateRules": "required"
     },
     {
-      "otherEntityField": "code",
-      "otherEntityName": "subscriptionPlan",
-      "relationshipName": "plan",
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "planVersion",
       "relationshipSide": "left",
-      "relationshipType": "many-to-one",
-      "relationshipValidateRules": "required"
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "nextVersion",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
     },
     {
       "otherEntityField": "code",
       "otherEntityName": "subscriptionPlan",
-      "relationshipName": "nextPlan",
+      "relationshipName": "wantedPlan",
       "relationshipSide": "left",
       "relationshipType": "many-to-one"
     }

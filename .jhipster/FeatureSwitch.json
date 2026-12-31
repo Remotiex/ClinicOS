@@ -1,0 +1,43 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092524"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Turns a feature off for a fault or a gradual start. Nothing to do with payment. No row means on.",
+  "fields": [
+    {
+      "fieldName": "feature",
+      "fieldType": "PlanFeature",
+      "fieldValidateRules": ["required", "unique"],
+      "fieldValues": "DOCTORS,BRANCHES,ALL_BRANCHES_DASHBOARD,BRANCH_MANAGER"
+    },
+    {
+      "fieldName": "mode",
+      "fieldType": "SwitchMode",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ON,OFF,CHOSEN"
+    },
+    {
+      "fieldName": "reason",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "200"
+    },
+    {
+      "fieldName": "updatedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "updatedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "FeatureSwitch",
+  "relationships": [],
+  "searchEngine": "no",
+  "skipClient": true
+}

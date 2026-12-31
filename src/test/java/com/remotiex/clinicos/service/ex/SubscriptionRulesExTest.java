@@ -4,7 +4,9 @@ import static com.remotiex.clinicos.domain.enumeration.BillingInterval.MONTHLY;
 import static com.remotiex.clinicos.domain.enumeration.BillingInterval.YEARLY;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.ClinicSubscription;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
+import com.remotiex.clinicos.domain.enumeration.PlanFeature;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
@@ -53,11 +55,32 @@ class SubscriptionRulesExTest {
     }
 
     @Test
-    void aMissingMaximumMeansUnlimited() {
-        SubscriptionPlan plan = new SubscriptionPlan().maxDoctors(3);
-        assertThat(SubscriptionRulesEx.fits(plan, 3, 50)).isTrue();
-        assertThat(SubscriptionRulesEx.fits(plan, 4, 0)).isFalse();
-        assertThat(SubscriptionRulesEx.fits(plan.maxReceptionists(2), 1, 3)).isFalse();
+    void aDearerPriceStartsWithTheFirstPeriodAfterTheNotice() {
+        ClinicSubscription subscription = new ClinicSubscription()
+            .coveredUntil(LocalDate.of(2027, 1, 31))
+            .billingDay(31)
+            .planVersion(new SubscriptionPlanVersion().billingInterval(MONTHLY));
+        assertThat(SubscriptionRulesEx.firstPeriodFrom(LocalDate.of(2027, 1, 31), subscription)).isEqualTo("2027-01-31");
+        assertThat(SubscriptionRulesEx.firstPeriodFrom(LocalDate.of(2027, 2, 1), subscription)).isEqualTo("2027-02-28");
+        assertThat(SubscriptionRulesEx.firstPeriodFrom(LocalDate.of(2027, 3, 1), subscription)).isEqualTo("2027-03-31");
+    }
+
+    @Test
+    void aYearlyPriceIsComparedByTheMonth() {
+        SubscriptionPlanVersion yearly = new SubscriptionPlanVersion().billingInterval(YEARLY).price(new BigDecimal("12000"));
+        assertThat(SubscriptionRulesEx.monthlyPrice(yearly)).isEqualByComparingTo("1000");
+    }
+
+    @Test
+    void aMissingMaximumMeansNoLimit() {
+        EntitlementEx three = new EntitlementEx(PlanFeature.DOCTORS, true, 3, EntitlementEx.Source.PACKAGE);
+        EntitlementEx any = new EntitlementEx(PlanFeature.DOCTORS, true, null, EntitlementEx.Source.PACKAGE);
+        assertThat(three.covers(3)).isTrue();
+        assertThat(three.covers(4)).isFalse();
+        assertThat(any.covers(400)).isTrue();
+        assertThat(any.atLeast(three)).isTrue();
+        assertThat(three.atLeast(any)).isFalse();
+        assertThat(three.better(any)).isEqualTo(any);
     }
 
     private static BigDecimal upgrade(String today, String coveredUntil, int billingDay) {

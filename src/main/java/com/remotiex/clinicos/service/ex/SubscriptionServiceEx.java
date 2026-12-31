@@ -12,28 +12,30 @@ import com.remotiex.clinicos.domain.ClinicSubscription;
 import com.remotiex.clinicos.domain.SubscriptionEvent;
 import com.remotiex.clinicos.domain.SubscriptionInvoice;
 import com.remotiex.clinicos.domain.SubscriptionPayment;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
+import com.remotiex.clinicos.domain.SubscriptionSettings;
 import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
-import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import com.remotiex.clinicos.domain.enumeration.PlanFeature;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionEventType;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionInvoiceKind;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionInvoiceStatus;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionPaymentMethod;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
-import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionEventRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionInvoiceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPaymentRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
+import com.remotiex.clinicos.repository.ex.SubscriptionSettingsRepositoryEx;
 import com.remotiex.clinicos.security.SecurityUtils;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -66,7 +68,8 @@ public class SubscriptionServiceEx {
     private final SubscriptionPaymentRepositoryEx payments;
     private final SubscriptionEventRepositoryEx events;
     private final SubscriptionCardRepositoryEx cards;
-    private final ClinicMemberRepositoryEx members;
+    private final SubscriptionSettingsRepositoryEx settings;
+    private final EntitlementServiceEx entitlements;
     private final TeamNotifierEx team;
     private final ClinicClockEx clock;
 
@@ -77,7 +80,8 @@ public class SubscriptionServiceEx {
         SubscriptionPaymentRepositoryEx payments,
         SubscriptionEventRepositoryEx events,
         SubscriptionCardRepositoryEx cards,
-        ClinicMemberRepositoryEx members,
+        SubscriptionSettingsRepositoryEx settings,
+        EntitlementServiceEx entitlements,
         TeamNotifierEx team,
         ClinicClockEx clock
     ) {
@@ -87,55 +91,79 @@ public class SubscriptionServiceEx {
         this.payments = payments;
         this.events = events;
         this.cards = cards;
-        this.members = members;
+        this.settings = settings;
+        this.entitlements = entitlements;
         this.team = team;
         this.clock = clock;
     }
 
     /**
-     * Called when a clinic is created. An owner gets one trial, on their first clinic. A further clinic starts with
-     * an unpaid invoice, on the same plan as the last one so that its staff can be copied over.
+     * Called when a clinic is created. An owner gets one trial, on their first clinic, and chooses a package before it ends.
+     * A further clinic starts with an unpaid invoice, on the same package as the last one so that its staff can be copied over.
+     *
+     * @param wantedPlan the code of the package they clicked before signing up, or null
      */
-    public void start(Clinic clinic, UserProfile owner) {
+    public void start(Clinic clinic, UserProfile owner, String wantedPlan) {
         List<ClinicSubscription> others = subscriptions.findByMember(owner.getId(), MemberRole.OWNER);
-        List<SubscriptionPlan> choices = plans.findByIsPublicTrueOrderByPriceAsc();
-        SubscriptionPlan plan = choices.getFirst();
-        if (!others.isEmpty()) {
-            SubscriptionPlan last = others.getFirst().getPlan();
-            // A custom plan was agreed for one clinic only.
-            plan = Boolean.TRUE.equals(last.getIsPublic()) ? last : choices.getLast();
-        }
         boolean trial = others.isEmpty();
+        SubscriptionPlanVersion version = null;
+        if (!trial && others.getFirst().getPlanVersion() != null) {
+            // Not a custom plan: that was agreed for one clinic only.
+            Long lastPlan = others.getFirst().getPlanVersion().getPlan().getId();
+            version = entitlements
+                .onSale()
+                .stream()
+                .filter(v -> v.getPlan().getId().equals(lastPlan))
+                .findFirst()
+                .orElse(null);
+        }
+        SubscriptionSettings now = settings.current();
         ClinicSubscription subscription = new ClinicSubscription()
             .clinic(clinic)
             .status(trial ? TRIALING : PAST_DUE)
             .cancelAtPeriodEnd(false)
+            .graceDays(now.getGraceDays())
             .annualRevenue(BigDecimal.ZERO);
-        usePlan(subscription, plan);
-        coverUntil(subscription, clock.today().plusDays(trial ? SubscriptionRulesEx.TRIAL_DAYS : 0));
+        if (version != null) {
+            usePlan(subscription, version);
+        } else if (wantedPlan != null) {
+            subscription.setWantedPlan(plans.findOneByCodeAndIsPublicTrue(wantedPlan).orElse(null));
+        }
+        coverUntil(subscription, clock.today().plusDays(trial ? now.getTrialDays() : 0));
         subscriptions.save(subscription);
-        event(subscription, SubscriptionEventType.STARTED, plan.getCode());
+        event(subscription, SubscriptionEventType.STARTED, version == null ? null : code(version));
         team.clinicSignedUp(subscription);
         advance(subscription);
     }
 
-    /** Refuses one more active member with this role when the clinic's plan has no room for them. */
+    /** Refuses one more active member with this role when the clinic's package has no room. Only doctors are counted. */
     public void requireRoomFor(Long clinicId, MemberRole role) {
-        requireRoom(clinicId, role == MemberRole.DOCTOR ? 1 : 0, role == MemberRole.RECEPTIONIST ? 1 : 0);
+        if (role == MemberRole.DOCTOR) {
+            requireRoomForDoctors(clinicId, 1);
+        }
     }
 
-    /** Refuses staff that the clinic's plan has no room for. */
-    public void requireRoom(Long clinicId, long moreDoctors, long moreReceptionists) {
+    public void requireRoomForDoctors(Long clinicId, long more) {
+        if (more <= 0) {
+            return;
+        }
         subscriptions.lockByClinic(clinicId).ifPresent(subscription -> {
-            long doctors = active(clinicId, MemberRole.DOCTOR) + moreDoctors;
-            long receptionists = active(clinicId, MemberRole.RECEPTIONIST) + moreReceptionists;
-            // A smaller plan that is about to start counts already, or the staff wouldn't fit when it does.
-            SubscriptionPlan next = subscription.getNextPlan();
+            long doctors = entitlements.inUse(clinicId, PlanFeature.DOCTORS) + more;
+            // A smaller package that is about to start counts already, or the doctors wouldn't fit when it does.
+            SubscriptionPlanVersion next = subscription.getNextVersion();
+            boolean trying = EntitlementServiceEx.isTrying(subscription);
             if (
-                !SubscriptionRulesEx.fits(subscription.getPlan(), doctors, receptionists) ||
-                (next != null && !SubscriptionRulesEx.fits(next, doctors, receptionists))
+                !entitlements.of(subscription).get(PlanFeature.DOCTORS).covers(doctors) ||
+                (!trying && next != null && !entitlements.with(clinicId, next).get(PlanFeature.DOCTORS).covers(doctors))
             ) {
-                throw refuse("The clinic's plan has no room for more staff", "planlimit");
+                throw EntitlementServiceEx.notInPackage(PlanFeature.DOCTORS);
+            }
+            SubscriptionPlanVersion chosen = subscription.getPlanVersion();
+            if (trying && chosen != null && !entitlements.with(clinicId, chosen).get(PlanFeature.DOCTORS).covers(doctors)) {
+                // Nothing is refused while trying, but they have to choose again before paying.
+                voidOpen(subscription, SubscriptionInvoiceKind.RENEWAL);
+                subscription.planVersion(null).agreedPrice(null).nextVersion(null).nextPlanFrom(null);
+                event(subscription, SubscriptionEventType.PLAN_OUTGROWN, code(chosen));
             }
         });
     }
@@ -154,38 +182,128 @@ public class SubscriptionServiceEx {
         if (open(subscription, SubscriptionInvoiceKind.RENEWAL).isPresent()) {
             throw refuse("There is already an unpaid invoice", "invoiceopen");
         }
+        if (subscription.getPlanVersion() == null) {
+            throw refuse("The clinic hasn't chosen a package yet", "nopackage");
+        }
         return issueRenewal(subscription);
     }
 
-    public void changePlan(Long clinicId, SubscriptionPlan plan) {
+    public void changePlan(Long clinicId, SubscriptionPlanVersion version) {
         ClinicSubscription subscription = locked(clinicId);
-        boolean samePlan = plan.getId().equals(subscription.getPlan().getId());
-        if (samePlan && subscription.getNextPlan() == null) {
+        SubscriptionPlanVersion current = subscription.getPlanVersion();
+        boolean same = current != null && version.getId().equals(current.getId());
+        if (same && subscription.getNextVersion() == null) {
             throw refuse("The clinic already has this plan", "sameplan");
         }
-        if (!SubscriptionRulesEx.fits(plan, active(clinicId, MemberRole.DOCTOR), active(clinicId, MemberRole.RECEPTIONIST))) {
+        if (!entitlements.over(clinicId, version).isEmpty()) {
             throw refuse("The clinic has more staff than this plan allows", "stafftoomany");
         }
-        if (subscription.getNextPlan() != null && subscription.getCoveredUntil().isAfter(subscription.getNextPlanFrom())) {
-            throw refuse("The next plan is already paid for", "nextplanpaid");
-        }
+        requireNextUnpaid(subscription);
         voidOpen(subscription, SubscriptionInvoiceKind.UPGRADE);
-        subscription.nextPlan(null).nextPlanFrom(null);
+        subscription.nextVersion(null).nextPlanFrom(null);
 
-        boolean sameInterval = plan.getBillingInterval() == subscription.getPlan().getBillingInterval();
-        if (samePlan) {
-            event(subscription, SubscriptionEventType.PLAN_CHANGED, plan.getCode());
+        boolean sameInterval = current != null && version.getBillingInterval() == current.getBillingInterval();
+        if (same) {
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(version));
         } else if (subscription.getStatus() != ACTIVE) {
             // Nothing is paid for at the old price.
-            usePlan(subscription, plan);
-            event(subscription, SubscriptionEventType.PLAN_CHANGED, plan.getCode());
-        } else if (sameInterval && plan.getPrice().compareTo(subscription.getAgreedPrice()) >= 0) {
-            requestUpgrade(subscription, plan);
+            usePlan(subscription, version);
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(version));
+        } else if (sameInterval && version.getPrice().compareTo(subscription.getAgreedPrice()) >= 0) {
+            requestUpgrade(subscription, version);
         } else {
-            subscription.nextPlan(plan).nextPlanFrom(subscription.getCoveredUntil());
-            event(subscription, SubscriptionEventType.PLAN_SCHEDULED, plan.getCode() + " " + subscription.getNextPlanFrom());
+            subscription.nextVersion(version).nextPlanFrom(subscription.getCoveredUntil());
+            event(subscription, SubscriptionEventType.PLAN_SCHEDULED, code(version) + " " + subscription.getNextPlanFrom());
         }
         reissueRenewal(subscription);
+        if (current == null && subscription.getStatus() == READ_ONLY && !Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd())) {
+            // Paying this opens the clinic again.
+            issueRenewal(subscription);
+        }
+        advance(subscription);
+    }
+
+    /**
+     * When moving to a newer version of its package would apply to a clinic.
+     *
+     * @param from the first day of the period it starts with
+     * @param atOnce it costs the same and takes nothing away, so there is nothing to wait for
+     */
+    public record Move(LocalDate from, boolean atOnce) {}
+
+    @Transactional(readOnly = true)
+    public Move planMove(ClinicSubscription subscription, SubscriptionPlanVersion to) {
+        SubscriptionPlanVersion current = subscription.getPlanVersion();
+        LocalDate today = clock.today();
+        boolean sameInterval = to.getBillingInterval() == current.getBillingInterval();
+        int price = to.getPrice().compareTo(subscription.getAgreedPrice());
+        Map<PlanFeature, EntitlementEx> after = entitlements.of(to);
+        boolean nothingLess = entitlements
+            .of(current)
+            .values()
+            .stream()
+            .allMatch(e -> after.get(e.feature()).atLeast(e));
+        if (sameInterval && price == 0 && nothingLess) {
+            return new Move(today, true);
+        }
+        // Another interval can't be compared by price alone, so it gets the notice too.
+        LocalDate earliest = sameInterval && price <= 0 ? today : today.plusDays(SubscriptionRulesEx.PRICE_NOTICE_DAYS);
+        // An unpaid clinic's next period starts when it pays.
+        return new Move(
+            subscription.getStatus() == READ_ONLY ? earliest : SubscriptionRulesEx.firstPeriodFrom(earliest, subscription),
+            false
+        );
+    }
+
+    /** Moves a clinic to another version of the package it has. The app tells its owner from now on. */
+    public Move move(Long clinicId, SubscriptionPlanVersion to) {
+        ClinicSubscription subscription = locked(clinicId);
+        SubscriptionPlanVersion current = subscription.getPlanVersion();
+        if (current == null || !current.getPlan().getId().equals(to.getPlan().getId())) {
+            throw refuse("The clinic has another package", "otherpackage");
+        }
+        if (current.getId().equals(to.getId())) {
+            throw refuse("The clinic already has this plan", "sameplan");
+        }
+        if (subscription.getNextVersion() != null || open(subscription, SubscriptionInvoiceKind.UPGRADE).isPresent()) {
+            throw refuse("Another change is already waiting for this clinic", "changewaiting");
+        }
+        Move move = planMove(subscription, to);
+        if (move.atOnce()) {
+            subscription.planVersion(to);
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(to));
+            return move;
+        }
+        subscription.nextVersion(to).nextPlanFrom(move.from());
+        event(subscription, SubscriptionEventType.PLAN_SCHEDULED, code(to) + " " + move.from());
+        if (move.from().equals(subscription.getCoveredUntil())) {
+            reissueRenewal(subscription);
+        }
+        return move;
+    }
+
+    /** Only until the invoice for the new version is out. */
+    public void cancelMove(Long clinicId) {
+        ClinicSubscription subscription = locked(clinicId);
+        SubscriptionPlanVersion next = subscription.getNextVersion();
+        if (next == null || !next.getPlan().getId().equals(subscription.getPlanVersion().getPlan().getId())) {
+            throw refuse("No move is waiting for this clinic", "nomove");
+        }
+        requireNextUnpaid(subscription);
+        boolean invoiced = open(subscription, SubscriptionInvoiceKind.RENEWAL)
+            .filter(i -> i.getPlanVersion().getId().equals(next.getId()))
+            .isPresent();
+        if (invoiced) {
+            throw refuse("The invoice for the new version is already out", "moveinvoiced");
+        }
+        subscription.nextVersion(null).nextPlanFrom(null);
+        event(subscription, SubscriptionEventType.SCHEDULE_CANCELLED, code(next));
+    }
+
+    private static void requireNextUnpaid(ClinicSubscription subscription) {
+        if (subscription.getNextVersion() != null && subscription.getCoveredUntil().isAfter(subscription.getNextPlanFrom())) {
+            throw refuse("The next plan is already paid for", "nextplanpaid");
+        }
     }
 
     /** Also brings back the trial of a clinic that never paid. */
@@ -232,7 +350,7 @@ public class SubscriptionServiceEx {
         }
         subscription.setCancelAtPeriodEnd(false);
         event(subscription, SubscriptionEventType.RESUMED, null);
-        if (subscription.getStatus() == READ_ONLY) {
+        if (subscription.getStatus() == READ_ONLY && subscription.getPlanVersion() != null) {
             issueRenewal(subscription);
         } else {
             advance(subscription);
@@ -319,8 +437,8 @@ public class SubscriptionServiceEx {
         );
         if (invoice.getKind() == SubscriptionInvoiceKind.UPGRADE) {
             settle(subscription, invoice);
-            usePlan(subscription, invoice.getPlan());
-            event(subscription, SubscriptionEventType.PLAN_CHANGED, invoice.getPlan().getCode());
+            usePlan(subscription, invoice.getPlanVersion());
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(invoice.getPlanVersion()));
             reissueRenewal(subscription);
         } else {
             settleRenewal(subscription, invoice);
@@ -336,12 +454,12 @@ public class SubscriptionServiceEx {
             subscription.setBillingDay(today.getDayOfMonth());
             datePeriod(subscription, invoice, today);
         }
-        subscription.status(ACTIVE).coveredUntil(invoice.getPeriodEnd());
+        subscription.status(ACTIVE).coveredUntil(invoice.getPeriodEnd()).graceDays(settings.current().getGraceDays());
         settle(subscription, invoice);
         // Its price was for the days covered before this payment.
         open(subscription, SubscriptionInvoiceKind.UPGRADE).ifPresent(upgrade -> {
             voidInvoice(subscription, upgrade);
-            requestUpgrade(subscription, upgrade.getPlan());
+            requestUpgrade(subscription, upgrade.getPlanVersion());
         });
         advance(subscription);
     }
@@ -356,9 +474,9 @@ public class SubscriptionServiceEx {
     private void advance(ClinicSubscription subscription) {
         LocalDate today = clock.today();
         if (subscription.getNextPlanFrom() != null && !today.isBefore(subscription.getNextPlanFrom())) {
-            usePlan(subscription, subscription.getNextPlan());
-            subscription.nextPlan(null).nextPlanFrom(null);
-            event(subscription, SubscriptionEventType.PLAN_CHANGED, subscription.getPlan().getCode());
+            usePlan(subscription, subscription.getNextVersion());
+            subscription.nextVersion(null).nextPlanFrom(null);
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(subscription.getPlanVersion()));
         }
         if (subscription.getStatus() == READ_ONLY) {
             return;
@@ -371,7 +489,10 @@ public class SubscriptionServiceEx {
             }
             return;
         }
+        // Without a package there is nothing to ask money for. The days of grace are the same.
+        boolean chosen = subscription.getPlanVersion() != null;
         if (
+            chosen &&
             !today.isBefore(end.minusDays(SubscriptionRulesEx.INVOICE_LEAD_DAYS)) &&
             open(subscription, SubscriptionInvoiceKind.RENEWAL).isEmpty()
         ) {
@@ -381,11 +502,13 @@ public class SubscriptionServiceEx {
             // The days it was priced for are over.
             voidOpen(subscription, SubscriptionInvoiceKind.UPGRADE);
             moveTo(subscription, PAST_DUE, SubscriptionEventType.PAST_DUE);
-            if (cards.findBySubscription_IdAndRemovedAtIsNullOrderByIsDefaultDescIdDesc(subscription.getId()).isEmpty()) {
+            if (!chosen) {
+                team.endedWithoutPackage(subscription, entitlements.suggest(subscription.getClinic().getId()).orElse(null));
+            } else if (cards.findBySubscription_IdAndRemovedAtIsNullOrderByIsDefaultDescIdDesc(subscription.getId()).isEmpty()) {
                 open(subscription, SubscriptionInvoiceKind.RENEWAL).ifPresent(invoice -> team.unpaidWithoutCard(subscription, invoice));
             }
         }
-        if (!today.isBefore(end.plusDays(SubscriptionRulesEx.GRACE_DAYS))) {
+        if (!today.isBefore(end.plusDays(subscription.getGraceDays()))) {
             moveTo(subscription, READ_ONLY, SubscriptionEventType.READ_ONLY);
         }
     }
@@ -404,7 +527,7 @@ public class SubscriptionServiceEx {
         }
         voidOpen(subscription, SubscriptionInvoiceKind.RENEWAL);
         voidOpen(subscription, SubscriptionInvoiceKind.UPGRADE);
-        subscription.status(status).cancelAtPeriodEnd(false);
+        subscription.status(status).cancelAtPeriodEnd(false).graceDays(settings.current().getGraceDays());
         coverUntil(subscription, until);
         event(subscription, type, until.toString());
         advance(subscription);
@@ -414,8 +537,12 @@ public class SubscriptionServiceEx {
         subscription.coveredUntil(until).billingDay(until.getDayOfMonth());
     }
 
-    private static void usePlan(ClinicSubscription subscription, SubscriptionPlan plan) {
-        subscription.plan(plan).agreedPrice(plan.getPrice());
+    private static void usePlan(ClinicSubscription subscription, SubscriptionPlanVersion version) {
+        subscription.planVersion(version).agreedPrice(version.getPrice()).wantedPlan(null);
+    }
+
+    static String code(SubscriptionPlanVersion version) {
+        return version.getPlan().getCode() + " v" + version.getVersionNo();
     }
 
     // --- Invoices ---
@@ -425,11 +552,14 @@ public class SubscriptionServiceEx {
         if (subscription.getStatus() == READ_ONLY) {
             subscription.setBillingDay(start.getDayOfMonth());
         }
-        boolean nextPlan = subscription.getNextPlan() != null && !start.isBefore(subscription.getNextPlanFrom());
-        SubscriptionPlan plan = nextPlan ? subscription.getNextPlan() : subscription.getPlan();
-        SubscriptionInvoice invoice = new SubscriptionInvoice().subscription(subscription).kind(SubscriptionInvoiceKind.RENEWAL).plan(plan);
+        boolean next = subscription.getNextVersion() != null && !start.isBefore(subscription.getNextPlanFrom());
+        SubscriptionPlanVersion version = next ? subscription.getNextVersion() : subscription.getPlanVersion();
+        SubscriptionInvoice invoice = new SubscriptionInvoice()
+            .subscription(subscription)
+            .kind(SubscriptionInvoiceKind.RENEWAL)
+            .planVersion(version);
         datePeriod(subscription, invoice, start);
-        return issue(subscription, invoice, nextPlan ? plan.getPrice() : subscription.getAgreedPrice());
+        return issue(subscription, invoice, next ? version.getPrice() : subscription.getAgreedPrice());
     }
 
     /** The plan or its price changed: an unpaid renewal invoice must say so. */
@@ -440,25 +570,25 @@ public class SubscriptionServiceEx {
         });
     }
 
-    private void requestUpgrade(ClinicSubscription subscription, SubscriptionPlan plan) {
+    private void requestUpgrade(ClinicSubscription subscription, SubscriptionPlanVersion version) {
         LocalDate today = clock.today();
         BigDecimal price = SubscriptionRulesEx.upgradePrice(
             subscription.getAgreedPrice(),
-            plan.getPrice(),
+            version.getPrice(),
             today,
             subscription.getCoveredUntil(),
             subscription.getBillingDay(),
-            plan.getBillingInterval()
+            version.getBillingInterval()
         );
         if (price.signum() == 0) {
-            usePlan(subscription, plan);
-            event(subscription, SubscriptionEventType.PLAN_CHANGED, plan.getCode());
+            usePlan(subscription, version);
+            event(subscription, SubscriptionEventType.PLAN_CHANGED, code(version));
             return;
         }
         SubscriptionInvoice invoice = new SubscriptionInvoice()
             .subscription(subscription)
             .kind(SubscriptionInvoiceKind.UPGRADE)
-            .plan(plan)
+            .planVersion(version)
             .periodStart(today)
             .periodEnd(subscription.getCoveredUntil());
         invoice.setPeriodKey(periodKey(invoice));
@@ -482,7 +612,7 @@ public class SubscriptionServiceEx {
     private static void datePeriod(ClinicSubscription subscription, SubscriptionInvoice invoice, LocalDate start) {
         invoice
             .periodStart(start)
-            .periodEnd(SubscriptionRulesEx.periodEnd(start, subscription.getBillingDay(), invoice.getPlan().getBillingInterval()));
+            .periodEnd(SubscriptionRulesEx.periodEnd(start, subscription.getBillingDay(), invoice.getPlanVersion().getBillingInterval()));
         invoice.setPeriodKey(periodKey(invoice));
     }
 
@@ -519,7 +649,7 @@ public class SubscriptionServiceEx {
     }
 
     private static String describe(SubscriptionInvoice invoice) {
-        return number(invoice) + " " + invoice.getPlan().getCode() + " " + invoice.getTotalAmount().toPlainString() + " EGP";
+        return number(invoice) + " " + code(invoice.getPlanVersion()) + " " + invoice.getTotalAmount().toPlainString() + " EGP";
     }
 
     // --- Shared ---
@@ -533,16 +663,13 @@ public class SubscriptionServiceEx {
         return subscription;
     }
 
-    private long active(Long clinicId, MemberRole role) {
-        return members.countByClinic_IdAndRoleAndStatus(clinicId, role, MemberStatus.ACTIVE);
-    }
-
     /** Call after the change: what the clinic is worth now is worked out and kept here. */
     private void event(ClinicSubscription subscription, SubscriptionEventType type, String detail) {
         subscription.setAnnualRevenue(SubscriptionRulesEx.annualRevenue(subscription));
         events.save(
             new SubscriptionEvent()
                 .subscription(subscription)
+                .planVersion(subscription.getPlanVersion())
                 .type(type)
                 .status(subscription.getStatus())
                 .detail(detail)

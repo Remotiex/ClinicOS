@@ -3,15 +3,13 @@ package com.remotiex.clinicos.service.ex;
 import com.remotiex.clinicos.domain.ClinicSubscription;
 import com.remotiex.clinicos.domain.SubscriptionInvoice;
 import com.remotiex.clinicos.domain.SubscriptionPayment;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
-import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.SubscriptionPaymentVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SupportPlanVM;
 import java.time.LocalDate;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +28,8 @@ public class AdminSubscriptionServiceEx {
     private final SubscriptionServiceEx service;
     private final SubscriptionQueryServiceEx query;
     private final ClinicSubscriptionRepositoryEx subscriptions;
-    private final SubscriptionPlanRepositoryEx plans;
+    private final EntitlementServiceEx entitlements;
+    private final PackageServiceEx packages;
     private final AuditLogRecorderEx audit;
     private final TeamNotifierEx team;
 
@@ -38,14 +37,16 @@ public class AdminSubscriptionServiceEx {
         SubscriptionServiceEx service,
         SubscriptionQueryServiceEx query,
         ClinicSubscriptionRepositoryEx subscriptions,
-        SubscriptionPlanRepositoryEx plans,
+        EntitlementServiceEx entitlements,
+        PackageServiceEx packages,
         AuditLogRecorderEx audit,
         TeamNotifierEx team
     ) {
         this.service = service;
         this.query = query;
         this.subscriptions = subscriptions;
-        this.plans = plans;
+        this.entitlements = entitlements;
+        this.packages = packages;
         this.audit = audit;
         this.team = team;
     }
@@ -59,15 +60,22 @@ public class AdminSubscriptionServiceEx {
         if ((vm.planId() == null) == (vm.custom() == null)) {
             throw new BadRequestAlertException("Choose a plan or describe a custom one", "subscription", "invalidplan");
         }
-        SubscriptionPlan plan =
+        SubscriptionPlanVersion version =
             vm.custom() != null
-                ? customPlan(vm.custom())
-                : plans
-                      .findById(vm.planId())
-                      .filter(p -> Boolean.TRUE.equals(p.getIsPublic()))
+                ? packages.custom(vm.custom())
+                : entitlements
+                      .onSale()
+                      .stream()
+                      .filter(v -> v.getId().equals(vm.planId()))
+                      .findFirst()
                       .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
-        service.changePlan(clinicId, plan);
-        return done(clinicId, "PLAN", "plan=" + plan.getCode() + ";price=" + plan.getPrice().toPlainString(), vm.reason());
+        service.changePlan(clinicId, version);
+        return done(
+            clinicId,
+            "PLAN",
+            "plan=" + SubscriptionServiceEx.code(version) + ";price=" + version.getPrice().toPlainString(),
+            vm.reason()
+        );
     }
 
     public AdminSubscriptionDtoEx extendTrial(Long clinicId, LocalDate until, String reason) {
@@ -106,20 +114,6 @@ public class AdminSubscriptionServiceEx {
         SubscriptionPayment payment = service.recordPayment(clinicId, invoiceId, vm.method(), vm.amount(), vm.reference());
         String after = describe(payment.getInvoice()) + ";method=" + payment.getMethod() + ";reference=" + payment.getReference();
         return done(clinicId, "PAYMENT", after, null);
-    }
-
-    private SubscriptionPlan customPlan(SupportPlanVM.Custom custom) {
-        return plans.save(
-            new SubscriptionPlan()
-                .code("CUSTOM-" + UUID.randomUUID().toString().substring(0, 8))
-                .nameAr("باقة خاصة")
-                .nameEn("Custom")
-                .billingInterval(custom.billingInterval())
-                .price(custom.price())
-                .maxDoctors(custom.maxDoctors())
-                .maxReceptionists(custom.maxReceptionists())
-                .isPublic(false)
-        );
     }
 
     private static String describe(SubscriptionInvoice invoice) {

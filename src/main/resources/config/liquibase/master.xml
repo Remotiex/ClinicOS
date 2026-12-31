@@ -48,6 +48,13 @@
     <include file="config/liquibase/changelog/20261229111829_added_entity_PaymobCallback.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229115037_added_entity_Notice.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229115038_added_entity_NoticeRead.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231090635_added_entity_AppRelease.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092521_added_entity_SubscriptionPlanVersion.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092522_added_entity_PlanEntitlement.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092523_added_entity_EntitlementOverride.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092524_added_entity_FeatureSwitch.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092525_added_entity_FeatureSwitchClinic.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092526_added_entity_SubscriptionSettings.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <include file="config/liquibase/changelog/20260707113638_added_entity_constraints_UserProfile.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260707113640_added_entity_constraints_ClinicMember.xml" relativeToChangelogFile="false"/>
@@ -81,6 +88,10 @@
     <include file="config/liquibase/changelog/20261229111827_added_entity_constraints_SubscriptionCard.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229111828_added_entity_constraints_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229115038_added_entity_constraints_NoticeRead.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092521_added_entity_constraints_SubscriptionPlanVersion.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092522_added_entity_constraints_PlanEntitlement.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092523_added_entity_constraints_EntitlementOverride.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092525_added_entity_constraints_FeatureSwitchClinic.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- Ex: composite uniques JDL can't express (must run after all tables + FKs exist) -->
     <include file="config/liquibase/changelog/20260713000000_ex_composite_uniques.xml" relativeToChangelogFile="false"/>
@@ -122,5 +133,23 @@
     <include file="config/liquibase/changelog/20261229185124_updated_entity_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229185124_updated_entity_migrate_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229200000_ex_reset_admin_password.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231090044_updated_entity_ClinicMember.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231090044_updated_entity_migrate_ClinicMember.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092527_updated_entity_SubscriptionPlan.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092527_updated_entity_migrate_SubscriptionPlan.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092527_updated_entity_constraints_SubscriptionPlan.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092528_updated_entity_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092528_updated_entity_migrate_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092528_updated_entity_constraints_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092529_updated_entity_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092529_updated_entity_migrate_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092529_updated_entity_constraints_ClinicSubscription.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092530_updated_entity_SubscriptionInvoice.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092530_updated_entity_migrate_SubscriptionInvoice.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092530_updated_entity_constraints_SubscriptionInvoice.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092531_updated_entity_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092531_updated_entity_migrate_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231092531_updated_entity_constraints_SubscriptionEvent.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231100000_ex_packages.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

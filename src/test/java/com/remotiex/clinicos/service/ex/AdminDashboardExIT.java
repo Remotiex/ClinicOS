@@ -64,8 +64,6 @@ class AdminDashboardExIT extends AbstractVisitExIT {
                 .bookingMode(BookingMode.NUMBER)
                 .active(true)
         );
-        assertThat(count().growth()).isEqualTo(before.growth());
-        save(new ClinicPolicy().clinic(clinic).version(1).contentJson("{}").active(true));
         assertThat(count().growth().ready()).isEqualTo(before.growth().ready() + 1);
         assertThat(count().growth().booked()).isEqualTo(before.growth().booked());
 
@@ -184,17 +182,14 @@ class AdminDashboardExIT extends AbstractVisitExIT {
     @Test
     void aYearlyPriceCountsByTheMonthAndCustomPlansAreOneRow() {
         Long id = newClinic();
-        team.changePlan(
-            id,
-            new SupportPlanVM(null, new SupportPlanVM.Custom(BillingInterval.YEARLY, new BigDecimal("12000"), 5, null), "x")
-        );
+        team.changePlan(id, new SupportPlanVM(null, new SupportPlanVM.Custom(BillingInterval.YEARLY, new BigDecimal("12000"), 5), "x"));
         payNext(id);
         AdminDashboardEx.Revenue revenue = count().revenue();
         assertThat(count().recurring().monthly().subtract(before.recurring().monthly())).isEqualByComparingTo("1000");
-        assertThat(revenue.plans().getLast().nameEn()).isNull();
         assertThat(revenue.plans())
-            .filteredOn(p -> p.nameEn() == null)
+            .filteredOn(p -> p.kind() == AdminDashboardEx.Plan.Kind.CUSTOM)
             .hasSize(1);
+        assertThat(revenue.plans().getLast().kind()).isNotEqualTo(AdminDashboardEx.Plan.Kind.PUBLIC);
     }
 
     @Test
@@ -208,7 +203,7 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         assertThat(team.get(id).subscription().status()).isEqualTo(SubscriptionStatus.PAST_DUE);
         assertThat(annual()).as("a week of grace").isEqualByComparingTo("5988");
 
-        on(end.plusDays(SubscriptionRulesEx.GRACE_DAYS));
+        on(end.plusDays(7));
         advanceByJob();
         assertThat(team.get(id).subscription().status()).isEqualTo(SubscriptionStatus.READ_ONLY);
         assertThat(annual()).isZero();
@@ -241,7 +236,7 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         payNext(id);
         happened(id, SubscriptionEventType.STARTED, day.withDayOfMonth(1).minusMonths(2));
         happened(id, SubscriptionEventType.PAID, day.withDayOfMonth(1).minusMonths(2));
-        SupportPlanVM.Custom dearer = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("999"), 5, null);
+        SupportPlanVM.Custom dearer = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("999"), 5);
         team.changePlan(id, new SupportPlanVM(null, dearer, "x"));
         pay(id, team.get(id).subscription().invoices().getFirst());
 
@@ -255,7 +250,7 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         assertThat(month(1).to()).isEqualTo(day.withDayOfMonth(1).minusDays(1));
 
         // A smaller plan starts with the next period.
-        SupportPlanVM.Custom smaller = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("300"), 5, null);
+        SupportPlanVM.Custom smaller = new SupportPlanVM.Custom(BillingInterval.MONTHLY, new BigDecimal("300"), 5);
         team.changePlan(id, new SupportPlanVM(null, smaller, "x"));
         assertThat(annual()).isEqualByComparingTo("11988");
         SubscriptionEvent upgrade = last(id, SubscriptionEventType.PLAN_CHANGED);
@@ -439,6 +434,10 @@ class AdminDashboardExIT extends AbstractVisitExIT {
         AddClinicVM vm = new AddClinicVM();
         vm.setName("Subscriber");
         Long id = onboarding.addClinicForCurrentUser(vm).clinicId();
+        // A further clinic starts on the last one's package.
+        if (team.get(id).subscription().plan() == null) {
+            team.changePlan(id, new SupportPlanVM(packageOnSale("SOLO").getId(), null, "x"));
+        }
         em.flush();
         return id;
     }
@@ -459,6 +458,6 @@ class AdminDashboardExIT extends AbstractVisitExIT {
             .stream()
             .filter(p -> "Solo".equals(p.nameEn()))
             .findFirst()
-            .orElse(new AdminDashboardEx.Plan(null, null, 0, 0, 0, 0, 0, BigDecimal.ZERO));
+            .orElse(new AdminDashboardEx.Plan(AdminDashboardEx.Plan.Kind.PUBLIC, null, null, 0, 0, 0, 0, 0, BigDecimal.ZERO));
     }
 }

@@ -232,4 +232,16 @@ abstract class AbstractVisitExIT {
             .setParameter("entity", entity)
             .getResultList();
     }
+
+    /** What a public package offers now. */
+    SubscriptionPlanVersion packageOnSale(String code) {
+        return em
+            .createQuery(
+                "select v from SubscriptionPlanVersion v where v.plan.code = :code and v.onSaleFrom is not null order by v.versionNo desc",
+                SubscriptionPlanVersion.class
+            )
+            .setParameter("code", code)
+            .getResultList()
+            .getFirst();
+    }
 }

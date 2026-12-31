@@ -55,8 +55,13 @@ public class CompensationAllocatorEx {
         this.objectMapper = objectMapper;
     }
 
-    /** How one collected amount divides. {@code clinicShare + doctorShare == amount}, exactly, always. */
+    /** How one collected amount divides. {@code clinicShare + doctorShare == amount}, exactly, always. {@code model} and {@code agreement} are null for the owner. */
     public record Split(BigDecimal clinicShare, BigDecimal doctorShare, CompModel model, CompensationAgreement agreement) {}
+
+    /** What a visit to the owner brings in: there is nobody to share it with. */
+    static Split allToClinic(BigDecimal amount) {
+        return new Split(amount, BigDecimal.ZERO, null, null);
+    }
 
     /**
      * @param amount the money actually being posted — may be a PARTIAL payment or a balance-due

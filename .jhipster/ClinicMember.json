@@ -16,6 +16,11 @@
       "fieldType": "MemberStatus",
       "fieldValidateRules": ["required"],
       "fieldValues": "ACTIVE,DEACTIVATED"
+    },
+    {
+      "documentation": "Only for an OWNER: they are also a doctor here, with shifts and prices. What they bring in is the clinic's.",
+      "fieldName": "treatsPatients",
+      "fieldType": "Boolean"
     }
   ],
   "incrementalChangelog": false,

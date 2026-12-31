@@ -99,11 +99,13 @@ public class SubstitutionServiceEx {
         }
         ClinicMember next = members
             .findOneByIdAndClinic_Id(doctorMemberId, clinicId)
-            .filter(m -> m.getRole() == MemberRole.DOCTOR && m.getStatus() == MemberStatus.ACTIVE)
+            .filter(m -> DoctorRulesEx.isDoctor(m) && m.getStatus() == MemberStatus.ACTIVE)
             .orElseThrow(() -> refused("Not an active doctor of this clinic", "invaliddoctor"));
         requireNotStarted(shift);
         requireFree(next, shift);
-        allocator.effectiveOn(clinicId, doctorMemberId, shift.getDate()); // refuses a doctor whose pay isn't set
+        if (DoctorRulesEx.isPaid(next)) {
+            allocator.effectiveOn(clinicId, doctorMemberId, shift.getDate()); // refuses a doctor whose pay isn't set
+        }
 
         ClinicMember planned = shift.getReplacedDoctor() != null ? shift.getReplacedDoctor() : current;
         boolean backToPlanned = planned.getId().equals(doctorMemberId);
@@ -145,7 +147,7 @@ public class SubstitutionServiceEx {
         tenant.requireMember(clinicId, DESK);
         Long current = load(clinicId, shiftId).getDoctorMember().getId();
         return members
-            .findByClinic_IdAndRoleInOrderByIdAsc(clinicId, List.of(MemberRole.DOCTOR))
+            .findDoctors(clinicId)
             .stream()
             .filter(m -> m.getStatus() == MemberStatus.ACTIVE && !m.getId().equals(current))
             .map(m -> new DoctorChoiceDtoEx(m.getId(), name(m)))

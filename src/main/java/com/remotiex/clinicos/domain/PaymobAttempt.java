@@ -95,11 +95,11 @@ public class PaymobAttempt implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "plan", "nextPlan" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "planVersion", "nextVersion", "wantedPlan" }, allowSetters = true)
     private ClinicSubscription subscription;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JsonIgnoreProperties(value = { "subscription", "plan" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "subscription", "planVersion" }, allowSetters = true)
     private SubscriptionInvoice invoice;
 
     @ManyToOne(fetch = FetchType.LAZY)

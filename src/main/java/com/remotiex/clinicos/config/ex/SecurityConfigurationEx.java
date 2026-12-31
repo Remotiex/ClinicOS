@@ -52,7 +52,9 @@ public class SecurityConfigurationEx {
                     // The console. Management only looks, and not at who did what.
                     .requestMatchers(
                         HttpMethod.GET, "/api/admin/ex/clinics", "/api/admin/ex/clinics/*/overview", "/api/admin/ex/clinics/*/activity",
-                        "/api/admin/ex/clinics/*/subscription"
+                        "/api/admin/ex/clinics/*/subscription", "/api/admin/ex/packages", "/api/admin/ex/packages/*",
+                        "/api/admin/ex/packages/*/moves", "/api/admin/ex/features", "/api/admin/ex/app-releases",
+                        "/api/admin/ex/subscription-settings"
                     ).hasAnyAuthority(ADMIN, OPS, MANAGEMENT)
                     .requestMatchers(
                         HttpMethod.GET, "/api/admin/ex/clinics/*/audit", "/api/admin/ex/attention", "/api/admin/ex/messages"

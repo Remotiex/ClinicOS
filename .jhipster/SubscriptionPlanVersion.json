@@ -1,0 +1,87 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092521"
+  },
+  "applications": ["clinicos"],
+  "documentation": "Never edited once it has a first day on sale: a change is a new version.",
+  "fields": [
+    {
+      "fieldName": "versionNo",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "nameAr",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "fieldName": "nameEn",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "80"
+    },
+    {
+      "fieldName": "billingInterval",
+      "fieldType": "BillingInterval",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "MONTHLY,YEARLY"
+    },
+    {
+      "documentation": "Before VAT.",
+      "fieldName": "price",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "documentation": "The first day new clinics get it. Empty for a draft.",
+      "fieldName": "onSaleFrom",
+      "fieldType": "LocalDate"
+    },
+    {
+      "documentation": "How often it was saved, so that two people can't overwrite each other's draft.",
+      "fieldName": "revision",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["required", "min"],
+      "fieldValidateRulesMin": "1"
+    },
+    {
+      "fieldName": "updatedAt",
+      "fieldType": "Instant",
+      "fieldValidateRules": ["required"]
+    },
+    {
+      "fieldName": "updatedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["required", "maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "fieldName": "publishedAt",
+      "fieldType": "Instant"
+    },
+    {
+      "fieldName": "publishedBy",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    }
+  ],
+  "incrementalChangelog": true,
+  "name": "SubscriptionPlanVersion",
+  "relationships": [
+    {
+      "otherEntityField": "code",
+      "otherEntityName": "subscriptionPlan",
+      "relationshipName": "plan",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

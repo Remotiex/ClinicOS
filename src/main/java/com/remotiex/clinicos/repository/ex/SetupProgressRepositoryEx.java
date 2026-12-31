@@ -17,6 +17,9 @@ public interface SetupProgressRepositoryEx extends JpaRepository<Clinic, Long> {
     String ENUMS = "com.remotiex.clinicos.domain.enumeration.";
     String ACTIVE = "m.clinic = c and m.status = " + ENUMS + "MemberStatus.ACTIVE and ";
 
+    // No brackets around these conditions, not even after "not": the query parser needs up to 390 MB for a pair, and the
+    // server then runs out of memory while it starts. QueryCostExTest checks every query.
+
     // The setup steps. A payment is refused for a doctor without a pay agreement, so every active doctor needs one, except the owner.
     String HAS_DOCTOR = "exists (select 1 from ClinicMember m where " + ACTIVE + ClinicMemberRepositoryEx.IS_DOCTOR + ")";
     String HAS_SERVICE = "exists (select 1 from ServiceItem s where s.clinic = c and s.active = true)";
@@ -24,17 +27,16 @@ public interface SetupProgressRepositoryEx extends JpaRepository<Clinic, Long> {
         "exists (select 1 from ShiftTemplate t where t.clinic = c and t.active = true and t.doctorMember.status = " +
         ENUMS +
         "MemberStatus.ACTIVE)";
-    String HAS_PAY =
-        "(" +
-        HAS_DOCTOR +
-        " and not exists (select 1 from ClinicMember m where " +
+    String HAS_DOCTOR_WITHOUT_PAY =
+        "exists (select 1 from ClinicMember m left join CompensationAgreement a on a.doctorMember = m and a.effectiveTo is null where " +
         ACTIVE +
         "m.role = " +
         ENUMS +
-        "MemberRole.DOCTOR and not exists (select 1 from CompensationAgreement a where a.doctorMember = m and a.effectiveTo is null)))";
+        "MemberRole.DOCTOR and a.id is null)";
+    String HAS_PAY = HAS_DOCTOR + " and not " + HAS_DOCTOR_WITHOUT_PAY;
 
     /** A patient can be booked, and their payment recorded. Everything else can wait. */
-    String READY = "(" + HAS_SERVICE + " and " + HAS_SHIFT + " and " + HAS_PAY + ")";
+    String READY = HAS_SERVICE + " and " + HAS_SHIFT + " and " + HAS_PAY;
 
     @Query("select c.id from Clinic c where c.id in :ids and " + READY)
     List<Long> readyOf(@Param("ids") Collection<Long> ids);

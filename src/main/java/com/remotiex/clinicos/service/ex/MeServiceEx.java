@@ -6,6 +6,7 @@ import com.remotiex.clinicos.domain.UserProfile;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
+import com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.MeDtoEx;
 import com.remotiex.clinicos.service.ex.dto.MeDtoEx.MembershipDtoEx;
 import java.util.List;
@@ -26,12 +27,15 @@ public class MeServiceEx {
     private final TenantContextEx tenant;
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final ClinicSubscriptionRepositoryEx subscriptions;
+    private final SetupProgressRepositoryEx setup;
 
     public MeServiceEx(
         TenantContextEx tenant,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
-        ClinicSubscriptionRepositoryEx subscriptions
+        ClinicSubscriptionRepositoryEx subscriptions,
+        SetupProgressRepositoryEx setup
     ) {
+        this.setup = setup;
         this.tenant = tenant;
         this.clinicMemberRepositoryEx = clinicMemberRepositoryEx;
         this.subscriptions = subscriptions;
@@ -40,13 +44,13 @@ public class MeServiceEx {
     public MeDtoEx me() {
         UserProfile profile = tenant.currentProfile();
         List<ClinicMember> members = clinicMemberRepositoryEx.findByUserProfile_IdOrderByIdAsc(profile.getId());
+        List<Long> clinicIds = members
+            .stream()
+            .map(m -> m.getClinic().getId())
+            .toList();
+        Set<Long> ready = Set.copyOf(setup.readyOf(clinicIds));
         Set<Long> readOnly = subscriptions
-            .findByClinic_IdIn(
-                members
-                    .stream()
-                    .map(m -> m.getClinic().getId())
-                    .toList()
-            )
+            .findByClinic_IdIn(clinicIds)
             .stream()
             .filter(s -> s.getStatus() == SubscriptionStatus.READ_ONLY)
             .map(s -> s.getClinic().getId())
@@ -63,6 +67,7 @@ public class MeServiceEx {
                     m.getRole(),
                     m.getStatus(),
                     DoctorRulesEx.isDoctor(m),
+                    ready.contains(c.getId()),
                     readOnly.contains(c.getId())
                 );
             })

@@ -1,5 +1,7 @@
 package com.remotiex.clinicos.repository.ex;
 
+import static com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx.*;
+
 import com.remotiex.clinicos.domain.AuditLog;
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.enumeration.MessageStatus;
@@ -20,24 +22,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
-    String ENUMS = "com.remotiex.clinicos.domain.enumeration.";
-    String ACTIVE = "m.clinic = c and m.status = " + ENUMS + "MemberStatus.ACTIVE and ";
-
-    // The setup steps. A payment is refused for a doctor without a pay agreement, so every active doctor needs one, except the owner.
-    String HAS_DOCTOR = "exists (select 1 from ClinicMember m where " + ACTIVE + ClinicMemberRepositoryEx.IS_DOCTOR + ")";
-    String HAS_SERVICE = "exists (select 1 from ServiceItem s where s.clinic = c and s.active = true)";
-    String HAS_SHIFT = "exists (select 1 from ShiftTemplate t where t.clinic = c and t.active = true)";
-    String HAS_PAY =
-        "(" +
-        HAS_DOCTOR +
-        " and not exists (select 1 from ClinicMember m where " +
-        ACTIVE +
-        "m.role = " +
-        ENUMS +
-        "MemberRole.DOCTOR and not exists (select 1 from CompensationAgreement a where a.doctorMember = m and a.effectiveTo is null)))";
-    String HAS_POLICY = "exists (select 1 from ClinicPolicy p where p.clinic = c and p.active = true)";
-    String READY = "(" + HAS_SERVICE + " and " + HAS_SHIFT + " and " + HAS_PAY + " and " + HAS_POLICY + ")";
-
     /** Set up, old enough to judge, and nothing happened to any booking since the cutoff. */
     String IDLE =
         "(" + READY + " and c.createdAt < :cutoff and not exists (select 1 from BookingEvent e where e.clinic = c and e.at >= :cutoff))";
@@ -81,9 +65,6 @@ public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
             "case when " +
             HAS_PAY +
             " then true else false end as pay, " +
-            "case when " +
-            HAS_POLICY +
-            " then true else false end as policy, " +
             LAST_ACTIVITY +
             " as lastActivityAt from Clinic c where c.id in :ids"
     )
@@ -95,7 +76,6 @@ public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
         boolean getServices();
         boolean getShifts();
         boolean getPay();
-        boolean getPolicy();
         Instant getLastActivityAt();
     }
 

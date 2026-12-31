@@ -1,7 +1,7 @@
 package com.remotiex.clinicos.repository.ex;
 
-import static com.remotiex.clinicos.repository.ex.AdminConsoleRepositoryEx.ENUMS;
-import static com.remotiex.clinicos.repository.ex.AdminConsoleRepositoryEx.READY;
+import static com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx.ENUMS;
+import static com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx.READY;
 
 import com.remotiex.clinicos.domain.Clinic;
 import com.remotiex.clinicos.domain.SubscriptionPlan;

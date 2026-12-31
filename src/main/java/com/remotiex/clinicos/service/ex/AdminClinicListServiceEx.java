@@ -92,7 +92,7 @@ public class AdminClinicListServiceEx {
             p.getLastActivityAt(),
             owner != null ? owner.getFullName() : null,
             owner != null ? owner.getPhone() : null,
-            new AdminClinicRowEx.Setup(p.getDoctor(), p.getServices(), p.getShifts(), p.getPay(), p.getPolicy()),
+            new AdminClinicRowEx.Setup(p.getDoctor(), p.getServices(), p.getShifts(), p.getPay()),
             subscription != null ? subscription.getStatus() : null,
             subscription != null ? subscription.getCoveredUntil() : null
         );

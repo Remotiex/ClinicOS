@@ -14,6 +14,8 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
      *
      * <p>{@code doctor}: has shifts and prices in this clinic. True for a DOCTOR and for an OWNER who treats patients.
      *
+     * <p>{@code setupDone}: a patient can be booked and pay, so the owner needn't be sent to the setup.
+     *
      * <p>{@code readOnly}: the clinic hasn't paid for ClinicOS, so changes are refused with a 402.
      */
     public record MembershipDtoEx(
@@ -24,6 +26,7 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
         MemberRole role,
         MemberStatus status,
         boolean doctor,
+        boolean setupDone,
         boolean readOnly
     ) {}
 }

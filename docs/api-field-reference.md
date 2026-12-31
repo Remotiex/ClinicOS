@@ -139,7 +139,9 @@ Transcribed from source. Java `Long`/`Integer` → JSON number; `BigDecimal` →
 
 ```jsonc
 MeDtoEx              { userProfileId, fullName, phone, memberships: [
-  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status, readOnly } ] }
+  MembershipDtoEx    { clinicId, clinicName, clinicSlug, clinicMemberId, role, status, readOnly,
+                       doctor,         // has shifts and prices: a doctor, or an owner who treats patients
+                       setupDone } ] } // owner only: a patient can be booked and their payment recorded
 
 ClinicSignupResultEx { clinicId, clinicSlug, login, userProfileId, clinicMemberId }
 ClinicCreatedDtoEx   { clinicId, clinicSlug, clinicMemberId }
@@ -148,7 +150,14 @@ ClinicSettingsDtoEx  { clinicId, name, slug, specialty, address, phone, whatsapp
                        confirmationMode, queuePolicy, firstVisitFeeScope,
                        pendingTtlMinutes, noShowAutoHours }
 ClinicPolicyDtoEx    { id, version, contentJson, active }
-StaffDtoEx           { memberId, role, status, userProfileId, fullName, phone }
+StaffDtoEx           { memberId, role, status, userProfileId, fullName, phone, doctor }
+                       // PUT /staff/me/treats-patients { treatsPatients } → StaffDtoEx (owner)
+SetupProgressDtoEx   { ownerTreats, otherDoctors, doctors, prices, pay, workingDays, ready,
+                       receptionist, contact, policy, booked, paid }
+                       // GET /setup (owner). ready = the first five that apply; the rest is the checklist
+
+// No sign-in: GET /api/ex/public/app-version, headers X-App-Platform: IOS|ANDROID|WEB, X-App-Version: 1.3.0
+AppVersionDtoEx      { status, newestVersion }   // CURRENT | UPDATE_AVAILABLE | UPDATE_REQUIRED
 ServiceItemDtoEx     { id, kind, nameAr, price, followupWindowDays, followupPrice, active,
                        doctorMemberId, doctorName }
 CompensationDtoEx    { id, doctorMemberId, model, paramsJson, collectionBy, effectiveFrom, effectiveTo }

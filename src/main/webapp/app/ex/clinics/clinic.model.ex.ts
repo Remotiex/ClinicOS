@@ -1,7 +1,7 @@
 /** What the server sends to the console: see AdminClinicResourceEx and the DTOs it returns. */
 
-/** The setup steps, in the order a clinic goes through them. */
-export const SETUP_STEPS = ['doctor', 'services', 'shifts', 'pay', 'policy'] as const;
+/** What a clinic needs before its first booking and payment. */
+export const SETUP_STEPS = ['doctor', 'services', 'shifts', 'pay'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 export interface IClinicRowEx {

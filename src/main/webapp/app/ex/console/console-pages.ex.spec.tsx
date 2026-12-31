@@ -15,7 +15,7 @@ import en from '../../../i18n/en/ex-console.json';
 
 import ConsoleLayoutEx from './console-layout.ex';
 
-const SETUP = { doctor: true, services: true, shifts: false, pay: true, policy: true };
+const SETUP = { doctor: true, services: true, shifts: false, pay: true };
 const CLINIC = {
   clinicId: 7,
   name: 'Smile Clinic',

@@ -75,6 +75,8 @@ enum SubscriptionEventType {
   TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED
 }
 
+enum AppPlatform { IOS, ANDROID, WEB }
+
 /** TERMS: the terms or the privacy policy changed. */
 enum NoticeKind { INFO, TERMS }
 enum NoticeAudience { OWNERS, EVERYONE }
@@ -445,6 +447,17 @@ entity PaymobCallback {
   receivedAt Instant required
   processedAt Instant
   error String maxlength(255)
+}
+
+/* ==================== APP VERSIONS ==================== */
+
+/** Which versions of the app may still be used on one platform. No row, or an empty version: no limit. */
+entity AppRelease {
+  platform AppPlatform required unique
+  /** Anything older must be updated before it can be used. */
+  oldestVersion String maxlength(20)
+  /** Anything older is told about it. */
+  newestVersion String maxlength(20)
 }
 
 /* ==================== NOTICES FROM CLINICOS ==================== */

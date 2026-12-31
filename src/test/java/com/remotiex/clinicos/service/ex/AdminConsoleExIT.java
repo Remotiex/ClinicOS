@@ -54,12 +54,12 @@ class AdminConsoleExIT extends AbstractVisitExIT {
 
     @Test
     void aClinicIsReadyOnceEveryStepIsDone() {
-        assertThat(row().setup()).isEqualTo(new AdminClinicRowEx.Setup(true, true, false, true, false));
+        assertThat(row().setup()).isEqualTo(new AdminClinicRowEx.Setup(true, true, false, true));
         assertThat(found(AdminClinicFilterEx.SETUP_UNFINISHED)).isTrue();
         assertThat(found(AdminClinicFilterEx.READY)).isFalse();
 
         finishSetup();
-        assertThat(row().setup()).isEqualTo(new AdminClinicRowEx.Setup(true, true, true, true, true));
+        assertThat(row().setup()).isEqualTo(new AdminClinicRowEx.Setup(true, true, true, true));
         assertThat(found(AdminClinicFilterEx.SETUP_UNFINISHED)).isFalse();
         assertThat(found(AdminClinicFilterEx.READY)).isTrue();
     }

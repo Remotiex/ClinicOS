@@ -64,8 +64,6 @@ class AdminDashboardExIT extends AbstractVisitExIT {
                 .bookingMode(BookingMode.NUMBER)
                 .active(true)
         );
-        assertThat(count().growth()).isEqualTo(before.growth());
-        save(new ClinicPolicy().clinic(clinic).version(1).contentJson("{}").active(true));
         assertThat(count().growth().ready()).isEqualTo(before.growth().ready() + 1);
         assertThat(count().growth().booked()).isEqualTo(before.growth().booked());
 

@@ -1,5 +1,5 @@
 [
-  { "ParameterKey": "PaymobEnabled", "ParameterValue": "false" },
+  { "ParameterKey": "PaymobEnabled", "ParameterValue": "true" },
   { "ParameterKey": "SlackEnabled", "ParameterValue": "true" },
   { "ParameterKey": "ScreenshotsEnabled", "ParameterValue": "false" },
   { "ParameterKey": "TaskCpu", "ParameterValue": "512" },

@@ -121,7 +121,7 @@ public class SubscriptionQueryServiceEx {
             Boolean.TRUE.equals(s.getCancelAtPeriodEnd()),
             s.getNextPlan() != null ? toDto(s.getNextPlan()) : null,
             s.getNextPlanFrom(),
-            members.countByClinic_IdAndRoleAndStatus(clinicId, MemberRole.DOCTOR, MemberStatus.ACTIVE),
+            members.countActiveDoctors(clinicId),
             members.countByClinic_IdAndRoleAndStatus(clinicId, MemberRole.RECEPTIONIST, MemberStatus.ACTIVE),
             ownerMayChangePlan(s),
             plans.findByIsPublicTrueOrderByPriceAsc().stream().map(SubscriptionQueryServiceEx::toDto).toList(),

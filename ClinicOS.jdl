@@ -106,6 +106,8 @@ entity Clinic {
 entity ClinicMember {
   role MemberRole required
   status MemberStatus required
+  /** Only for an OWNER: they are also a doctor here, with shifts and prices. What they bring in is the clinic's. */
+  treatsPatients Boolean
 }
 
 /* ======================== PATIENTS ======================== */

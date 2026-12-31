@@ -122,5 +122,7 @@
     <include file="config/liquibase/changelog/20261229185124_updated_entity_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229185124_updated_entity_migrate_PaymobAttempt.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261229200000_ex_reset_admin_password.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231090044_updated_entity_ClinicMember.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261231090044_updated_entity_migrate_ClinicMember.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

@@ -21,18 +21,20 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
     String ENUMS = "com.remotiex.clinicos.domain.enumeration.";
-    String ACTIVE_DOCTOR = "m.clinic = c and m.role = " + ENUMS + "MemberRole.DOCTOR and m.status = " + ENUMS + "MemberStatus.ACTIVE";
+    String ACTIVE = "m.clinic = c and m.status = " + ENUMS + "MemberStatus.ACTIVE and ";
 
-    // The setup steps. A payment is refused for a doctor without a pay agreement, so every active doctor needs one.
-    String HAS_DOCTOR = "exists (select 1 from ClinicMember m where " + ACTIVE_DOCTOR + ")";
+    // The setup steps. A payment is refused for a doctor without a pay agreement, so every active doctor needs one, except the owner.
+    String HAS_DOCTOR = "exists (select 1 from ClinicMember m where " + ACTIVE + ClinicMemberRepositoryEx.IS_DOCTOR + ")";
     String HAS_SERVICE = "exists (select 1 from ServiceItem s where s.clinic = c and s.active = true)";
     String HAS_SHIFT = "exists (select 1 from ShiftTemplate t where t.clinic = c and t.active = true)";
     String HAS_PAY =
         "(" +
         HAS_DOCTOR +
         " and not exists (select 1 from ClinicMember m where " +
-        ACTIVE_DOCTOR +
-        " and not exists (select 1 from CompensationAgreement a where a.doctorMember = m and a.effectiveTo is null)))";
+        ACTIVE +
+        "m.role = " +
+        ENUMS +
+        "MemberRole.DOCTOR and not exists (select 1 from CompensationAgreement a where a.doctorMember = m and a.effectiveTo is null)))";
     String HAS_POLICY = "exists (select 1 from ClinicPolicy p where p.clinic = c and p.active = true)";
     String READY = "(" + HAS_SERVICE + " and " + HAS_SHIFT + " and " + HAS_PAY + " and " + HAS_POLICY + ")";
 

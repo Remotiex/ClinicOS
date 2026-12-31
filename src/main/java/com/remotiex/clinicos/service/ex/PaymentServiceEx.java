@@ -324,6 +324,9 @@ public class PaymentServiceEx {
     Split splitFor(Long clinicId, Booking booking, BigDecimal amount) {
         ShiftInstance shift = booking.getShiftInstance();
         ClinicMember doctor = shift.getDoctorMember();
+        if (!DoctorRulesEx.isPaid(doctor)) {
+            return CompensationAllocatorEx.allToClinic(amount);
+        }
         LocalDate visitDate = shift.getDate();
         List<BookingLine> lines = bookingLineRepositoryEx.findByBooking_IdOrderByIdAsc(booking.getId());
         BigDecimal postedDoctor = postedShare(clinicId, booking, LedgerAccountType.DOCTOR_PAYABLE);

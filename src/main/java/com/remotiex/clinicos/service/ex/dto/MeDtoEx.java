@@ -12,6 +12,8 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
      * only read their own. Without it a doctor could never reach their own earnings, since the only
      * other source of member ids ({@code GET /staff}) is owner-only.
      *
+     * <p>{@code doctor}: has shifts and prices in this clinic. True for a DOCTOR and for an OWNER who treats patients.
+     *
      * <p>{@code readOnly}: the clinic hasn't paid for ClinicOS, so changes are refused with a 402.
      */
     public record MembershipDtoEx(
@@ -21,6 +23,7 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
         Long clinicMemberId,
         MemberRole role,
         MemberStatus status,
+        boolean doctor,
         boolean readOnly
     ) {}
 }

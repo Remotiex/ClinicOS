@@ -127,8 +127,8 @@ public class SubscriptionServiceEx {
     /** Refuses staff that the clinic's plan has no room for. */
     public void requireRoom(Long clinicId, long moreDoctors, long moreReceptionists) {
         subscriptions.lockByClinic(clinicId).ifPresent(subscription -> {
-            long doctors = active(clinicId, MemberRole.DOCTOR) + moreDoctors;
-            long receptionists = active(clinicId, MemberRole.RECEPTIONIST) + moreReceptionists;
+            long doctors = members.countActiveDoctors(clinicId) + moreDoctors;
+            long receptionists = receptionists(clinicId) + moreReceptionists;
             // A smaller plan that is about to start counts already, or the staff wouldn't fit when it does.
             SubscriptionPlan next = subscription.getNextPlan();
             if (
@@ -163,7 +163,7 @@ public class SubscriptionServiceEx {
         if (samePlan && subscription.getNextPlan() == null) {
             throw refuse("The clinic already has this plan", "sameplan");
         }
-        if (!SubscriptionRulesEx.fits(plan, active(clinicId, MemberRole.DOCTOR), active(clinicId, MemberRole.RECEPTIONIST))) {
+        if (!SubscriptionRulesEx.fits(plan, members.countActiveDoctors(clinicId), receptionists(clinicId))) {
             throw refuse("The clinic has more staff than this plan allows", "stafftoomany");
         }
         if (subscription.getNextPlan() != null && subscription.getCoveredUntil().isAfter(subscription.getNextPlanFrom())) {
@@ -533,8 +533,8 @@ public class SubscriptionServiceEx {
         return subscription;
     }
 
-    private long active(Long clinicId, MemberRole role) {
-        return members.countByClinic_IdAndRoleAndStatus(clinicId, role, MemberStatus.ACTIVE);
+    private long receptionists(Long clinicId) {
+        return members.countByClinic_IdAndRoleAndStatus(clinicId, MemberRole.RECEPTIONIST, MemberStatus.ACTIVE);
     }
 
     /** Call after the change: what the clinic is worth now is worked out and kept here. */

@@ -47,6 +47,9 @@ public class ClinicSignupVM {
 
     private QueuePolicy queuePolicy;
 
+    /** The owner is also a doctor in this clinic. */
+    private boolean treatsPatients;
+
     public String getOwnerFullName() {
         return ownerFullName;
     }
@@ -125,5 +128,13 @@ public class ClinicSignupVM {
 
     public void setQueuePolicy(QueuePolicy queuePolicy) {
         this.queuePolicy = queuePolicy;
+    }
+
+    public boolean isTreatsPatients() {
+        return treatsPatients;
+    }
+
+    public void setTreatsPatients(boolean treatsPatients) {
+        this.treatsPatients = treatsPatients;
     }
 }

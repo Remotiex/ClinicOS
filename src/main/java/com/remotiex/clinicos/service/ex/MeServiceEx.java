@@ -62,6 +62,7 @@ public class MeServiceEx {
                     m.getId(),
                     m.getRole(),
                     m.getStatus(),
+                    DoctorRulesEx.isDoctor(m),
                     readOnly.contains(c.getId())
                 );
             })

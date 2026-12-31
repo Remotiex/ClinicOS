@@ -8,12 +8,14 @@ import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import com.remotiex.clinicos.repository.ClinicMemberRepository;
 import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicRepositoryEx;
+import com.remotiex.clinicos.repository.ex.ShiftTemplateRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.StaffDtoEx;
 import com.remotiex.clinicos.service.ex.mapper.SetupMapperEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import com.remotiex.clinicos.web.rest.ex.vm.AddStaffVM;
 import com.remotiex.clinicos.web.rest.ex.vm.StaffStatusVM;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,7 @@ public class StaffServiceEx {
     private final ClinicMemberRepositoryEx clinicMemberRepositoryEx;
     private final SubscriptionServiceEx subscriptions;
     private final CompensationServiceEx compensation;
+    private final ShiftTemplateRepositoryEx shifts;
 
     public StaffServiceEx(
         TenantContextEx tenant,
@@ -41,8 +44,10 @@ public class StaffServiceEx {
         ClinicMemberRepository clinicMemberRepository,
         ClinicMemberRepositoryEx clinicMemberRepositoryEx,
         SubscriptionServiceEx subscriptions,
-        CompensationServiceEx compensation
+        CompensationServiceEx compensation,
+        ShiftTemplateRepositoryEx shifts
     ) {
+        this.shifts = shifts;
         this.subscriptions = subscriptions;
         this.compensation = compensation;
         this.tenant = tenant;
@@ -68,12 +73,14 @@ public class StaffServiceEx {
         return toDto(member);
     }
 
+    /** Everyone who works here: the owner is one of them only while they treat patients. */
     @Transactional(readOnly = true)
     public List<StaffDtoEx> listStaff(Long clinicId) {
-        tenant.requireOwner(clinicId);
-        return clinicMemberRepositoryEx
-            .findByClinic_IdAndRoleInOrderByIdAsc(clinicId, STAFF_ROLES)
-            .stream()
+        ClinicMember owner = tenant.requireOwner(clinicId);
+        return Stream.concat(
+            Stream.of(owner).filter(DoctorRulesEx::isDoctor),
+            clinicMemberRepositoryEx.findByClinic_IdAndRoleInOrderByIdAsc(clinicId, STAFF_ROLES).stream()
+        )
             .map(StaffServiceEx::toDto)
             .toList();
     }
@@ -95,6 +102,20 @@ public class StaffServiceEx {
         member.setStatus(vm.getStatus());
         clinicMemberRepository.save(member);
         return toDto(member);
+    }
+
+    /** The owner starts or stops being one of the clinic's doctors. */
+    public StaffDtoEx setTreatsPatients(Long clinicId, boolean treats) {
+        ClinicMember owner = tenant.requireOwner(clinicId);
+        if (treats && !DoctorRulesEx.isDoctor(owner)) {
+            subscriptions.requireRoomFor(clinicId, MemberRole.DOCTOR);
+        }
+        if (!treats && shifts.existsByDoctorMember_IdAndActiveIsTrue(owner.getId())) {
+            throw new BadRequestAlertException("Switch off your own working days first", "staff", "ownerhasshifts");
+        }
+        owner.setTreatsPatients(treats);
+        clinicMemberRepository.save(owner);
+        return toDto(owner);
     }
 
     private static StaffDtoEx toDto(ClinicMember m) {

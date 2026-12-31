@@ -2,7 +2,6 @@ package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.enumeration.LedgerAccountType;
-import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
 import com.remotiex.clinicos.domain.enumeration.ShiftStatus;
 import com.remotiex.clinicos.domain.enumeration.TransactionKind;
@@ -58,7 +57,7 @@ public class DoctorOverviewServiceEx {
         List<ShiftDtoEx> week = new ArrayList<>();
         List<EarningsDtoEx> earnings = new ArrayList<>();
         for (ClinicMember member : members.findByUserProfile_IdOrderByIdAsc(tenant.currentProfile().getId())) {
-            if (member.getRole() != MemberRole.DOCTOR || member.getStatus() != MemberStatus.ACTIVE) {
+            if (!DoctorRulesEx.isDoctor(member) || member.getStatus() != MemberStatus.ACTIVE) {
                 continue;
             }
             Long clinicId = member.getClinic().getId();
@@ -69,7 +68,9 @@ public class DoctorOverviewServiceEx {
                 .filter(s -> member.getId().equals(s.doctorMemberId()) && s.status() != ShiftStatus.CANCELLED)
                 .map(s -> new ShiftDtoEx(s.id(), clinicId, clinicName, s.date(), s.startTime(), s.endTime(), s.booked()))
                 .forEach(week::add);
-            earnings.add(earnings(member, today));
+            if (DoctorRulesEx.isPaid(member)) {
+                earnings.add(earnings(member, today));
+            }
         }
         week.sort(Comparator.comparing(ShiftDtoEx::date).thenComparing(ShiftDtoEx::startTime));
         return new DoctorOverviewDtoEx(week, earnings);

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261231100000-ex-package-uniques" author="ex">
+        <addUniqueConstraint
+            tableName="subscription_plan_version"
+            columnNames="plan_id, version_no"
+            constraintName="ux_subscription_plan_version__number"
+        />
+        <addUniqueConstraint
+            tableName="plan_entitlement"
+            columnNames="plan_version_id, feature"
+            constraintName="ux_plan_entitlement__feature"
+        />
+        <addUniqueConstraint
+            tableName="feature_switch_clinic"
+            columnNames="feature_switch_id, clinic_id"
+            constraintName="ux_feature_switch_clinic"
+        />
+    </changeSet>
+
+    <changeSet id="20261231100000-ex-subscription-settings" author="ex">
+        <insert tableName="subscription_settings">
+            <column name="id" valueNumeric="1"/>
+            <column name="trial_days" valueNumeric="14"/>
+            <column name="grace_days" valueNumeric="7"/>
+            <column name="updated_at" valueDate="2026-12-31T00:00:00"/>
+            <column name="updated_by" value="system"/>
+        </insert>
+        <rollback>
+            <delete tableName="subscription_settings"><where>id = 1</where></delete>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

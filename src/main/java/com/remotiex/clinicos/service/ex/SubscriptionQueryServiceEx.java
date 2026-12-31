@@ -1,23 +1,22 @@
 package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.ClinicSubscription;
+import com.remotiex.clinicos.domain.EntitlementOverride;
 import com.remotiex.clinicos.domain.PaymobAttempt;
 import com.remotiex.clinicos.domain.SubscriptionInvoice;
 import com.remotiex.clinicos.domain.SubscriptionPayment;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
-import com.remotiex.clinicos.domain.enumeration.MemberRole;
-import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.domain.enumeration.PaymobPurpose;
+import com.remotiex.clinicos.domain.enumeration.PlanFeature;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionInvoiceStatus;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
-import com.remotiex.clinicos.repository.ex.ClinicMemberRepositoryEx;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
+import com.remotiex.clinicos.repository.ex.EntitlementOverrideRepositoryEx;
 import com.remotiex.clinicos.repository.ex.PaymobAttemptRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionEventRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionInvoiceRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionPaymentRepositoryEx;
-import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PaymobAttemptDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionCardDtoEx;
@@ -40,37 +39,37 @@ import org.springframework.web.server.ResponseStatusException;
 public class SubscriptionQueryServiceEx {
 
     private final ClinicSubscriptionRepositoryEx subscriptions;
-    private final SubscriptionPlanRepositoryEx plans;
+    private final EntitlementServiceEx entitlements;
+    private final EntitlementOverrideRepositoryEx overrides;
     private final SubscriptionInvoiceRepositoryEx invoices;
     private final SubscriptionPaymentRepositoryEx payments;
     private final SubscriptionEventRepositoryEx events;
     private final PaymobAttemptRepositoryEx attempts;
     private final SubscriptionCardRepositoryEx cards;
     private final PaymobPropertiesEx paymob;
-    private final ClinicMemberRepositoryEx members;
     private final ClinicClockEx clock;
 
     public SubscriptionQueryServiceEx(
         ClinicSubscriptionRepositoryEx subscriptions,
-        SubscriptionPlanRepositoryEx plans,
+        EntitlementServiceEx entitlements,
+        EntitlementOverrideRepositoryEx overrides,
         SubscriptionInvoiceRepositoryEx invoices,
         SubscriptionPaymentRepositoryEx payments,
         SubscriptionEventRepositoryEx events,
         PaymobAttemptRepositoryEx attempts,
         SubscriptionCardRepositoryEx cards,
         PaymobPropertiesEx paymob,
-        ClinicMemberRepositoryEx members,
         ClinicClockEx clock
     ) {
         this.subscriptions = subscriptions;
-        this.plans = plans;
+        this.entitlements = entitlements;
+        this.overrides = overrides;
         this.invoices = invoices;
         this.payments = payments;
         this.events = events;
         this.attempts = attempts;
         this.cards = cards;
         this.paymob = paymob;
-        this.members = members;
         this.clock = clock;
     }
 
@@ -100,7 +99,8 @@ public class SubscriptionQueryServiceEx {
                 .findTop30BySubscription_IdOrderByIdDesc(subscription.getId())
                 .stream()
                 .map(SubscriptionQueryServiceEx::toPayment)
-                .toList()
+                .toList(),
+            features(subscription)
         );
     }
 
@@ -111,20 +111,34 @@ public class SubscriptionQueryServiceEx {
 
     private SubscriptionDtoEx toDto(ClinicSubscription s, List<SubscriptionInvoiceDtoEx> shown) {
         Long clinicId = s.getClinic().getId();
+        List<SubscriptionPlanVersion> onSale = entitlements.onSale();
+        List<Long> fitting = onSale
+            .stream()
+            .filter(v -> entitlements.over(clinicId, v).isEmpty())
+            .map(SubscriptionPlanVersion::getId)
+            .toList();
+        Long wanted = onSale
+            .stream()
+            .filter(v -> s.getWantedPlan() != null && v.getPlan().getId().equals(s.getWantedPlan().getId()))
+            .map(SubscriptionPlanVersion::getId)
+            .findFirst()
+            .orElse(null);
         return new SubscriptionDtoEx(
             s.getStatus(),
-            toDto(s.getPlan()),
+            s.getPlanVersion() != null ? toDto(s.getPlanVersion()) : null,
             s.getAgreedPrice(),
             s.getCoveredUntil(),
             Math.max(0, ChronoUnit.DAYS.between(clock.today(), s.getCoveredUntil())),
-            s.getStatus() == SubscriptionStatus.PAST_DUE ? s.getCoveredUntil().plusDays(SubscriptionRulesEx.GRACE_DAYS) : null,
+            s.getStatus() == SubscriptionStatus.PAST_DUE ? s.getCoveredUntil().plusDays(s.getGraceDays()) : null,
             Boolean.TRUE.equals(s.getCancelAtPeriodEnd()),
-            s.getNextPlan() != null ? toDto(s.getNextPlan()) : null,
+            s.getNextVersion() != null ? toDto(s.getNextVersion()) : null,
             s.getNextPlanFrom(),
-            members.countActiveDoctors(clinicId),
-            members.countByClinic_IdAndRoleAndStatus(clinicId, MemberRole.RECEPTIONIST, MemberStatus.ACTIVE),
+            entitlements.inUse(clinicId, PlanFeature.DOCTORS),
             ownerMayChangePlan(s),
-            plans.findByIsPublicTrueOrderByPriceAsc().stream().map(SubscriptionQueryServiceEx::toDto).toList(),
+            onSale.stream().map(this::toDto).toList(),
+            fitting,
+            fitting.isEmpty() ? null : fitting.getFirst(),
+            wanted,
             shown,
             paymob.enabled(),
             cards
@@ -172,13 +186,13 @@ public class SubscriptionQueryServiceEx {
             .toList();
     }
 
-    private static SubscriptionInvoiceDtoEx toDto(SubscriptionInvoice i, SubscriptionPayment payment) {
+    private SubscriptionInvoiceDtoEx toDto(SubscriptionInvoice i, SubscriptionPayment payment) {
         return new SubscriptionInvoiceDtoEx(
             i.getId(),
             SubscriptionServiceEx.number(i),
             i.getKind(),
             i.getStatus(),
-            toDto(i.getPlan()),
+            toDto(i.getPlanVersion()),
             i.getPeriodStart(),
             i.getPeriodEnd().minusDays(1),
             i.getNetAmount(),
@@ -192,18 +206,46 @@ public class SubscriptionQueryServiceEx {
         );
     }
 
-    private static SubscriptionPlanDtoEx toDto(SubscriptionPlan p) {
+    private SubscriptionPlanDtoEx toDto(SubscriptionPlanVersion v) {
         return new SubscriptionPlanDtoEx(
-            p.getId(),
-            p.getCode(),
-            p.getNameAr(),
-            p.getNameEn(),
-            p.getBillingInterval(),
-            p.getPrice(),
-            p.getPrice().add(SubscriptionRulesEx.vat(p.getPrice())),
-            p.getMaxDoctors(),
-            p.getMaxReceptionists()
+            v.getId(),
+            v.getPlan().getCode(),
+            v.getNameAr(),
+            v.getNameEn(),
+            v.getBillingInterval(),
+            v.getPrice(),
+            v.getPrice().add(SubscriptionRulesEx.vat(v.getPrice())),
+            entitlements.of(v).get(PlanFeature.DOCTORS).maximum()
         );
+    }
+
+    private List<AdminSubscriptionDtoEx.Feature> features(ClinicSubscription subscription) {
+        Long clinicId = subscription.getClinic().getId();
+        Map<PlanFeature, AdminSubscriptionDtoEx.Exception> exceptions = overrides
+            .findValid(clinicId, clock.today())
+            .stream()
+            .collect(
+                Collectors.toMap(EntitlementOverride::getFeature, o ->
+                    new AdminSubscriptionDtoEx.Exception(o.getId(), o.getLastDay(), o.getReason(), o.getCreatedBy())
+                )
+            );
+        return entitlements
+            .of(subscription)
+            .values()
+            .stream()
+            .map(e ->
+                new AdminSubscriptionDtoEx.Feature(
+                    e.feature(),
+                    PlanFeaturesEx.isCounted(e.feature()),
+                    PlanFeaturesEx.isBuilt(e.feature()),
+                    e.enabled(),
+                    e.maximum(),
+                    PlanFeaturesEx.isCounted(e.feature()) ? entitlements.inUse(clinicId, e.feature()) : null,
+                    e.source(),
+                    exceptions.get(e.feature())
+                )
+            )
+            .toList();
     }
 
     private ClinicSubscription find(Long clinicId) {

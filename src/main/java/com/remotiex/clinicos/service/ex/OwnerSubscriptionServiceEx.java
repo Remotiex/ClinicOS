@@ -2,9 +2,8 @@ package com.remotiex.clinicos.service.ex;
 
 import com.remotiex.clinicos.domain.ClinicMember;
 import com.remotiex.clinicos.domain.ClinicSubscription;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.repository.ex.ClinicSubscriptionRepositoryEx;
-import com.remotiex.clinicos.repository.ex.SubscriptionPlanRepositoryEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import org.springframework.http.HttpStatus;
@@ -21,7 +20,7 @@ public class OwnerSubscriptionServiceEx {
     private final SubscriptionServiceEx service;
     private final SubscriptionQueryServiceEx query;
     private final ClinicSubscriptionRepositoryEx subscriptions;
-    private final SubscriptionPlanRepositoryEx plans;
+    private final EntitlementServiceEx entitlements;
     private final AuditLogRecorderEx audit;
 
     public OwnerSubscriptionServiceEx(
@@ -29,14 +28,14 @@ public class OwnerSubscriptionServiceEx {
         SubscriptionServiceEx service,
         SubscriptionQueryServiceEx query,
         ClinicSubscriptionRepositoryEx subscriptions,
-        SubscriptionPlanRepositoryEx plans,
+        EntitlementServiceEx entitlements,
         AuditLogRecorderEx audit
     ) {
         this.tenant = tenant;
         this.service = service;
         this.query = query;
         this.subscriptions = subscriptions;
-        this.plans = plans;
+        this.entitlements = entitlements;
         this.audit = audit;
     }
 
@@ -46,7 +45,7 @@ public class OwnerSubscriptionServiceEx {
         return query.forOwner(clinicId);
     }
 
-    public SubscriptionDtoEx choosePlan(Long clinicId, Long planId) {
+    public SubscriptionDtoEx choosePlan(Long clinicId, Long versionId) {
         ClinicMember owner = tenant.requireOwner(clinicId);
         ClinicSubscription subscription = subscriptions
             .lockByClinic(clinicId)
@@ -54,13 +53,15 @@ public class OwnerSubscriptionServiceEx {
         if (!SubscriptionQueryServiceEx.ownerMayChangePlan(subscription)) {
             throw new BadRequestAlertException("Ask the ClinicOS team to change a plan in use", "subscription", "planinuse");
         }
-        // Not found also for a custom plan: it was agreed with another clinic.
-        SubscriptionPlan plan = plans
-            .findById(planId)
-            .filter(p -> Boolean.TRUE.equals(p.getIsPublic()))
+        // Not found also for a custom plan, which was agreed with another clinic, and for a price that has changed meanwhile.
+        SubscriptionPlanVersion version = entitlements
+            .onSale()
+            .stream()
+            .filter(v -> v.getId().equals(versionId))
+            .findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan not found"));
-        String before = "plan=" + subscription.getPlan().getCode();
-        service.changePlan(clinicId, plan);
+        String before = subscription.getPlanVersion() == null ? null : "plan=" + SubscriptionServiceEx.code(subscription.getPlanVersion());
+        service.changePlan(clinicId, version);
         audit.record(
             subscription.getClinic(),
             owner.getUserProfile(),
@@ -68,7 +69,7 @@ public class OwnerSubscriptionServiceEx {
             subscription.getId(),
             "PLAN",
             before,
-            "plan=" + plan.getCode()
+            "plan=" + SubscriptionServiceEx.code(version)
         );
         return query.forOwner(clinicId);
     }

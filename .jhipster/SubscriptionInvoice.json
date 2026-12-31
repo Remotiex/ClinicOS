@@ -76,9 +76,8 @@
       "relationshipValidateRules": "required"
     },
     {
-      "otherEntityField": "code",
-      "otherEntityName": "subscriptionPlan",
-      "relationshipName": "plan",
+      "otherEntityName": "subscriptionPlanVersion",
+      "relationshipName": "planVersion",
       "relationshipSide": "left",
       "relationshipType": "many-to-one",
       "relationshipValidateRules": "required"

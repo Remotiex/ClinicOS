@@ -177,14 +177,15 @@ class ReadOnlyInterceptorExIT {
         em.persist(clinic);
         membership = new ClinicMember().clinic(clinic).role(MemberRole.OWNER).status(MemberStatus.ACTIVE).userProfile(owner);
         em.persist(membership);
-        SubscriptionPlan plan = em
-            .createQuery("select p from SubscriptionPlan p where p.code = 'SOLO'", SubscriptionPlan.class)
+        SubscriptionPlanVersion plan = em
+            .createQuery("select v from SubscriptionPlanVersion v where v.plan.code = 'SOLO'", SubscriptionPlanVersion.class)
             .getSingleResult();
         LocalDate end = LocalDate.now().minusDays(7);
         subscription = new ClinicSubscription()
             .annualRevenue(BigDecimal.ZERO)
             .clinic(clinic)
-            .plan(plan)
+            .planVersion(plan)
+            .graceDays(7)
             .status(status)
             .agreedPrice(plan.getPrice())
             .coveredUntil(end)

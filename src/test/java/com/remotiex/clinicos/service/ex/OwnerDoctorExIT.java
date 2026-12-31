@@ -159,14 +159,15 @@ class OwnerDoctorExIT extends AbstractVisitExIT {
     @Test
     void anOwnerWhoTreatsPatientsTakesTheSoloPlansOnlyDoctor() {
         Long id = signUp("201055500911", true);
-        em.flush();
+        paysForSolo(id);
         assertThat(staff.listStaff(id)).extracting(StaffDtoEx::role).containsExactly(MemberRole.OWNER);
-        assertRefused("planlimit", () -> staff.addStaff(id, staffVm("201055500912")));
+        assertRefused("notinpackage", () -> staff.addStaff(id, staffVm("201055500912")));
 
         Long other = signUp("201055500913", false);
+        paysForSolo(other);
         staff.addStaff(other, staffVm("201055500914"));
         em.flush();
-        assertRefused("planlimit", () -> staff.setTreatsPatients(other, true));
+        assertRefused("notinpackage", () -> staff.setTreatsPatients(other, true));
     }
 
     @Test
@@ -253,6 +254,16 @@ class OwnerDoctorExIT extends AbstractVisitExIT {
         vm.setNameAr("كشف");
         vm.setPrice(new BigDecimal("300"));
         return vm;
+    }
+
+    private void paysForSolo(Long id) {
+        em.flush();
+        em.createQuery("select s from ClinicSubscription s where s.clinic.id = :id", ClinicSubscription.class)
+            .setParameter("id", id)
+            .getSingleResult()
+            .planVersion(packageOnSale("SOLO"))
+            .status(SubscriptionStatus.ACTIVE);
+        em.flush();
     }
 
     private static void assertRefused(String key, ThrowingCallable call) {

@@ -1,8 +1,10 @@
 package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.AdminSubscriptionServiceEx;
+import com.remotiex.clinicos.service.ex.FeatureServiceEx;
 import com.remotiex.clinicos.service.ex.PaymobServiceEx;
 import com.remotiex.clinicos.service.ex.dto.AdminSubscriptionDtoEx;
+import com.remotiex.clinicos.web.rest.ex.vm.EntitlementExceptionVM;
 import com.remotiex.clinicos.web.rest.ex.vm.ResolveChargeVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SubscriptionPaymentVM;
 import com.remotiex.clinicos.web.rest.ex.vm.SupportDateVM;
@@ -24,10 +26,12 @@ public class AdminSubscriptionResourceEx {
 
     private final AdminSubscriptionServiceEx service;
     private final PaymobServiceEx paymob;
+    private final FeatureServiceEx features;
 
-    public AdminSubscriptionResourceEx(AdminSubscriptionServiceEx service, PaymobServiceEx paymob) {
+    public AdminSubscriptionResourceEx(AdminSubscriptionServiceEx service, PaymobServiceEx paymob, FeatureServiceEx features) {
         this.service = service;
         this.paymob = paymob;
+        this.features = features;
     }
 
     @GetMapping
@@ -38,6 +42,23 @@ public class AdminSubscriptionResourceEx {
     @PutMapping("/plan")
     public AdminSubscriptionDtoEx changePlan(@PathVariable Long clinicId, @Valid @RequestBody SupportPlanVM vm) {
         return service.changePlan(clinicId, vm);
+    }
+
+    /** Gives one clinic more or less of a feature than its package. */
+    @PostMapping("/exceptions")
+    public AdminSubscriptionDtoEx addException(@PathVariable Long clinicId, @Valid @RequestBody EntitlementExceptionVM vm) {
+        features.addException(clinicId, vm);
+        return service.get(clinicId);
+    }
+
+    @PostMapping("/exceptions/{exceptionId}/end")
+    public AdminSubscriptionDtoEx endException(
+        @PathVariable Long clinicId,
+        @PathVariable Long exceptionId,
+        @Valid @RequestBody SupportReasonVM vm
+    ) {
+        features.endException(clinicId, exceptionId, vm.reason());
+        return service.get(clinicId);
     }
 
     @PostMapping("/trial")

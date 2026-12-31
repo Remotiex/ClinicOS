@@ -27,18 +27,18 @@ public interface ClinicSubscriptionRepository extends JpaRepository<ClinicSubscr
     }
 
     @Query(
-        value = "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.plan left join fetch clinicSubscription.nextPlan",
+        value = "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.wantedPlan",
         countQuery = "select count(clinicSubscription) from ClinicSubscription clinicSubscription"
     )
     Page<ClinicSubscription> findAllWithToOneRelationships(Pageable pageable);
 
     @Query(
-        "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.plan left join fetch clinicSubscription.nextPlan"
+        "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.wantedPlan"
     )
     List<ClinicSubscription> findAllWithToOneRelationships();
 
     @Query(
-        "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.plan left join fetch clinicSubscription.nextPlan where clinicSubscription.id =:id"
+        "select clinicSubscription from ClinicSubscription clinicSubscription left join fetch clinicSubscription.clinic left join fetch clinicSubscription.wantedPlan where clinicSubscription.id =:id"
     )
     Optional<ClinicSubscription> findOneWithToOneRelationships(@Param("id") Long id);
 }

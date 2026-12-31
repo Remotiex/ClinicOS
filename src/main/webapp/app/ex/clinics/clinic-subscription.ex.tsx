@@ -7,18 +7,20 @@ import axios from 'axios';
 import { useAppSelector } from 'app/config/store';
 import { ChoicesEx } from 'app/ex/ui/choices.ex';
 import { DataTableEx } from 'app/ex/ui/data-table.ex';
+import { FieldEx } from 'app/ex/ui/field.ex';
 import { LoadingEx } from 'app/ex/ui/loading.ex';
 import { ReasonDialogEx } from 'app/ex/ui/reason-dialog.ex';
 import { useFetchEx } from 'app/ex/ui/use-fetch.ex';
 import { useFormatEx } from 'app/ex/ui/use-format.ex';
 
+import { ClinicFeaturesEx } from './clinic-features.ex';
 import { IClinicSubscriptionEx, IOnlinePaymentEx, ISubscriptionInvoiceEx, ISubscriptionPlanEx } from './clinic.model.ex';
 
 const METHODS = ['INSTAPAY', 'BANK_TRANSFER', 'CASH'] as const;
 const CUSTOM = 'CUSTOM';
 
 const ERRORS = [
-  'planlimit',
+  'nopackage',
   'invoiceopen',
   'sameplan',
   'stafftoomany',
@@ -46,8 +48,11 @@ interface IProps {
 
 /** The server notes the facts of an event as words such as "SUB-7 SOLO 568.86 EGP". */
 const EventDetail = ({ text, plans }: { text: string; plans: ISubscriptionPlanEx[] }) => {
-  const { arabic, day, money } = useFormatEx();
+  const { arabic, day, money, number } = useFormatEx();
   const show = (word: string) => {
+    if (/^v\d+$/.test(word)) {
+      return translate('exConsole.subscription.version', { version: number(Number(word.slice(1))) });
+    }
     const plan = plans.find(({ code }) => code === word);
     if (plan) {
       return arabic ? plan.nameAr : plan.nameEn;
@@ -82,7 +87,7 @@ const EventActor = ({ login }: { login: string }) => {
 
 /** What the clinic pays Clinic OS, and everything the team can do about it. */
 export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
-  const { date, dateTime, day, label, money, number } = useFormatEx();
+  const { date, dateTime, day, label, money } = useFormatEx();
   const arabic = useAppSelector(state => state.locale.currentLocale) !== 'en';
   const url = `api/admin/ex/clinics/${encodeURIComponent(clinicId)}/subscription`;
   const { data, reload, ...state } = useFetchEx<IClinicSubscriptionEx>(url);
@@ -100,8 +105,10 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
 
   const { subscription, neverPaid, history, onlinePayments } = data;
   const { status, plan, invoices } = subscription;
-  const usage = (used: number, max?: number | null) =>
-    max === null || max === undefined ? t('usedUnlimited', { used: number(used) }) : t('used', { used: number(used), max: number(max) });
+  const nameOf = (id?: number | null) => {
+    const found = subscription.plans.find(p => p.id === id);
+    return found ? planName(found) : '';
+  };
   const renewalOpen = invoices.some(invoice => invoice.status === 'OPEN' && invoice.kind === 'RENEWAL');
   const canExtendTrial = status === 'TRIALING' || (neverPaid && (status === 'PAST_DUE' || status === 'READ_ONLY'));
 
@@ -112,11 +119,20 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
         {label('subscription.status', status)}
       </Badge>,
     ],
-    [t('planTitle'), planName(plan)],
-    [t('price'), t(`per.${plan.billingInterval}`, { amount: money(subscription.price) })],
+    [
+      t('planTitle'),
+      plan ? (
+        planName(plan)
+      ) : (
+        <React.Fragment key="none">
+          {t('notChosen')}
+          {!!subscription.suggested && <small>{t('fits', { plan: nameOf(subscription.suggested) })}</small>}
+          {!!subscription.wanted && <small>{t('clicked', { plan: nameOf(subscription.wanted) })}</small>}
+        </React.Fragment>
+      ),
+    ],
+    [t('price'), plan ? t(`per.${plan.billingInterval}`, { amount: money(subscription.price ?? 0) }) : '—'],
     [t(`covered.${status}`), day(subscription.coveredUntil)],
-    [t('doctors'), usage(subscription.doctors, plan.maxDoctors)],
-    [t('receptionists'), usage(subscription.receptionists, plan.maxReceptionists)],
   ];
 
   const close = () => setAsking(null);
@@ -160,7 +176,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
             <Button variant="outline-primary" onClick={() => setAsking({ action: 'comp' })}>
               {t('comp.do')}
             </Button>
-            {!renewalOpen && !subscription.cancelAtPeriodEnd && (
+            {plan && !renewalOpen && !subscription.cancelAtPeriodEnd && (
               <Button variant="outline-primary" onClick={() => setAsking({ action: 'invoice' })}>
                 {t('invoice.do')}
               </Button>
@@ -178,6 +194,8 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
           </div>
         </section>
       )}
+
+      <ClinicFeaturesEx url={url} features={data.features} support={support} onChanged={reload} />
 
       <section className="section-ex">
         <h2>{t('invoices')}</h2>
@@ -345,7 +363,7 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
               render: event => (
                 <>
                   {label('subscription.event', event.type)}
-                  {event.detail && <EventDetail text={event.detail} plans={[plan, ...subscription.plans]} />}
+                  {event.detail && <EventDetail text={event.detail} plans={plan ? [plan, ...subscription.plans] : subscription.plans} />}
                 </>
               ),
             },
@@ -360,7 +378,15 @@ export const ClinicSubscriptionEx = ({ clinicId, support }: IProps) => {
       </section>
 
       {asking?.action === 'plan' && (
-        <PlanDialog url={url} plans={subscription.plans} planName={planName} current={plan.id} onDone={done} onClose={close} />
+        <PlanDialog
+          url={url}
+          plans={subscription.plans}
+          planName={planName}
+          current={plan?.id ?? 0}
+          suggested={subscription.suggested}
+          onDone={done}
+          onClose={close}
+        />
       )}
       {(asking?.action === 'trial' || asking?.action === 'comp') && (
         <DateDialog url={url} action={asking.action} onDone={done} onClose={close} />
@@ -405,29 +431,28 @@ interface IDialogProps {
   onClose: () => void;
 }
 
-const Field = ({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) => (
-  <div className="entry-ex-field">
-    <label htmlFor={id}>{title}</label>
-    {children}
-    {hint && <small id={`${id}-hint`}>{hint}</small>}
-  </div>
-);
-
 const PlanDialog = ({
   url,
   plans,
   planName,
   current,
+  suggested,
   onDone,
   onClose,
-}: IDialogProps & { plans: ISubscriptionPlanEx[]; planName: (plan: ISubscriptionPlanEx) => string; current: number }) => {
+}: IDialogProps & {
+  plans: ISubscriptionPlanEx[];
+  planName: (plan: ISubscriptionPlanEx) => string;
+  current: number;
+  suggested?: number | null;
+}) => {
   const { money } = useFormatEx();
   const t = (key: string, values?: Record<string, unknown>) => translate(`exConsole.subscription.${key}`, values);
-  const [choice, setChoice] = useState(String(plans.find(plan => plan.id !== current)?.id ?? CUSTOM));
+  const [choice, setChoice] = useState(
+    String((plans.find(plan => plan.id === suggested && plan.id !== current) ?? plans.find(plan => plan.id !== current))?.id ?? CUSTOM),
+  );
   const [billingInterval, setBillingInterval] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
   const [price, setPrice] = useState('');
   const [maxDoctors, setMaxDoctors] = useState('');
-  const [maxReceptionists, setMaxReceptionists] = useState('');
   const limit = (typed: string) => (typed === '' ? null : Number(typed));
 
   return (
@@ -442,7 +467,6 @@ const PlanDialog = ({
           billingInterval,
           price: Number(price),
           maxDoctors: limit(maxDoctors),
-          maxReceptionists: limit(maxReceptionists),
         };
         await axios.put(`${url}/plan`, choice === CUSTOM ? { custom, reason } : { planId: Number(choice), reason });
         onDone();
@@ -476,7 +500,7 @@ const PlanDialog = ({
               onChange={setBillingInterval}
             />
           </div>
-          <Field id="plan-price" title={t('plan.price')}>
+          <FieldEx id="plan-price" title={t('plan.price')}>
             <input
               id="plan-price"
               className="form-control"
@@ -487,8 +511,8 @@ const PlanDialog = ({
               value={price}
               onChange={event => setPrice(event.target.value)}
             />
-          </Field>
-          <Field id="plan-doctors" title={t('plan.maxDoctors')} hint={t('plan.emptyUnlimited')}>
+          </FieldEx>
+          <FieldEx id="plan-doctors" title={t('plan.maxDoctors')} hint={t('plan.emptyUnlimited')}>
             <input
               id="plan-doctors"
               className="form-control"
@@ -499,19 +523,7 @@ const PlanDialog = ({
               value={maxDoctors}
               onChange={event => setMaxDoctors(event.target.value)}
             />
-          </Field>
-          <Field id="plan-receptionists" title={t('plan.maxReceptionists')} hint={t('plan.emptyUnlimited')}>
-            <input
-              id="plan-receptionists"
-              className="form-control"
-              type="number"
-              min="0"
-              max="1000"
-              aria-describedby="plan-receptionists-hint"
-              value={maxReceptionists}
-              onChange={event => setMaxReceptionists(event.target.value)}
-            />
-          </Field>
+          </FieldEx>
         </>
       )}
     </ReasonDialogEx>
@@ -533,7 +545,7 @@ const DateDialog = ({ url, action, onDone, onClose }: IDialogProps & { action: '
         onDone();
       }}
     >
-      <Field id="free-until" title={t('freeUntil')} hint={t('freeUntilHint')}>
+      <FieldEx id="free-until" title={t('freeUntil')} hint={t('freeUntilHint')}>
         <input
           id="free-until"
           className="form-control"
@@ -543,7 +555,7 @@ const DateDialog = ({ url, action, onDone, onClose }: IDialogProps & { action: '
           value={until}
           onChange={event => setUntil(event.target.value)}
         />
-      </Field>
+      </FieldEx>
     </ReasonDialogEx>
   );
 };
@@ -575,7 +587,7 @@ const PaymentDialog = ({ url, invoice, onDone, onClose }: IDialogProps & { invoi
           onChange={setMethod}
         />
       </div>
-      <Field id="payment-amount" title={t('payment.amount')}>
+      <FieldEx id="payment-amount" title={t('payment.amount')}>
         <input
           id="payment-amount"
           className="form-control"
@@ -586,8 +598,8 @@ const PaymentDialog = ({ url, invoice, onDone, onClose }: IDialogProps & { invoi
           value={amount}
           onChange={event => setAmount(event.target.value)}
         />
-      </Field>
-      <Field id="payment-reference" title={t(method === 'CASH' ? 'payment.referenceOptional' : 'payment.reference')}>
+      </FieldEx>
+      <FieldEx id="payment-reference" title={t(method === 'CASH' ? 'payment.referenceOptional' : 'payment.reference')}>
         <input
           id="payment-reference"
           className="form-control"
@@ -598,7 +610,7 @@ const PaymentDialog = ({ url, invoice, onDone, onClose }: IDialogProps & { invoi
           value={reference}
           onChange={event => setReference(event.target.value)}
         />
-      </Field>
+      </FieldEx>
     </ReasonDialogEx>
   );
 };
@@ -634,7 +646,7 @@ const ResolveDialog = ({ url, payment, onDone, onClose }: IDialogProps & { payme
         ))}
       </fieldset>
       {charged === 'yes' && (
-        <Field id="paymob-transaction" title={t('resolve.transaction')}>
+        <FieldEx id="paymob-transaction" title={t('resolve.transaction')}>
           <input
             id="paymob-transaction"
             className="form-control"
@@ -645,7 +657,7 @@ const ResolveDialog = ({ url, payment, onDone, onClose }: IDialogProps & { payme
             value={transactionId}
             onChange={event => setTransactionId(event.target.value)}
           />
-        </Field>
+        </FieldEx>
       )}
     </ReasonDialogEx>
   );

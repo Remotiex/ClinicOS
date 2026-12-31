@@ -59,7 +59,7 @@ public class SubscriptionCard implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "plan", "nextPlan" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "planVersion", "nextVersion", "wantedPlan" }, allowSetters = true)
     private ClinicSubscription subscription;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here

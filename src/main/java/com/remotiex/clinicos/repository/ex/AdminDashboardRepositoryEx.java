@@ -4,7 +4,7 @@ import static com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx.ENUM
 import static com.remotiex.clinicos.repository.ex.SetupProgressRepositoryEx.READY;
 
 import com.remotiex.clinicos.domain.Clinic;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -82,13 +82,14 @@ public interface AdminDashboardRepositoryEx extends JpaRepository<Clinic, Long> 
     // --- Revenue ---
 
     @Query(
-        "select p as plan, s.status as status, count(s) as clinics, sum(s.annualRevenue) as annualRevenue " +
-            "from ClinicSubscription s join s.plan p group by p, s.status"
+        "select v as version, s.status as status, count(s) as clinics, sum(s.annualRevenue) as annualRevenue " +
+            "from ClinicSubscription s left join s.planVersion v group by v, s.status"
     )
     List<PlanCount> planCounts();
 
     interface PlanCount {
-        SubscriptionPlan getPlan();
+        /** Null for clinics that haven't chosen a package. */
+        SubscriptionPlanVersion getVersion();
         SubscriptionStatus getStatus();
         long getClinics();
         BigDecimal getAnnualRevenue();

@@ -58,7 +58,7 @@ public record AdminDashboardEx(
 
     /**
      * Subscriptions as a steady income, before VAT. A clinic counts from its first payment until it becomes read-only or
-     * gets a free period, so also while a renewal is up to {@code GRACE_DAYS} late.
+     * gets a free period, so also while a renewal is late, within the days of grace.
      *
      * @param monthly what customers pay a month now (MRR); a yearly price counts as one twelfth
      * @param annual the same for a year (ARR)
@@ -95,8 +95,9 @@ public record AdminDashboardEx(
         BigDecimal end
     ) {}
 
-    /** Clinics on a plan now, by status. The names are null for all custom plans together. */
+    /** Clinics on a package now, by status. The names are only there for a public one. */
     public record Plan(
+        Kind kind,
         String nameAr,
         String nameEn,
         long trialing,
@@ -105,5 +106,13 @@ public record AdminDashboardEx(
         long pastDue,
         long readOnly,
         BigDecimal monthly
-    ) {}
+    ) {
+        public enum Kind {
+            PUBLIC,
+            /** All plans agreed with one clinic, together. */
+            CUSTOM,
+            /** Still trying, or out of time without having chosen. */
+            NOT_CHOSEN,
+        }
+    }
 }

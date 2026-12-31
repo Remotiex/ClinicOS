@@ -193,7 +193,7 @@ public class ClinicCopyServiceEx {
         ClinicMember owner = tenant.requireOwner(source.getId());
         ClinicMember targetOwner = tenant.requireOwner(target.getId());
         boolean ownerStarts = DoctorRulesEx.isDoctor(owner) && !DoctorRulesEx.isDoctor(targetOwner);
-        subscriptions.requireRoom(target.getId(), doctors + (ownerStarts ? 1 : 0), sourceStaff.size() - doctors);
+        subscriptions.requireRoomForDoctors(target.getId(), doctors + (ownerStarts ? 1 : 0));
         if (DoctorRulesEx.isDoctor(owner)) {
             targetOwner.setTreatsPatients(true);
             clinicMemberRepository.save(targetOwner);

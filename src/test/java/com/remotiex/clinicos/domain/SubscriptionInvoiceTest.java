@@ -2,7 +2,7 @@ package com.remotiex.clinicos.domain;
 
 import static com.remotiex.clinicos.domain.ClinicSubscriptionTestSamples.*;
 import static com.remotiex.clinicos.domain.SubscriptionInvoiceTestSamples.*;
-import static com.remotiex.clinicos.domain.SubscriptionPlanTestSamples.*;
+import static com.remotiex.clinicos.domain.SubscriptionPlanVersionTestSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.remotiex.clinicos.web.rest.TestUtil;
@@ -37,14 +37,14 @@ class SubscriptionInvoiceTest {
     }
 
     @Test
-    void planTest() {
+    void planVersionTest() {
         SubscriptionInvoice subscriptionInvoice = getSubscriptionInvoiceRandomSampleGenerator();
-        SubscriptionPlan subscriptionPlanBack = getSubscriptionPlanRandomSampleGenerator();
+        SubscriptionPlanVersion subscriptionPlanVersionBack = getSubscriptionPlanVersionRandomSampleGenerator();
 
-        subscriptionInvoice.setPlan(subscriptionPlanBack);
-        assertThat(subscriptionInvoice.getPlan()).isEqualTo(subscriptionPlanBack);
+        subscriptionInvoice.setPlanVersion(subscriptionPlanVersionBack);
+        assertThat(subscriptionInvoice.getPlanVersion()).isEqualTo(subscriptionPlanVersionBack);
 
-        subscriptionInvoice.plan(null);
-        assertThat(subscriptionInvoice.getPlan()).isNull();
+        subscriptionInvoice.planVersion(null);
+        assertThat(subscriptionInvoice.getPlanVersion()).isNull();
     }
 }

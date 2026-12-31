@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+
+    <!--
+        Added the relationship constraints for entity ClinicSubscription.
+    -->
+    <changeSet id="20261231092529-relationship-foreign-keys" author="jhipster">
+
+        <addForeignKeyConstraint baseColumnNames="plan_version_id"
+                                 baseTableName="clinic_subscription"
+                                 constraintName="fk_clinic_subscription__plan_version_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="subscription_plan_version"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="next_version_id"
+                                 baseTableName="clinic_subscription"
+                                 constraintName="fk_clinic_subscription__next_version_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="subscription_plan_version"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="wanted_plan_id"
+                                 baseTableName="clinic_subscription"
+                                 constraintName="fk_clinic_subscription__wanted_plan_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="subscription_plan"
+                                 />
+    </changeSet>
+</databaseChangeLog>

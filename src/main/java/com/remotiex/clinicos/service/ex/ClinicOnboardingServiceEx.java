@@ -68,7 +68,8 @@ public class ClinicOnboardingServiceEx {
             vm.getWhatsappNumber(),
             vm.getConfirmationMode(),
             vm.getQueuePolicy(),
-            vm.isTreatsPatients()
+            vm.isTreatsPatients(),
+            vm.getPlan()
         );
         Clinic clinic = member.getClinic();
         LOG.info("Onboarded clinic {} (slug={}) with new owner {}", clinic.getId(), clinic.getSlug(), profile.getPhone());
@@ -88,7 +89,8 @@ public class ClinicOnboardingServiceEx {
             vm.getWhatsappNumber(),
             vm.getConfirmationMode(),
             vm.getQueuePolicy(),
-            vm.isTreatsPatients()
+            vm.isTreatsPatients(),
+            null
         );
         Clinic clinic = member.getClinic();
         LOG.info("Owner {} added clinic {} (slug={})", profile.getPhone(), clinic.getId(), clinic.getSlug());
@@ -105,7 +107,8 @@ public class ClinicOnboardingServiceEx {
         String whatsappNumber,
         ConfirmationMode confirmationMode,
         QueuePolicy queuePolicy,
-        boolean treatsPatients
+        boolean treatsPatients,
+        String wantedPlan
     ) {
         Clinic clinic = new Clinic()
             .name(name)
@@ -128,7 +131,7 @@ public class ClinicOnboardingServiceEx {
             .userProfile(owner)
             .treatsPatients(treatsPatients);
         clinicMemberRepository.save(member);
-        subscriptions.start(clinic, owner);
+        subscriptions.start(clinic, owner, wantedPlan);
 
         return member;
     }

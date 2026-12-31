@@ -55,7 +55,6 @@ const plan = (id: number, code: string, nameEn: string, price: number) => ({
   price,
   total: price * 1.14,
   maxDoctors: 1,
-  maxReceptionists: null,
 });
 const invoice = (id: number, kind: string, status: string) => ({
   id,
@@ -93,12 +92,18 @@ const SUBSCRIPTION = {
     daysLeft: 0,
     cancelAtPeriodEnd: false,
     doctors: 1,
-    receptionists: 2,
     plans: [plan(1, 'SOLO', 'Solo', 499), plan(2, 'CLINIC', 'Clinic', 999)],
     invoices: [invoice(9, 'UPGRADE', 'OPEN'), invoice(8, 'RENEWAL', 'PAID')],
   },
   neverPaid: false,
   history: [{ id: 1, type: 'READ_ONLY', at: '2027-02-07T00:05:00Z', actor: 'system' }],
+  features: [
+    { feature: 'DOCTORS', counted: true, built: true, enabled: true, maximum: 1, inUse: 1, source: 'PACKAGE' },
+    {
+      ...{ feature: 'BRANCH_MANAGER', counted: false, built: false, enabled: true, source: 'EXCEPTION' },
+      exception: { id: 4, lastDay: '2027-03-01', reason: 'pilot', createdBy: 'ops.one' },
+    },
+  ],
   onlinePayments: [
     online(3, { status: 'PENDING', unconfirmed: true }),
     online(2, { transactionId: '777', needsRefund: true }),
@@ -164,13 +169,52 @@ const DASHBOARD = {
     failedClinics: 1,
     cancelled: 0,
     plans: [
-      { ...planRow, nameEn: 'Solo', nameAr: 'باقة', active: 3, monthly: 1497 },
-      { ...planRow, active: 1, monthly: 1001 },
+      { ...planRow, kind: 'PUBLIC', nameEn: 'Solo', nameAr: 'باقة', active: 3, monthly: 1497 },
+      { ...planRow, kind: 'CUSTOM', active: 1, monthly: 1001 },
+      { ...planRow, kind: 'NOT_CHOSEN', trialing: 4 },
     ],
   },
 };
 
+const values = (doctors: number | null) => [
+  { feature: 'DOCTORS', counted: true, built: true, enabled: true, maximum: doctors },
+  { feature: 'BRANCHES', counted: true, built: false, enabled: true, maximum: 2 },
+  { feature: 'ALL_BRANCHES_DASHBOARD', counted: false, built: false, enabled: true },
+  { feature: 'BRANCH_MANAGER', counted: false, built: false, enabled: false },
+];
+const version = (versionNo: number, status: string, price: number, more: object = {}) => ({
+  ...{ id: 100 + versionNo, versionNo, status, price, nameAr: 'سولو', nameEn: 'Solo', billingInterval: 'MONTHLY', revision: 3 },
+  ...{ onSaleFrom: status === 'DRAFT' ? null : '2027-01-01', updatedAt: '2027-01-01T10:00:00Z', updatedBy: 'admin.one', clinics: 0 },
+  values: values(1),
+  ...more,
+});
+const PLAN = {
+  ...{ id: 1, code: 'SOLO', onSale: true, clinics: 5, monthly: 2495 },
+  versions: [
+    version(3, 'DRAFT', 649, { values: values(2) }),
+    version(2, 'CURRENT', 599, { clinics: 2 }),
+    version(1, 'OLD', 499, { clinics: 3 }),
+  ],
+};
+const move = (clinicId: number, clinicName: string, more: object) => ({
+  ...{ clinicId, clinicName, status: 'ACTIVE', versionNo: 1, price: 499, from: '2027-03-31', atOnce: false, over: [] },
+  ...more,
+});
+
 const answers: Record<string, unknown> = {
+  'api/admin/ex/packages/1/moves': [
+    move(7, 'Smile Clinic', { over: ['DOCTORS'] }),
+    move(8, 'Moving Clinic', { waiting: 'MOVE' }),
+    move(9, 'Busy Clinic', { waiting: 'OTHER', from: null }),
+  ],
+  'api/admin/ex/packages/1': PLAN,
+  'api/admin/ex/packages': [PLAN],
+  'api/admin/ex/features': [
+    { feature: 'DOCTORS', counted: true, built: true, included: 9, mode: 'ON', clinics: [] },
+    { feature: 'BRANCH_MANAGER', counted: false, built: false, included: 2, mode: 'CHOSEN', clinics: [{ id: 3, name: 'Pilot Clinic' }] },
+  ],
+  'api/admin/ex/app-releases': [{ platform: 'ANDROID', oldestVersion: null, newestVersion: '1.3.0' }],
+  'api/admin/ex/subscription-settings': { trialDays: 14, graceDays: 7, updatedAt: '2027-01-01T10:00:00Z', updatedBy: 'system' },
   'api/admin/ex/dashboard': DASHBOARD,
   'api/admin/ex/clinics?': [CLINIC],
   'api/admin/ex/clinics/7/overview': OVERVIEW,
@@ -356,8 +400,9 @@ describe('The console', () => {
   it('shows management the subscription without any action', async () => {
     open('ROLE_MANAGEMENT', '/ex/admin/clinics/7/subscription');
     expect(await screen.findByText('SUB-9')).not.toBeNull();
-    expect(screen.queryByText('1 of 1')).not.toBeNull();
-    expect(screen.queryByText('2, no maximum')).not.toBeNull();
+    expect(screen.queryByText('An exception')).not.toBeNull();
+    expect(screen.queryByText('Add exception')).toBeNull();
+    expect(screen.queryByText('End it')).toBeNull();
     expect(screen.queryByText(/can't change it until its subscription is paid/)).not.toBeNull();
     expect(screen.queryByText('Automatic')).not.toBeNull();
     ['Record payment', 'Void', 'Settle', 'Mark as refunded', 'Change plan', 'Give free period'].forEach(action =>
@@ -415,8 +460,106 @@ describe('The console', () => {
     fireEvent.submit(document.querySelector('[data-cy="reasonDialog"]')!);
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith('api/admin/ex/clinics/7/subscription/plan', {
-        custom: { billingInterval: 'MONTHLY', price: 2500, maxDoctors: 8, maxReceptionists: null },
+        custom: { billingInterval: 'MONTHLY', price: 2500, maxDoctors: 8 },
         reason: 'big clinic',
+      }),
+    );
+  });
+
+  const submit = (cy: string) => fireEvent.submit(document.querySelector(`[data-cy="${cy}"]`)!);
+  const because = (text: string) => fireEvent.change(document.querySelector('#support-reason')!, { target: { value: text } });
+
+  it.each([
+    ['ROLE_ADMIN', true],
+    ['ROLE_OPS', false],
+    ['ROLE_MANAGEMENT', false],
+  ])('lets %s see the plans, and only an admin change them', async (role, changes) => {
+    open(role, '/ex/admin/plans/1');
+    expect((await screen.findAllByText('What changes')).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Publish')).toHaveLength(changes ? 1 : 0);
+    expect(screen.queryAllByText('Edit the draft')).toHaveLength(changes ? 1 : 0);
+  });
+
+  it('saves the whole draft with the revision it started from, and publishes it', async () => {
+    const put = vi.spyOn(axios, 'put').mockResolvedValue({ data: PLAN });
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: PLAN });
+    open('ROLE_ADMIN', '/ex/admin/plans/1');
+    fireEvent.click(await screen.findByText('Edit the draft'));
+    fireEvent.change(screen.getByLabelText('Most doctors'), { target: { value: '' } });
+    submit('planForm');
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.lastCall![1]).toMatchObject({
+      revision: 3,
+      price: 649,
+      values: [
+        { feature: 'DOCTORS', enabled: true, maximum: null },
+        { feature: 'BRANCHES', enabled: true, maximum: 2 },
+        { feature: 'ALL_BRANCHES_DASHBOARD', enabled: true, maximum: null },
+        { feature: 'BRANCH_MANAGER', enabled: false, maximum: null },
+      ],
+    });
+    fireEvent.click(await screen.findByText('Publish'));
+    submit('reasonDialog');
+    await waitFor(() => expect(post).toHaveBeenCalledWith('api/admin/ex/packages/1/publish', { revision: 3, from: null }));
+  });
+
+  it('moves only the chosen clinics, never one with another change waiting', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: [] });
+    open('ROLE_ADMIN', '/ex/admin/plans/1/clinics');
+    await screen.findByText('Busy Clinic');
+    expect(screen.queryByLabelText('Choose Busy Clinic')).toBeNull();
+    fireEvent.click(await screen.findByText('Choose all'));
+    fireEvent.click(screen.getByText('Move (1)'));
+    because('new price');
+    submit('reasonDialog');
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('api/admin/ex/packages/1/moves', { versionId: 102, clinicIds: [7], reason: 'new price' }),
+    );
+  });
+
+  it('switches a feature for chosen clinics', async () => {
+    const put = vi.spyOn(axios, 'put').mockResolvedValue({ data: [] });
+    open('ROLE_ADMIN', '/ex/admin/features');
+    expect(await screen.findByText('Pilot Clinic')).not.toBeNull();
+    fireEvent.click(screen.getAllByText('Change')[0]);
+    fireEvent.click(await screen.findByLabelText(/Smile Clinic/));
+    because('second pilot');
+    submit('reasonDialog');
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('api/admin/ex/features/BRANCH_MANAGER', {
+        mode: 'CHOSEN',
+        clinicIds: [3, 7],
+        reason: 'second pilot',
+      }),
+    );
+  });
+
+  it('changes the trial and grace', async () => {
+    const put = vi.spyOn(axios, 'put').mockResolvedValue({ data: {} });
+    open('ROLE_ADMIN', '/ex/admin/trial');
+    fireEvent.click(await screen.findByText('Change'));
+    fireEvent.change(screen.getByLabelText('Days of trial'), { target: { value: '30' } });
+    because('campaign');
+    submit('reasonDialog');
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('api/admin/ex/subscription-settings', { trialDays: 30, graceDays: 7, reason: 'campaign' }),
+    );
+  });
+
+  it('gives one clinic an exception, which operations must end', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: SUBSCRIPTION });
+    open('ROLE_OPS', '/ex/admin/clinics/7/subscription');
+    expect(await screen.findByText('pilot')).not.toBeNull();
+    fireEvent.click(screen.getByText('Add exception'));
+    expect((screen.getByLabelText('Last day') as HTMLInputElement).required).toBe(true);
+    fireEvent.change(screen.getByLabelText('Most doctors'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '2027-02-20' } });
+    because('locum');
+    submit('reasonDialog');
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('api/admin/ex/clinics/7/subscription/exceptions', {
+        ...{ feature: 'DOCTORS', enabled: true, maximum: 3 },
+        ...{ lastDay: '2027-02-20', reason: 'locum' },
       }),
     );
   });

@@ -2,6 +2,7 @@ package com.remotiex.clinicos.service.ex.dto;
 
 import com.remotiex.clinicos.domain.enumeration.MemberRole;
 import com.remotiex.clinicos.domain.enumeration.MemberStatus;
+import com.remotiex.clinicos.domain.enumeration.PlanFeature;
 import java.util.List;
 
 /** The authenticated caller and their clinic memberships (GET /api/ex/me). */
@@ -27,6 +28,7 @@ public record MeDtoEx(Long userProfileId, String fullName, String phone, List<Me
         MemberStatus status,
         boolean doctor,
         boolean setupDone,
-        boolean readOnly
+        boolean readOnly,
+        List<PlanFeature> features
     ) {}
 }

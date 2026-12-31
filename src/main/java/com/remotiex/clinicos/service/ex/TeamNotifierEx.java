@@ -7,7 +7,7 @@ import com.remotiex.clinicos.domain.PaymobAttempt;
 import com.remotiex.clinicos.domain.SubscriptionCard;
 import com.remotiex.clinicos.domain.SubscriptionInvoice;
 import com.remotiex.clinicos.domain.SubscriptionPayment;
-import com.remotiex.clinicos.domain.SubscriptionPlan;
+import com.remotiex.clinicos.domain.SubscriptionPlanVersion;
 import com.remotiex.clinicos.domain.enumeration.BillingInterval;
 import com.remotiex.clinicos.domain.enumeration.PaymobPurpose;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionInvoiceKind;
@@ -34,7 +34,8 @@ public class TeamNotifierEx {
     public void clinicSignedUp(ClinicSubscription subscription) {
         boolean trial = subscription.getStatus() == SubscriptionStatus.TRIALING;
         message(trial ? ":hospital: *New clinic*" : ":hospital: *New clinic of an existing owner*", subscription)
-            .line("Plan", plan(subscription.getPlan()))
+            .line("Package", trial ? null : plan(subscription.getPlanVersion()))
+            .line("Clicked", subscription.getWantedPlan() == null ? null : subscription.getWantedPlan().getCode())
             .line("Trial until", trial ? subscription.getCoveredUntil().minusDays(1) : null)
             .send();
     }
@@ -47,7 +48,7 @@ public class TeamNotifierEx {
                 ? ":arrow_up: *Upgrade paid*"
                 : ":moneybag: *Subscription renewed*";
         message(title, invoice.getSubscription())
-            .line("Plan", plan(invoice.getPlan()))
+            .line("Plan", plan(invoice.getPlanVersion()))
             .line("Amount", amount(payment.getAmount()) + " with VAT")
             .line("Paid by", method(payment.getMethod()))
             .line("Invoice", SubscriptionServiceEx.number(invoice))
@@ -58,23 +59,38 @@ public class TeamNotifierEx {
     /** The trial or the paid period is over, and no saved card can pay for the next one. */
     public void unpaidWithoutCard(ClinicSubscription subscription, SubscriptionInvoice invoice) {
         message(":identification_card: *Payment due, no saved card*", subscription)
-            .line("Plan", plan(invoice.getPlan()))
+            .line("Plan", plan(invoice.getPlanVersion()))
             .line("Amount", amount(invoice.getTotalAmount()) + " with VAT")
             .line("Invoice", SubscriptionServiceEx.number(invoice))
-            .line("Read-only from", subscription.getCoveredUntil().plusDays(SubscriptionRulesEx.GRACE_DAYS))
+            .line("Read-only from", subscription.getCoveredUntil().plusDays(subscription.getGraceDays()))
+            .send();
+    }
+
+    /** @param fits the package we suggest to the owner, or null when none has room */
+    public void endedWithoutPackage(ClinicSubscription subscription, SubscriptionPlanVersion fits) {
+        message(":grey_question: *Time is up, no package chosen*", subscription)
+            .line("Fits", plan(fits))
+            .line("Read-only from", subscription.getCoveredUntil().plusDays(subscription.getGraceDays()))
             .send();
     }
 
     public void readOnly(ClinicSubscription subscription) {
         boolean cancelled = Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd());
         message(":lock: *Clinic is now read-only*", subscription)
-            .line("Reason", cancelled ? "The subscription was cancelled" : "The invoice wasn't paid")
+            .line(
+                "Reason",
+                cancelled
+                    ? "The subscription was cancelled"
+                    : subscription.getPlanVersion() == null
+                        ? "No package was chosen"
+                        : "The invoice wasn't paid"
+            )
             .send();
     }
 
     public void cancelled(ClinicSubscription subscription, String reason) {
         message(":octagonal_sign: *Subscription cancelled*", subscription)
-            .line("Plan", plan(subscription.getPlan()))
+            .line("Plan", plan(subscription.getPlanVersion()))
             .line("Works until", subscription.getCoveredUntil().minusDays(1))
             .line("By", actor())
             .line("Reason", reason)
@@ -130,7 +146,10 @@ public class TeamNotifierEx {
         return new Message(title).line("Clinic", clinic.getName() + " (no. " + clinic.getId() + ")");
     }
 
-    private static String plan(SubscriptionPlan plan) {
+    private static String plan(SubscriptionPlanVersion plan) {
+        if (plan == null) {
+            return null;
+        }
         String interval = plan.getBillingInterval() == BillingInterval.YEARLY ? "yearly" : "monthly";
         return plan.getNameEn() + ", " + interval;
     }

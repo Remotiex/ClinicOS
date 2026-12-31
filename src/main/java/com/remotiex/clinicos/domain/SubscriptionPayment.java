@@ -53,7 +53,7 @@ public class SubscriptionPayment implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "subscription", "plan" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "subscription", "planVersion" }, allowSetters = true)
     private SubscriptionInvoice invoice;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here

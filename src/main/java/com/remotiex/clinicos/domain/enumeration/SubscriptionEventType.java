@@ -16,4 +16,6 @@ public enum SubscriptionEventType {
     READ_ONLY,
     CANCELLED,
     RESUMED,
+    PLAN_OUTGROWN,
+    SCHEDULE_CANCELLED,
 }

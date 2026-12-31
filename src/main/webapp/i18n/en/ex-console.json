@@ -63,7 +63,11 @@
       "system": "System",
       "development": "Development",
       "notices": "Notices",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "offer": "Plans and features",
+      "plans": "Plans",
+      "features": "Feature switches",
+      "trial": "Trial and grace"
     },
     "error": {
       "offline": "Couldn't reach the server. Check your connection and try again.",
@@ -252,7 +256,9 @@
         "USE_CARD": "Changed the default card",
         "REMOVE_CARD": "Removed a saved card",
         "RESOLVE_CHARGE": "Settled a card charge by hand",
-        "REFUND": "Marked a payment as refunded"
+        "REFUND": "Marked a payment as refunded",
+        "MOVE": "Moved to a new version of its plan",
+        "CANCEL_MOVE": "Cancelled a move to a new version"
       },
       "Notice": {
         "PUBLISH": "Published a notice",
@@ -266,6 +272,10 @@
       },
       "ShiftInstance": {
         "SUBSTITUTE": "Gave a shift to another doctor"
+      },
+      "EntitlementOverride": {
+        "ADD_EXCEPTION": "Added an exception to the plan",
+        "END_EXCEPTION": "Ended an exception to the plan"
       }
     },
     "attention": {
@@ -376,10 +386,6 @@
         "READ_ONLY": "Unpaid since"
       },
       "until": "Until {{ day }}",
-      "doctors": "Active doctors",
-      "receptionists": "Active receptionists",
-      "used": "{{ used }} of {{ max }}",
-      "usedUnlimited": "{{ used }}, no maximum",
       "grace": "The status changes to read-only on {{ day }} unless the invoice is paid.",
       "readOnlyNow": "The clinic can view and export its data but can't change it until its subscription is paid.",
       "next": "Moves to {{ plan }} on {{ day }}.",
@@ -392,7 +398,7 @@
         "READ_ONLY": "Read-only"
       },
       "invoices": "Invoices",
-      "noInvoices": "No invoices yet. The first one is issued 7 days before the trial or free period ends.",
+      "noInvoices": "No invoices yet. The first one is issued once a plan is chosen, from 7 days before the trial or free period ends.",
       "number": "Invoice",
       "for": "For",
       "total": "Total",
@@ -429,7 +435,9 @@
         "PAST_DUE": "Became unpaid",
         "READ_ONLY": "Became read-only",
         "CANCELLED": "Cancelled",
-        "RESUMED": "Resumed"
+        "RESUMED": "Resumed",
+        "PLAN_OUTGROWN": "Outgrew its plan, has to choose again",
+        "SCHEDULE_CANCELLED": "Plan change cancelled"
       },
       "freeUntil": "First day that isn't free",
       "freeUntilHint": "The next period starts on this day.",
@@ -441,7 +449,6 @@
         "interval": "Paid",
         "price": "Price before VAT, in EGP",
         "maxDoctors": "Most doctors",
-        "maxReceptionists": "Most receptionists",
         "emptyUnlimited": "Leave empty for no maximum."
       },
       "trial": {
@@ -516,7 +523,11 @@
         "do": "Mark as refunded",
         "title": "Has the money been returned?",
         "body": "Return it in Paymob first. A refund there usually shows here by itself. Use this only if it does not, or if you returned the money another way."
-      }
+      },
+      "notChosen": "Not chosen yet",
+      "fits": "{{ plan }} fits them",
+      "clicked": "Clicked {{ plan }} before signing up",
+      "version": "version {{ version }}"
     },
     "notices": {
       "language": "en",
@@ -559,7 +570,7 @@
       "period": "{{ from }} to {{ to }}. Counted {{ at }}.",
       "recurring": {
         "title": "Recurring revenue",
-        "subtitle": "Subscriptions as a steady income, before VAT. A clinic counts from its first payment until it becomes read-only, so also during its 7 days of grace. Trials and free periods don't count.",
+        "subtitle": "Subscriptions as a steady income, before VAT. A clinic counts from its first payment until it becomes read-only, so also during its days of grace. Trials and free periods don't count.",
         "monthly": "MRR",
         "monthlyHint": "Monthly recurring revenue, now. A yearly price counts as one twelfth.",
         "annual": "ARR",
@@ -601,12 +612,13 @@
         "title": "Clinics by plan, now",
         "empty": "No clinic has a subscription yet.",
         "plan": "Plan",
-        "custom": "Custom plans",
         "trialing": "Trial",
         "active": "Paying",
         "comped": "Free",
         "pastDue": "Unpaid",
-        "readOnly": "Read-only"
+        "readOnly": "Read-only",
+        "CUSTOM": "Custom plans",
+        "NOT_CHOSEN": "Not chosen yet"
       },
       "growth": {
         "title": "Growth",
@@ -641,6 +653,196 @@
         "recordedHidden": "Recorded by clinics",
         "recordedHiddenHint": "Shown once at least 3 clinics have recorded payments in this period, so it can't give away what one clinic takes."
       }
+    },
+    "plans": {
+      "title": "Plans",
+      "subtitle": "What clinics can subscribe to. Custom plans are on their clinic's page.",
+      "plan": "Plan",
+      "price": "Price before VAT",
+      "clinics": "Clinics",
+      "monthly": "Income a month",
+      "statusTitle": "Status",
+      "sold": "On sale",
+      "notSold": "Not on sale",
+      "neverPublished": "Never published",
+      "hasDraft": "Has a draft",
+      "empty": "There are no plans yet.",
+      "new": "New plan",
+      "newSubtitle": "It starts as a draft. Nobody can choose it before you publish it.",
+      "on": "Yes",
+      "off": "No",
+      "noLimit": "No limit",
+      "notBuilt": "Not built yet: the app can't do this.",
+      "feature": {
+        "DOCTORS": "Doctors",
+        "BRANCHES": "Branches",
+        "ALL_BRANCHES_DASHBOARD": "Dashboard for all branches",
+        "BRANCH_MANAGER": "Branch managers"
+      },
+      "form": {
+        "edit": "Next version",
+        "code": "Code",
+        "codeHint": "Capital letters, such as CENTRE. The website's links use it, and it can't change later.",
+        "nameAr": "Name in Arabic",
+        "nameEn": "Name in English",
+        "interval": "Paid",
+        "price": "Price before VAT, in EGP",
+        "most": {
+          "DOCTORS": "Most doctors",
+          "BRANCHES": "Most branches"
+        },
+        "emptyHint": "Leave empty for no limit.",
+        "save": "Save the draft",
+        "cancel": "Cancel"
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "SCHEDULED": "Waiting for its day",
+        "CURRENT": "On sale",
+        "OLD": "Old"
+      },
+      "summary": "Clinics: {{ clinics }}. Income a month: {{ monthly }}.",
+      "notSoldNote": "New clinics can't choose this plan. Clinics that have it keep it.",
+      "compare": "What changes",
+      "includes": "What it includes",
+      "what": "What",
+      "now": "On sale now",
+      "draft": "Draft",
+      "from": "From {{ day }}",
+      "savedBy": "Last saved by {{ who }} on {{ day }}.",
+      "edit": "Edit",
+      "editDraft": "Edit the draft",
+      "publish": {
+        "do": "Publish",
+        "title": "Publish this version?",
+        "body": "New clinics get it. Clinics that already have the plan keep their price and limits until you move them. A published version can't be changed. If the price changes, also change it on the website, which doesn't update by itself.",
+        "from": "On sale from",
+        "fromHint": "Leave empty for now."
+      },
+      "deleteDraft": {
+        "do": "Delete the draft",
+        "title": "Delete the draft?",
+        "body": "What is on sale doesn't change."
+      },
+      "withdraw": {
+        "do": "Back to draft",
+        "title": "Take the coming version back?",
+        "body": "It becomes a draft again, and nothing changes on its day."
+      },
+      "stopSelling": {
+        "do": "Stop selling",
+        "title": "Stop selling this plan?",
+        "body": "New clinics can't choose it any more. Clinics that have it keep it. Also take it off the website."
+      },
+      "sell": {
+        "do": "Sell it again",
+        "title": "Sell this plan again?",
+        "body": "New clinics can choose it."
+      },
+      "older": "Clinics on older versions",
+      "olderNote": "Clinics with an older version: {{ clinics }}. They keep their price and limits until you move them.",
+      "seeOlder": "See them",
+      "history": "All versions",
+      "version": "Version",
+      "onSaleFrom": "On sale from",
+      "moves": {
+        "subtitle": "On sale now: {{ price }}, before VAT.",
+        "do": "Move ({{ clinics }})",
+        "all": "Choose all",
+        "none": "Choose none",
+        "empty": "Every clinic has the version on sale.",
+        "clinic": "Clinic",
+        "choose": "Choose {{ clinic }}",
+        "pays": "Pays now",
+        "willPay": "Will pay",
+        "from": "Would start",
+        "over": "Uses more than allowed",
+        "overNote": "They keep what they have, but can't add more.",
+        "atOnce": "At once: nothing gets dearer or less",
+        "waiting": "Scheduled",
+        "other": "Another plan change is waiting",
+        "actions": "Actions",
+        "title": "Move these clinics?",
+        "body": "Each one moves on the day shown. Owners see it in the app from today. A dearer price starts with the first renewal at least 30 days from now.",
+        "cancel": {
+          "do": "Cancel the move",
+          "title": "Cancel this move?",
+          "body": "{{ clinic }} keeps its price and limits."
+        }
+      },
+      "switches": {
+        "title": "Feature switches",
+        "subtitle": "Turn a feature off for everyone when something is wrong, or start it with a few clinics. A clinic also needs the feature in its plan.",
+        "included": "Clinics that have it in their plan",
+        "for": "Works for",
+        "mode": {
+          "ON": "Everyone",
+          "CHOSEN": "Chosen clinics only",
+          "OFF": "Nobody"
+        },
+        "last": "Last change",
+        "do": "Change",
+        "save": "Save",
+        "body": "It takes effect at once.",
+        "find": "Find a clinic"
+      },
+      "releases": {
+        "title": "App versions",
+        "subtitle": "Older apps are asked to update. One below the oldest version stops working until it is updated.",
+        "platform": "App",
+        "name": {
+          "ANDROID": "Android",
+          "IOS": "iPhone",
+          "WEB": "Website"
+        },
+        "newest": "Newest version",
+        "newestHint": "Older ones see a message that they can update.",
+        "oldest": "Oldest that still works",
+        "oldestHint": "Older ones must update. Leave empty to allow all.",
+        "do": "Change",
+        "save": "Save",
+        "body": "Write a version only after it can be downloaded."
+      },
+      "trial": {
+        "title": "Trial and grace",
+        "subtitle": "For all clinics.",
+        "trialDays": "Days of trial",
+        "graceDays": "Days of grace before read-only",
+        "newOnly": "A new trial length is only for clinics that sign up later.",
+        "longerGrace": "A longer grace helps every clinic at once.",
+        "shorterGrace": "A shorter grace starts with each clinic's next period.",
+        "landing": "The sign-up page shows the new trial length by itself. The website doesn't.",
+        "do": "Change",
+        "save": "Save",
+        "body": "Read the notes on this page first."
+      },
+      "clinic": {
+        "title": "What the clinic has",
+        "allowed": "Allowed",
+        "used": "Used",
+        "source": "Why",
+        "from": {
+          "PACKAGE": "Its plan",
+          "TRIAL": "No limits before it pays",
+          "EXCEPTION": "An exception",
+          "SWITCHED_OFF": "Switched off by us"
+        },
+        "until": "Until {{ day }}",
+        "noEnd": "Without an end",
+        "lastDay": "Last day",
+        "lastDayHint": "Leave empty for an exception without an end.",
+        "add": {
+          "do": "Add exception",
+          "title": "Add an exception?",
+          "body": "Only for this clinic. It replaces an earlier exception for the same feature.",
+          "bodyOps": "Only for this clinic, for up to 30 days. An admin can give a longer one."
+        },
+        "end": {
+          "do": "End it",
+          "title": "End this exception?",
+          "body": "The clinic goes back to its plan. Nobody is removed: it only can't add more."
+        }
+      }
     }
   },
   "error": {
@@ -648,7 +850,6 @@
     "teamaccount": "This account belongs to the Clinic OS team, so its password can't be reset here.",
     "noaccount": "This person has no account to sign in with.",
     "cannotchangeowner": "The owner can't be deactivated.",
-    "planlimit": "The clinic's plan has no room for them. Change the plan first.",
     "invoiceopen": "There is already an unpaid invoice.",
     "sameplan": "The clinic already has this plan.",
     "stafftoomany": "The clinic has more active staff than this plan allows.",
@@ -663,6 +864,21 @@
     "invoiceclosed": "This invoice is already paid or void. Reload the page.",
     "notunconfirmed": "This charge has been settled, or is less than an hour old.",
     "norefund": "This payment doesn't need a refund any more.",
-    "noticelastday": "The last day has already passed."
+    "noticelastday": "The last day has already passed.",
+    "nopackage": "The clinic hasn't chosen a plan yet.",
+    "draftchanged": "Someone changed the draft in the meantime ({{ name }}). Reload the page.",
+    "versionscheduled": "The next version is waiting for its day. Take it back to draft first.",
+    "codeexists": "There is already a plan with this code.",
+    "invalidvalues": "A value doesn't fit its feature.",
+    "invalidday": "Choose today or a later day.",
+    "notscheduled": "No version is waiting for its day. Reload the page.",
+    "lastpackage": "New clinics need at least one plan to choose.",
+    "versionchanged": "Another version is on sale now. Reload the page.",
+    "changewaiting": "Another change is already waiting for one of these clinics. Reload the page.",
+    "moveinvoiced": "The invoice for the new version is already out.",
+    "nomove": "No move is waiting for this clinic.",
+    "noclinics": "Choose at least one clinic.",
+    "invalidversions": "The oldest version can't be newer than the newest, and needs a newest version.",
+    "exceptiontoolong": "Choose a last day within 30 days. Only an admin can give a longer exception."
   }
 }

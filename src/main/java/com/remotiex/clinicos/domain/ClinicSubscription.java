@@ -1,5 +1,6 @@
 package com.remotiex.clinicos.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
@@ -35,12 +36,11 @@ public class ClinicSubscription implements Serializable {
     private SubscriptionStatus status;
 
     /**
-     * Before VAT, per billing interval. Later changes to the plan's price don't change it.
+     * Before VAT, per billing interval. Empty until a package is chosen.
      */
-    @Schema(description = "Before VAT, per billing interval. Later changes to the plan's price don't change it.", required = true)
-    @NotNull
+    @Schema(description = "Before VAT, per billing interval. Empty until a package is chosen.")
     @DecimalMin(value = "0")
-    @Column(name = "agreed_price", precision = 21, scale = 2, nullable = false)
+    @Column(name = "agreed_price", precision = 21, scale = 2)
     private BigDecimal agreedPrice;
 
     /**
@@ -83,16 +83,30 @@ public class ClinicSubscription implements Serializable {
     @Column(name = "annual_revenue", precision = 21, scale = 2, nullable = false)
     private BigDecimal annualRevenue;
 
+    /**
+     * Days from the end of the cover until the clinic is read-only.
+     */
+    @Schema(description = "Days from the end of the cover until the clinic is read-only.", required = true)
+    @NotNull
+    @Min(value = 0)
+    @Max(value = 30)
+    @Column(name = "grace_days", nullable = false)
+    private Integer graceDays;
+
     @ManyToOne(optional = false)
     @NotNull
     private Clinic clinic;
 
-    @ManyToOne(optional = false)
-    @NotNull
-    private SubscriptionPlan plan;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnoreProperties(value = { "plan" }, allowSetters = true)
+    private SubscriptionPlanVersion planVersion;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private SubscriptionPlan nextPlan;
+    @JsonIgnoreProperties(value = { "plan" }, allowSetters = true)
+    private SubscriptionPlanVersion nextVersion;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private SubscriptionPlan wantedPlan;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -200,6 +214,19 @@ public class ClinicSubscription implements Serializable {
         this.annualRevenue = annualRevenue;
     }
 
+    public Integer getGraceDays() {
+        return this.graceDays;
+    }
+
+    public ClinicSubscription graceDays(Integer graceDays) {
+        this.setGraceDays(graceDays);
+        return this;
+    }
+
+    public void setGraceDays(Integer graceDays) {
+        this.graceDays = graceDays;
+    }
+
     public Clinic getClinic() {
         return this.clinic;
     }
@@ -213,29 +240,42 @@ public class ClinicSubscription implements Serializable {
         return this;
     }
 
-    public SubscriptionPlan getPlan() {
-        return this.plan;
+    public SubscriptionPlanVersion getPlanVersion() {
+        return this.planVersion;
     }
 
-    public void setPlan(SubscriptionPlan subscriptionPlan) {
-        this.plan = subscriptionPlan;
+    public void setPlanVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.planVersion = subscriptionPlanVersion;
     }
 
-    public ClinicSubscription plan(SubscriptionPlan subscriptionPlan) {
-        this.setPlan(subscriptionPlan);
+    public ClinicSubscription planVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.setPlanVersion(subscriptionPlanVersion);
         return this;
     }
 
-    public SubscriptionPlan getNextPlan() {
-        return this.nextPlan;
+    public SubscriptionPlanVersion getNextVersion() {
+        return this.nextVersion;
     }
 
-    public void setNextPlan(SubscriptionPlan subscriptionPlan) {
-        this.nextPlan = subscriptionPlan;
+    public void setNextVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.nextVersion = subscriptionPlanVersion;
     }
 
-    public ClinicSubscription nextPlan(SubscriptionPlan subscriptionPlan) {
-        this.setNextPlan(subscriptionPlan);
+    public ClinicSubscription nextVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.setNextVersion(subscriptionPlanVersion);
+        return this;
+    }
+
+    public SubscriptionPlan getWantedPlan() {
+        return this.wantedPlan;
+    }
+
+    public void setWantedPlan(SubscriptionPlan subscriptionPlan) {
+        this.wantedPlan = subscriptionPlan;
+    }
+
+    public ClinicSubscription wantedPlan(SubscriptionPlan subscriptionPlan) {
+        this.setWantedPlan(subscriptionPlan);
         return this;
     }
 
@@ -270,6 +310,7 @@ public class ClinicSubscription implements Serializable {
             ", nextPlanFrom='" + getNextPlanFrom() + "'" +
             ", cancelAtPeriodEnd='" + getCancelAtPeriodEnd() + "'" +
             ", annualRevenue=" + getAnnualRevenue() +
+            ", graceDays=" + getGraceDays() +
             "}";
     }
 }

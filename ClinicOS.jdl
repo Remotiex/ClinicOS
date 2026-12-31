@@ -63,6 +63,8 @@ enum QueuePolicy { STRICT_NUMBER, ARRIVAL_ORDER }
 enum FirstVisitFeeScope { NONE, CLINIC, DOCTOR }
 enum BillingInterval { MONTHLY, YEARLY }
 enum SubscriptionStatus { TRIALING, ACTIVE, COMPED, PAST_DUE, READ_ONLY }
+enum PlanFeature { DOCTORS, BRANCHES, ALL_BRANCHES_DASHBOARD, BRANCH_MANAGER }
+enum SwitchMode { ON, OFF, CHOSEN }
 enum SubscriptionInvoiceKind { RENEWAL, UPGRADE }
 enum SubscriptionInvoiceStatus { OPEN, PAID, VOIDED }
 /** CARD and WALLET come from Paymob, never from a person. */
@@ -72,7 +74,7 @@ enum PaymobPurpose { CHECKOUT, SAVE_CARD, CARD_CHARGE }
 enum PaymobStatus { PENDING, SUCCEEDED, DECLINED, NOT_SENT, REFUNDED }
 enum SubscriptionEventType {
   STARTED, INVOICED, PAID, INVOICE_VOIDED, PLAN_CHANGED, PLAN_SCHEDULED,
-  TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED
+  TRIAL_EXTENDED, COMPED, PAST_DUE, READ_ONLY, CANCELLED, RESUMED, PLAN_OUTGROWN, SCHEDULE_CANCELLED
 }
 
 enum AppPlatform { IOS, ANDROID, WEB }
@@ -343,25 +345,81 @@ entity AuditLog {
 /* ==================== SUBSCRIPTIONS ==================== */
 /* Clinics paying ClinicOS. Never joined to a clinic's own ledger, payments or receipts. */
 
-/** What a clinic can subscribe to. An empty limit means unlimited. */
+/** What a clinic can subscribe to. What it costs and includes is in its versions. */
 entity SubscriptionPlan {
   code String required unique maxlength(40)
+  /** False for a plan the ClinicOS team made for one clinic. */
+  isPublic Boolean required
+  /** False once we stopped selling it. The clinics that have it keep it. */
+  onSale Boolean required
+}
+
+/** Never edited once it has a first day on sale: a change is a new version. */
+entity SubscriptionPlanVersion {
+  versionNo Integer required min(1)
   nameAr String required maxlength(80)
   nameEn String required maxlength(80)
   billingInterval BillingInterval required
   /** Before VAT. */
   price BigDecimal required min(0)
-  maxDoctors Integer min(1)
-  maxReceptionists Integer min(0)
-  /** False for a plan the ClinicOS team made for one clinic. */
-  isPublic Boolean required
+  /** The first day new clinics get it. Empty for a draft. */
+  onSaleFrom LocalDate
+  /** How often it was saved, so that two people can't overwrite each other's draft. */
+  revision Integer required min(1)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
+  publishedAt Instant
+  publishedBy String maxlength(50)
+}
+
+/** What a version includes. A feature without a row is not included. */
+entity PlanEntitlement {
+  feature PlanFeature required
+  enabled Boolean required
+  /** For a feature that is counted. Empty means no limit. */
+  maximum Integer min(0)
+}
+
+/** An exception for one clinic. It counts instead of what the clinic's package says. */
+entity EntitlementOverride {
+  feature PlanFeature required
+  enabled Boolean required
+  maximum Integer min(0)
+  /** Empty for one without an end. */
+  lastDay LocalDate
+  reason String required maxlength(200)
+  createdAt Instant required
+  createdBy String required maxlength(50)
+  /** Set when it was ended early or replaced. */
+  endedAt Instant
+}
+
+/** Turns a feature off for a fault or a gradual start. Nothing to do with payment. No row means on. */
+entity FeatureSwitch {
+  feature PlanFeature required unique
+  mode SwitchMode required
+  reason String maxlength(200)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
+}
+
+/** A clinic the feature is on for while its switch is CHOSEN. */
+entity FeatureSwitchClinic {}
+
+/** One row, for all of ClinicOS. */
+entity SubscriptionSettings {
+  trialDays Integer required min(1) max(90)
+  /** From the end of the cover until the clinic is read-only. */
+  graceDays Integer required min(0) max(30)
+  updatedAt Instant required
+  updatedBy String required maxlength(50)
 }
 
 /** One per clinic. */
 entity ClinicSubscription {
   status SubscriptionStatus required
-  /** Before VAT, per billing interval. Later changes to the plan's price don't change it. */
-  agreedPrice BigDecimal required min(0)
+  /** Before VAT, per billing interval. Empty until a package is chosen. */
+  agreedPrice BigDecimal min(0)
   /** The first day that is not covered by the trial, a payment or a free period. */
   coveredUntil LocalDate required
   /** Day of the month that periods start on. Kept so that 31 January leads to 28 February, then 31 March. */
@@ -370,6 +428,8 @@ entity ClinicSubscription {
   cancelAtPeriodEnd Boolean required
   /** What the clinic pays us a year at its agreed price, before VAT. Zero before its first payment and once it is lost. */
   annualRevenue BigDecimal required min(0)
+  /** Days from the end of the cover until the clinic is read-only. */
+  graceDays Integer required min(0) max(30)
 }
 
 entity SubscriptionInvoice {
@@ -585,12 +645,19 @@ relationship ManyToOne {
 
   // One per clinic: the unique key is in *_ex_subscriptions.xml. OneToOne would add a query to every Clinic load.
   ClinicSubscription{clinic(name) required} to Clinic
-  ClinicSubscription{plan(code) required} to SubscriptionPlan
-  ClinicSubscription{nextPlan(code)} to SubscriptionPlan
+  SubscriptionPlanVersion{plan(code) required} to SubscriptionPlan
+  PlanEntitlement{planVersion required} to SubscriptionPlanVersion
+  EntitlementOverride{clinic(name) required} to Clinic
+  FeatureSwitchClinic{featureSwitch required} to FeatureSwitch
+  FeatureSwitchClinic{clinic(name) required} to Clinic
+  ClinicSubscription{planVersion} to SubscriptionPlanVersion
+  ClinicSubscription{nextVersion} to SubscriptionPlanVersion
+  ClinicSubscription{wantedPlan(code)} to SubscriptionPlan
   SubscriptionInvoice{subscription required} to ClinicSubscription
-  SubscriptionInvoice{plan(code) required} to SubscriptionPlan
+  SubscriptionInvoice{planVersion required} to SubscriptionPlanVersion
   SubscriptionPayment{invoice required} to SubscriptionInvoice
   SubscriptionEvent{subscription required} to ClinicSubscription
+  SubscriptionEvent{planVersion} to SubscriptionPlanVersion
   SubscriptionCard{subscription required} to ClinicSubscription
   PaymobAttempt{subscription required} to ClinicSubscription
   PaymobAttempt{invoice} to SubscriptionInvoice

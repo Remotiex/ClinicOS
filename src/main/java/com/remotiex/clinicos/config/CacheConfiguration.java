@@ -113,6 +113,12 @@ public class CacheConfiguration {
             createCache(cm, com.remotiex.clinicos.domain.Notice.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.NoticeRead.class.getName(), jcacheConfiguration);
             createCache(cm, com.remotiex.clinicos.domain.AppRelease.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionPlanVersion.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.PlanEntitlement.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.EntitlementOverride.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.FeatureSwitch.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.FeatureSwitchClinic.class.getName(), jcacheConfiguration);
+            createCache(cm, com.remotiex.clinicos.domain.SubscriptionSettings.class.getName(), jcacheConfiguration);
             // jhipster-needle-redis-add-entry
         };
     }

@@ -111,7 +111,7 @@ keep it and send it again once `readOnly` is false.
 | `alreadyresolved`, `missingamount` | complaint resolve |
 | `alreadyclosed` | day-close (a day closes once) |
 
-| `planlimit` | add staff, reactivate staff, copy staff — the clinic's ClinicOS plan has no room |
+| `notinpackage` | add a doctor, reactivate one, copy staff — the clinic's plan has no room or lacks the feature, named in `params` (`DOCTORS`). Never before the clinic has paid |
 | `planinuse`, `sameplan`, `stafftoomany` | owner choosing a ClinicOS plan |
 | `invalidperiod` | CSV export — no period, or longer than 366 days |
 | `samesource` | copy clinic — `targetClinicId == sourceClinicId` |
@@ -231,10 +231,17 @@ DayClosePreviewDtoEx { date, expectedCash, alreadyClosed, shiftsToClose, pending
 
 // What the clinic pays ClinicOS (owner only): GET /subscription, PUT /subscription/plan { planId }
 SubscriptionDtoEx    { status, plan, price, coveredUntil, daysLeft, graceUntil, cancelAtPeriodEnd, nextPlan,
-                       nextPlanFrom, doctors, receptionists, canChangePlan, plans[], invoices[],
+                       nextPlanFrom, doctors, canChangePlan, plans[], fitting[], suggested, wanted, invoices[],
                        onlinePayment, cards[], lastAttempt }
-SubscriptionPlanDtoEx { id, code, nameAr, nameEn, billingInterval, price, total, maxDoctors, maxReceptionists }
-                       price is before VAT, total includes it; a null maximum = unlimited
+                       plan and price are null until the owner has chosen; no invoice comes before that.
+                       fitting = ids of the plans with room now, cheapest first; suggested = the first of them;
+                       wanted = the plan clicked on the website before signing up
+SubscriptionPlanDtoEx { id, code, nameAr, nameEn, billingInterval, price, total, maxDoctors }
+                       one version of a plan, and id is the version's; price is before VAT, total includes it;
+                       a null maximum = no limit
+// No sign-in: GET /api/ex/public/offer → { trialDays }. POST /api/ex/onboarding takes an optional plan code.
+// GET /api/ex/me: each membership has features[], what the clinic may use now: DOCTORS, BRANCHES,
+// ALL_BRANCHES_DASHBOARD, BRANCH_MANAGER
 SubscriptionInvoiceDtoEx { id, number, kind, status, plan, firstDay, lastDay, netAmount, vatRate, vatAmount,
                        totalAmount, issuedAt, paidAt, paymentMethod, paymentReference }   lastDay is inclusive
 SubscriptionCardDtoEx { id, lastFour, brand, isDefault }
@@ -245,7 +252,9 @@ PaymobPageDtoEx      { url }     send the browser there; read the subscription a
                        DELETE /subscription/cards/{id} → SubscriptionDtoEx
 
 // From ClinicOS, any member: GET /notices, PUT /notices/{id}/read → 204
-NoticesDtoEx         { billing { reason, day } | null, notices[] }   billing: owners only, nothing due = null
+NoticesDtoEx         { billing { reason, day } | null, notices[] }   billing: owners only, nothing due = null.
+                       reason: TRIAL_ENDING, CHOOSE_PACKAGE, NO_PACKAGE, PACKAGE_CHANGES (day = its start),
+                       PAYMENT_DUE, UNPAID, CARD_DECLINED, ENDING, ENDED
 NoticeDtoEx          { id, kind, titleAr, titleEn, bodyAr, bodyEn, publishedAt, read }   read = in any clinic
 
 // CSV, owner only: GET /exports/{PATIENTS|VISITS|PAYMENTS|SETTLEMENTS}?from&to&lang=ar|en → text/csv

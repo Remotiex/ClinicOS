@@ -1137,3 +1137,43 @@ li:nth-child(n + 7) > .income-ex-tip {
     overflow-wrap: anywhere;
   }
 }
+
+.console-ex .changed-ex {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.console-ex .plain-ex {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.console-ex .moves-ex-actions {
+  margin-block-end: 1rem;
+}
+
+.console-ex .moves-ex-clinic {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.clinic-picker-ex {
+  margin-block-end: 1rem;
+}
+
+.console-ex .facts-ex small {
+  display: block;
+}
+
+.section-ex .table-ex-scroll + .row-actions-ex,
+.section-ex .note-ex + .row-actions-ex {
+  margin-block-start: 1rem;
+}

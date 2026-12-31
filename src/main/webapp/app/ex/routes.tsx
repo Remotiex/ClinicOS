@@ -10,6 +10,11 @@ import { NotFoundEx } from 'app/ex/console/entry-page.ex';
 import StaffAccountCreateEx from 'app/ex/console/staff-account-create.ex';
 import { DASHBOARD_AUTHORITIES, STAFF_AUTHORITIES, SUPPORT_AUTHORITIES } from 'app/ex/console/staff-roles.ex';
 import DashboardEx from 'app/ex/dashboard/dashboard.ex';
+import FeaturesEx from 'app/ex/plans/features.ex';
+import PlanClinicsEx from 'app/ex/plans/plan-clinics.ex';
+import { NewPlanEx, PlanEx } from 'app/ex/plans/plan.ex';
+import PlansEx from 'app/ex/plans/plans.ex';
+import TrialSettingsEx from 'app/ex/plans/trial-settings.ex';
 import PrivateRoute from 'app/shared/auth/private-route';
 import ErrorBoundaryRoutes from 'app/shared/error/error-boundary-routes';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -28,6 +33,12 @@ export default () => (
     <Route path="admin/attention" element={only(SUPPORT_AUTHORITIES, <AttentionEx />)} />
     <Route path="admin/messages" element={only(SUPPORT_AUTHORITIES, <MessagesEx />)} />
     <Route path="admin/notices" element={only(SUPPORT_AUTHORITIES, <NoticesEx />)} />
+    <Route path="admin/plans" element={only(STAFF_AUTHORITIES, <PlansEx />)} />
+    <Route path="admin/plans/new" element={only([Authority.ADMIN], <NewPlanEx />)} />
+    <Route path="admin/plans/:planId" element={only(STAFF_AUTHORITIES, <PlanEx />)} />
+    <Route path="admin/plans/:planId/clinics" element={only(STAFF_AUTHORITIES, <PlanClinicsEx />)} />
+    <Route path="admin/features" element={only(STAFF_AUTHORITIES, <FeaturesEx />)} />
+    <Route path="admin/trial" element={only(STAFF_AUTHORITIES, <TrialSettingsEx />)} />
     <Route path="admin/staff-accounts/new" element={only([Authority.ADMIN], <StaffAccountCreateEx />)} />
     <Route path="*" element={<NotFoundEx />} />
   </ErrorBoundaryRoutes>

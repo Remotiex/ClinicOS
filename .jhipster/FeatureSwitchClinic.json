@@ -1,0 +1,29 @@
+{
+  "annotations": {
+    "changelogDate": "20261231092525"
+  },
+  "applications": ["clinicos"],
+  "documentation": "A clinic the feature is on for while its switch is CHOSEN.",
+  "fields": [],
+  "incrementalChangelog": true,
+  "name": "FeatureSwitchClinic",
+  "relationships": [
+    {
+      "otherEntityName": "featureSwitch",
+      "relationshipName": "featureSwitch",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "name",
+      "otherEntityName": "clinic",
+      "relationshipName": "clinic",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one",
+      "relationshipValidateRules": "required"
+    }
+  ],
+  "searchEngine": "no",
+  "skipClient": true
+}

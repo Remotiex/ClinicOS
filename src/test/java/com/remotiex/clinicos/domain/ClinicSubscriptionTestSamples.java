@@ -11,14 +11,17 @@ public class ClinicSubscriptionTestSamples {
     private static final AtomicInteger intCount = new AtomicInteger(random.nextInt() + (2 * Short.MAX_VALUE));
 
     public static ClinicSubscription getClinicSubscriptionSample1() {
-        return new ClinicSubscription().id(1L).billingDay(1);
+        return new ClinicSubscription().id(1L).billingDay(1).graceDays(1);
     }
 
     public static ClinicSubscription getClinicSubscriptionSample2() {
-        return new ClinicSubscription().id(2L).billingDay(2);
+        return new ClinicSubscription().id(2L).billingDay(2).graceDays(2);
     }
 
     public static ClinicSubscription getClinicSubscriptionRandomSampleGenerator() {
-        return new ClinicSubscription().id(longCount.incrementAndGet()).billingDay(intCount.incrementAndGet());
+        return new ClinicSubscription()
+            .id(longCount.incrementAndGet())
+            .billingDay(intCount.incrementAndGet())
+            .graceDays(intCount.incrementAndGet());
     }
 }

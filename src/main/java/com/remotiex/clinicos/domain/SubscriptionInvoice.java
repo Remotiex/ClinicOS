@@ -91,12 +91,13 @@ public class SubscriptionInvoice implements Serializable {
 
     @ManyToOne(optional = false)
     @NotNull
-    @JsonIgnoreProperties(value = { "clinic", "plan", "nextPlan" }, allowSetters = true)
+    @JsonIgnoreProperties(value = { "clinic", "planVersion", "nextVersion", "wantedPlan" }, allowSetters = true)
     private ClinicSubscription subscription;
 
     @ManyToOne(optional = false)
     @NotNull
-    private SubscriptionPlan plan;
+    @JsonIgnoreProperties(value = { "plan" }, allowSetters = true)
+    private SubscriptionPlanVersion planVersion;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -256,16 +257,16 @@ public class SubscriptionInvoice implements Serializable {
         return this;
     }
 
-    public SubscriptionPlan getPlan() {
-        return this.plan;
+    public SubscriptionPlanVersion getPlanVersion() {
+        return this.planVersion;
     }
 
-    public void setPlan(SubscriptionPlan subscriptionPlan) {
-        this.plan = subscriptionPlan;
+    public void setPlanVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.planVersion = subscriptionPlanVersion;
     }
 
-    public SubscriptionInvoice plan(SubscriptionPlan subscriptionPlan) {
-        this.setPlan(subscriptionPlan);
+    public SubscriptionInvoice planVersion(SubscriptionPlanVersion subscriptionPlanVersion) {
+        this.setPlanVersion(subscriptionPlanVersion);
         return this;
     }
 

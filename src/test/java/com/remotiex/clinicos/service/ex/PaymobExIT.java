@@ -36,6 +36,7 @@ import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.service.ex.PaymobClientEx.Intention;
 import com.remotiex.clinicos.service.ex.PaymobClientEx.Order;
 import com.remotiex.clinicos.service.ex.dto.AdminAttentionEx;
+import com.remotiex.clinicos.service.ex.dto.PaymobCardFormDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionInvoiceDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
@@ -295,7 +296,12 @@ class PaymobExIT extends AbstractVisitExIT {
 
     @Test
     void savingACardCostsFivePoundsAndPaysNoInvoice() throws Exception {
-        service.saveCard(id);
+        PaymobCardFormDtoEx form = service.saveCard(id);
+        assertThat(form.url()).isEqualTo("https://paymob.test/page");
+        assertThat(form.publicKey()).isEqualTo("public");
+        assertThat(form.clientSecret()).isNotBlank();
+        assertThat(form.amount()).isEqualByComparingTo(last().getAmount());
+        assertThat(form.toString()).doesNotContain(form.clientSecret());
         assertThat(last().getAmount()).isEqualByComparingTo("5");
         assertThat(last().getInvoice()).isNull();
         send(paid(last(), 500), true);
@@ -308,6 +314,15 @@ class PaymobExIT extends AbstractVisitExIT {
         assertThat(now().status()).isEqualTo(PAST_DUE);
         assertThat(cards.findAll()).noneMatch(c -> c.getTokenCipher().contains("tok-1"));
         assertThat(callbacks.findAll()).noneMatch(c -> c.getPayload().contains("tok-1"));
+    }
+
+    @Test
+    void noCardFormWhilePaymobIsDown() {
+        doThrow(new IllegalStateException("down")).when(paymob).orderForSavingCard(any());
+        assertThatThrownBy(() -> service.saveCard(id)).isInstanceOfSatisfying(ResponseStatusException.class, e ->
+            assertThat(e.getStatusCode().value()).isEqualTo(502)
+        );
+        assertThat(now().lastAttempt().status()).isEqualTo(NOT_SENT);
     }
 
     @Test

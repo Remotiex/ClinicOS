@@ -23,21 +23,17 @@ public interface AdminDashboardRepositoryEx extends JpaRepository<Clinic, Long> 
 
     // --- Growth ---
 
-    @Query(
-        "select count(c) as created, " +
-            "coalesce(sum(case when " +
-            READY +
-            " then 1L else 0L end), 0L) as ready, " +
-            "coalesce(sum(case when exists (select 1 from BookingEvent e where e.clinic = c) then 1L else 0L end), 0L) as booked " +
-            "from Clinic c where c.createdAt >= :from and c.createdAt < :to"
-    )
-    NewClinics newClinics(@Param("from") Instant from, @Param("to") Instant to);
+    @Query("select count(c) from Clinic c where c.createdAt >= :from and c.createdAt < :to")
+    long newClinics(@Param("from") Instant from, @Param("to") Instant to);
 
-    interface NewClinics {
-        long getCreated();
-        long getReady();
-        long getBooked();
-    }
+    @Query("select count(c) from Clinic c where c.createdAt >= :from and c.createdAt < :to and " + READY)
+    long newClinicsReady(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query(
+        "select count(c) from Clinic c where c.createdAt >= :from and c.createdAt < :to " +
+            "and exists (select 1 from BookingEvent e where e.clinic = c)"
+    )
+    long newClinicsBooked(@Param("from") Instant from, @Param("to") Instant to);
 
     /** Reads only the events of the period, from the index on (at, clinic). */
     @Query("select count(distinct e.clinic.id) from BookingEvent e where e.at >= :from and e.at < :to")

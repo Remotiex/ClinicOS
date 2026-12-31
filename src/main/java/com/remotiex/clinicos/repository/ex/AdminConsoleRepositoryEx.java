@@ -23,31 +23,48 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
     /** Set up, old enough to judge, and nothing happened to any booking since the cutoff. */
-    String IDLE =
-        "(" + READY + " and c.createdAt < :cutoff and not exists (select 1 from BookingEvent e where e.clinic = c and e.at >= :cutoff))";
+    String IDLE = READY + " and c.createdAt < :cutoff and not exists (select 1 from BookingEvent e where e.clinic = c and e.at >= :cutoff)";
 
     String LAST_ACTIVITY = "(select max(e.at) from BookingEvent e where e.clinic = c)";
 
+    /**
+     * The opposite of READY, written out because brackets are too expensive to parse. "and" goes before "or", so each
+     * part repeats the filter.
+     */
+    String UNFINISHED =
+        ":filter = 'SETUP_UNFINISHED' and not " +
+        HAS_SERVICE +
+        " or :filter = 'SETUP_UNFINISHED' and not " +
+        HAS_SHIFT +
+        " or :filter = 'SETUP_UNFINISHED' and not " +
+        HAS_DOCTOR +
+        " or :filter = 'SETUP_UNFINISHED' and " +
+        HAS_DOCTOR_WITHOUT_PAY;
+
+    String OWNER = "exists (select 1 from ClinicMember o where o.clinic = c and o.role = " + ENUMS + "MemberRole.OWNER and ";
+
     /** @param filter a name of {@code AdminClinicFilterEx}. */
     @Query(
-        "select c from Clinic c where (:q = '' " +
+        "select k from Clinic k where k.id in (select c.id from Clinic c where :q = '' " +
             "or lower(c.name) like lower(concat('%', :q, '%')) " +
             "or lower(c.slug) like lower(concat('%', :q, '%')) " +
             "or lower(c.specialty) like lower(concat('%', :q, '%')) " +
             "or lower(c.address) like lower(concat('%', :q, '%')) " +
             "or c.phone like concat('%', :q, '%') " +
             "or c.whatsappNumber like concat('%', :q, '%') " +
-            "or exists (select 1 from ClinicMember o where o.clinic = c and o.role = " +
-            ENUMS +
-            "MemberRole.OWNER and (lower(o.userProfile.fullName) like lower(concat('%', :q, '%')) " +
-            "or o.userProfile.phone like concat('%', :q, '%')))) " +
-            "and (:filter = 'ALL' or (:filter = 'READY' and " +
+            "or " +
+            OWNER +
+            "lower(o.userProfile.fullName) like lower(concat('%', :q, '%'))) " +
+            "or " +
+            OWNER +
+            "o.userProfile.phone like concat('%', :q, '%'))) " +
+            "and k.id in (select c.id from Clinic c where :filter = 'ALL' or :filter = 'READY' and " +
             READY +
-            ") or (:filter = 'SETUP_UNFINISHED' and not " +
-            READY +
-            ") or (:filter = 'IDLE' and " +
+            " or " +
+            UNFINISHED +
+            " or :filter = 'IDLE' and " +
             IDLE +
-            ")) order by c.id desc"
+            ") order by k.id desc"
     )
     Page<Clinic> search(@Param("q") String q, @Param("filter") String filter, @Param("cutoff") Instant cutoff, Pageable page);
 
@@ -81,7 +98,16 @@ public interface AdminConsoleRepositoryEx extends JpaRepository<Clinic, Long> {
 
     // --- Needs attention ---
 
-    @Query("select c.id as clinicId, c.name as clinicName, 1L as total, c.createdAt as since from Clinic c where not " + READY)
+    @Query(
+        "select c.id as clinicId, c.name as clinicName, 1L as total, c.createdAt as since from Clinic c where not " +
+            HAS_SERVICE +
+            " or not " +
+            HAS_SHIFT +
+            " or not " +
+            HAS_DOCTOR +
+            " or " +
+            HAS_DOCTOR_WITHOUT_PAY
+    )
     List<ClinicIssue> setupUnfinished();
 
     @Query("select c.id as clinicId, c.name as clinicName, 1L as total, " + LAST_ACTIVITY + " as since from Clinic c where " + IDLE)

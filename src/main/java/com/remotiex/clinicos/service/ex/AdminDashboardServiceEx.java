@@ -5,7 +5,6 @@ import com.remotiex.clinicos.domain.enumeration.SubscriptionStatus;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Bookings;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Failed;
-import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.NewClinics;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.PlanCount;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Recorded;
 import com.remotiex.clinicos.repository.ex.AdminDashboardRepositoryEx.Unpaid;
@@ -84,12 +83,11 @@ public class AdminDashboardServiceEx {
     }
 
     private AdminDashboardEx.Growth growth(Instant from, Instant to) {
-        NewClinics created = figures.newClinics(from, to);
         return new AdminDashboardEx.Growth(
             figures.count(),
-            created.getCreated(),
-            created.getReady(),
-            created.getBooked(),
+            figures.newClinics(from, to),
+            figures.newClinicsReady(from, to),
+            figures.newClinicsBooked(from, to),
             figures.activeClinics(from, to)
         );
     }

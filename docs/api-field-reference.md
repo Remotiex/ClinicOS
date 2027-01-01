@@ -247,7 +247,10 @@ SubscriptionInvoiceDtoEx { id, number, kind, status, plan, firstDay, lastDay, ne
 SubscriptionCardDtoEx { id, lastFour, brand, isDefault }
 PaymobAttemptDtoEx   { id, purpose, status, invoiceId, startedAt, cardSaved }
 PaymobPageDtoEx      { url }     send the browser there; read the subscription again when it comes back
-                       POST /subscription/invoices/{id}/checkout, POST /subscription/cards → PaymobPageDtoEx
+                       POST /subscription/invoices/{id}/checkout → PaymobPageDtoEx
+PaymobCardFormDtoEx  { url, publicKey, clientSecret, amount }   for Paymob's card form in our own page, where the card
+                       is always saved; url is Paymob's hosted page for the same order; amount in EGP
+                       POST /subscription/cards → PaymobCardFormDtoEx
                        POST /subscription/invoices/{id}/card-payment, PUT /subscription/cards/{id}/default,
                        DELETE /subscription/cards/{id} → SubscriptionDtoEx
 

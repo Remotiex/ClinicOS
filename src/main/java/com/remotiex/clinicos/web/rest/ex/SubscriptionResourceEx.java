@@ -2,6 +2,7 @@ package com.remotiex.clinicos.web.rest.ex;
 
 import com.remotiex.clinicos.service.ex.OwnerSubscriptionServiceEx;
 import com.remotiex.clinicos.service.ex.PaymobServiceEx;
+import com.remotiex.clinicos.service.ex.dto.PaymobCardFormDtoEx;
 import com.remotiex.clinicos.service.ex.dto.PaymobPageDtoEx;
 import com.remotiex.clinicos.service.ex.dto.SubscriptionDtoEx;
 import com.remotiex.clinicos.web.rest.ex.vm.ChoosePlanVM;
@@ -44,9 +45,10 @@ public class SubscriptionResourceEx {
         return service.get(clinicId);
     }
 
+    /** Paymob's form for saving a card. Nothing is saved until Paymob's callback brings the card. */
     @PostMapping("/cards")
-    public PaymobPageDtoEx saveCard(@PathVariable Long clinicId) {
-        return new PaymobPageDtoEx(paymob.saveCard(clinicId));
+    public PaymobCardFormDtoEx saveCard(@PathVariable Long clinicId) {
+        return paymob.saveCard(clinicId);
     }
 
     @PutMapping("/cards/{cardId}/default")

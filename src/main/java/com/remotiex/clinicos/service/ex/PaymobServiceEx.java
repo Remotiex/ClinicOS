@@ -14,6 +14,7 @@ import com.remotiex.clinicos.repository.ex.PaymobAttemptRepositoryEx;
 import com.remotiex.clinicos.repository.ex.SubscriptionCardRepositoryEx;
 import com.remotiex.clinicos.service.ex.PaymobClientEx.Intention;
 import com.remotiex.clinicos.service.ex.PaymobClientEx.Order;
+import com.remotiex.clinicos.service.ex.dto.PaymobCardFormDtoEx;
 import com.remotiex.clinicos.web.rest.errors.BadRequestAlertException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -120,17 +121,18 @@ public class PaymobServiceEx {
             requireNothingPending(chargesOf(invoice));
             return prepare(PaymobPurpose.CHECKOUT, invoice.getSubscription(), invoice, null, invoice.getTotalAmount(), owner);
         });
-        return openPage(prepared, client::orderForCheckout);
+        return client.checkoutUrl(open(prepared, client::orderForCheckout));
     }
 
-    /** @return Paymob's page where the owner enters a card to save. It costs {@link #CARD_CHECK}. */
-    public String saveCard(Long clinicId) {
+    /** @return what Paymob's card form needs to save a card. It costs {@link #CARD_CHECK}. */
+    public PaymobCardFormDtoEx saveCard(Long clinicId) {
         requireEnabled();
         Prepared prepared = transaction.execute(tx -> {
             ClinicMember owner = tenant.requireOwner(clinicId);
             return prepare(PaymobPurpose.SAVE_CARD, service.lock(clinicId), null, null, CARD_CHECK, owner);
         });
-        return openPage(prepared, client::orderForSavingCard);
+        Intention intention = open(prepared, client::orderForSavingCard);
+        return new PaymobCardFormDtoEx(client.checkoutUrl(intention), properties.publicKey(), intention.clientSecret(), CARD_CHECK);
     }
 
     /** The owner pays an invoice now with their default card. */
@@ -384,11 +386,12 @@ public class PaymobServiceEx {
         );
     }
 
-    private String openPage(Prepared prepared, Function<Order, Intention> create) {
+    /** Makes the order at Paymob that the owner then pays. */
+    private Intention open(Prepared prepared, Function<Order, Intention> create) {
         try {
             Intention intention = create.apply(prepared.order());
             remember(prepared, intention);
-            return client.checkoutUrl(intention);
+            return intention;
         } catch (RuntimeException e) {
             notSent(prepared, e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Paymob is not available", e);

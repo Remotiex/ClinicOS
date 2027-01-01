@@ -111,8 +111,9 @@ the real one: make a test payment with Paymob's test keys first.
   repeated one changes nothing.
 - **Money that pays for nothing** (a second payment, a wrong amount, a voided invoice) is marked for a refund and
   shown under "Needs attention". The team refunds it in Paymob, and Paymob's report clears it.
-- **Saving a card** costs 5 EGP, which the screen says first. It isn't taken off an invoice or given back. Card
-  tokens are encrypted, and are deleted with the card. A card typed only to pay an invoice is not kept.
+- **Saving a card** uses Paymob's card form (Pixel) inside the web app, because on Paymob's hosted page the owner can
+  pay without saving the card. It costs 5 EGP, which the screen says first. It isn't taken off an invoice or given
+  back. Card tokens are encrypted, and are deleted with the card. A card typed only to pay an invoice is not kept.
 - **Renewals:** the hourly job charges the default card once the new period has begun, during the 7 days of grace.
   Upgrade invoices and read-only clinics are never charged automatically.
 - **Retries:** 24 hours apart, 4 declined charges per card and invoice, and a new card starts a new count. An owner
